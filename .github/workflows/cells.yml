@@ -17,6 +17,10 @@ on:
       release:
         description: the Overture release
         default: 2026-11-18.0
+      redo:
+        description: redo the cells already on Drive (after a pipeline change, e.g. new addresses)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -63,6 +67,9 @@ jobs:
           rclone mkdir "$DEST" || { rclone version | head -1; head -c 12 ~/.config/rclone/rclone.conf | od -c | head -2; awk -F= '{ printf "%s (%d chars)\n", $1, length($0) - length($1) }' ~/.config/rclone/rclone.conf; exit 1; }   # structure only, never values
           rclone lsf -R --files-only --include '*/derive.json' --include '*/empty.json' "$DEST" | cut -d/ -f1 | sort -u > /mnt/cw/done.txt
           echo "$(wc -l < /mnt/cw/done.txt) cells already on Drive"
+          if [ "${{ inputs.redo }}" = true ]; then : > /mnt/cw/done.txt; echo "redo: every cell again"; fi
+          # (a region with OpenStreetMap house numbers: osm.yml put them on Drive; slice_build.py reads <data>/osm/)
+          rclone copy drive:continuity-cloud/osm /mnt/cw/data/osm --include '${{ inputs.region }}.*' && ls -la /mnt/cw/data/osm
 
       - name: The shard's cells
         run: bash tools/map_repo/run_cells.sh "${{ inputs.region }}" "${{ inputs.release }}" ${{ matrix.shard }} 20 /mnt/cw/data /mnt/cw/out /mnt/cw/done.txt

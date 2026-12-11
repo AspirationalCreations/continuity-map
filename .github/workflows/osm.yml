@@ -1,0 +1,35 @@
+# A region's house numbers from OpenStreetMap (tools/osm_addresses.py): its Geofabrik extract (REGIONS[r]['osm'] in
+# slice_build.py) cut to the region's box, the objects with addr:housenumber made points, written to Drive
+# continuity-cloud/osm/<region>.parquet (+ .json: the extract's date and counts); cells.yml then adds them to each
+# cell's addresses. Run it before cells.yml for a region with an osm key; rerun it to take a newer extract.
+# Manual only; read-only token; the RCLONE_CONF secret reaches only the rclone step.
+name: OSM addresses
+on:
+  workflow_dispatch:
+    inputs:
+      region: { description: 'Region (with an osm extract in slice_build.py)', required: true, default: 'novosibirsk' }
+permissions:
+  contents: read
+jobs:
+  osm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DEST: drive:continuity-cloud/osm
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
+        with: { python-version: '3.12' }
+      - name: osmium, DuckDB, rclone
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          sudo apt-get install -y -qq osmium-tool rclone > /dev/null && osmium --version | head -1
+          pip install --quiet duckdb==2.0.1
+          mkdir -p ~/.config/rclone && umask 077 && printf '%s\n' "$RCLONE_CONF" | tr -d '\r' | sed '1s/^\xEF\xBB\xBF//' > ~/.config/rclone/rclone.conf
+          sudo mkdir -p /mnt/cw && sudo chown "$USER" /mnt/cw
+      - name: The addresses
+        run: python3 -u tools/osm_addresses.py --region ${{ inputs.region }} --out /mnt/cw/osm
+      - name: To Drive
+        run: rclone copy /mnt/cw/osm "$DEST" --include '${{ inputs.region }}.*' --stats-one-line --stats 60s && rclone lsl "$DEST" --include '${{ inputs.region }}.*'

@@ -56,9 +56,10 @@ REGIONS = {
     # by Overture's footers), each cut to the box; the area of a cell is its rectangle, not a division
     'benelux':  dict(label='Belgium and the Netherlands', country='BE', region=None, subtype='cell', style='be', prefix='bx',
                      box=(2.5, 49.45, 7.25, 53.6), cells=1000000),
-    # G2 proving run 2: a Soviet region (large blocks, few named streets, Cyrillic names); the box is the oblast's
+    # G2 proving run 2: a Soviet region (large blocks, few named streets, Cyrillic names); the box is the oblast's;
+    # osm: its Geofabrik extract, whose house numbers tools/osm_addresses.py adds (Overture has none in Russia)
     'novosibirsk': dict(label='Novosibirsk Oblast', country='RU', region='RU-NVS', subtype='cell', style='su', prefix='nv',
-                        box=(75.05, 53.25, 85.15, 57.25), cells=1000000),
+                        box=(75.05, 53.25, 85.15, 57.25), cells=1000000, osm='russia/siberian-fed-district'),
 }
 ADDRESSES_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS number, NULL::VARCHAR AS street, NULL::VARCHAR AS src, "
                   "NULL::VARCHAR AS lic, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)")
@@ -238,6 +239,7 @@ def extract(area, A, rel, data):
         b0 = http_bytes(con)[1]; con.execute(stmt)
         if m: per[m.group(1)] = round((http_bytes(con)[1] - b0) / 1e6, 1)
     print('  02_extract.sql MB by file: %s' % per)
+    om = osm_addresses(A, d, data, row[2:6], B) if not THEMES or 'addresses' in THEMES else None
     tg = None
     if A.get('tiger') and (not THEMES or 'tiger' in THEMES):
         tg = tiger(A, d, data, row[2:6], B)
@@ -256,6 +258,8 @@ def extract(area, A, rel, data):
                requests=n, bytes=b, seconds=round(time.time() - t0, 1), counts=counts)
     if tg: out['tiger'] = tg
     elif prev and prev.get('tiger'): out['tiger'] = prev['tiger']
+    if om: out['osm'] = om
+    elif prev and prev.get('osm'): out['osm'] = prev['osm']
     if gh: out['ghsl'] = gh
     elif prev and prev.get('ghsl'): out['ghsl'] = prev['ghsl']
     json.dump(out, open(os.path.join(d, 'extract.json'), 'w'), indent=1)
@@ -294,6 +298,27 @@ def tiger(A, d, data, bbox, B):
 GHSL_URL = ('https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_S_GLOBE_R2023A/'
             'GHS_BUILT_S_%s_GLOBE_R2023A_4326_3ss/V1-0/tiles/%s.zip')
 GHSL_EPOCHS = ('E1975', 'E2020')
+
+
+def osm_addresses(A, d, data, bbox, B):
+    """G2 (after proving run 2): a region with an OpenStreetMap extract (REGIONS[r]['osm']) has its house numbers in
+    <data>/osm/<region>.parquet (tools/osm_addresses.py); the points in the area grown by B join the area's
+    addresses.parquet, after Overture's, in the same columns (stage 06 takes them alike)."""
+    rg = A.get('unit_of')
+    if not rg or not REGIONS.get(rg, {}).get('osm'): return None
+    f = os.path.join(data, 'osm', rg + '.parquet').replace('\\', '/')
+    if not os.path.exists(f): raise SystemExit('%s: no OpenStreetMap addresses (%s): run tools/osm_addresses.py --region %s' % (rg, f, rg))
+    x0, y0, x1, y1 = bbox; af = os.path.join(d, 'addresses.parquet').replace('\\', '/')
+    con = connect(False)
+    osm = ("SELECT id, number, street, unit, postcode, postal_city, src, lic, geometry FROM read_parquet('%s') "
+           "WHERE bbox.xmin BETWEEN %r AND %r AND bbox.ymin BETWEEN %r AND %r" % (f, x0 - B, x1 + B, y0 - B, y1 + B))
+    have = con.execute("SELECT count(*) FROM read_parquet('%s')" % af).fetchone()[0]
+    q = ("SELECT * FROM read_parquet('%s') UNION ALL BY NAME (%s ORDER BY id)" % (af, osm)) if have else osm + ' ORDER BY id'
+    con.execute("COPY (%s) TO '%s.part' (FORMAT parquet, COMPRESSION zstd)" % (q, af)); os.replace(af + '.part', af)
+    n = con.execute("SELECT count(*) FROM (%s)" % osm).fetchone()[0]
+    meta = json.load(open(os.path.join(data, 'osm', rg + '.json')))
+    print('  OpenStreetMap: %d address points in the area (extract of %s)' % (n, meta.get('date') or '?'), flush=True)
+    return dict(points=n, date=meta.get('date'), source=meta.get('source'))
 
 
 def ghsl(d, data, bbox, B):
