@@ -26,7 +26,7 @@ const URBAN = 300, BZ = 10, LOWZ = 9;
 /* a city by what it is (G2, proving run 2: a Soviet city's large slabs are few seeds a km2): a locality of CITY_POP
    people or more makes a city of the zoom-10 tiles within its reach (a disc of CITY_DENSITY people a km2 around its
    point) that hold at least BUILT seeds a km2 of their own */
-const CITY_POP = 100000, CITY_DENSITY = 3000, BUILT = 30;
+const CITY_POP = 100000, CITY_DENSITY = 3000, BUILT = 30, BIG_M2 = 600;
 const REGIONS = {
   michigan: { label: 'Michigan', style: 'us', country: 'US', region: 'US-MI' },
   belgium: { label: 'Belgium', style: 'be', country: 'BE', region: 'BE' },
@@ -86,8 +86,8 @@ function bucket(rg, dir, work) {
   const units = JSON.parse(fs.readFileSync(path.join(dir, 'regions', rg + '.json'), 'utf8')).units.filter(u => fs.existsSync(path.join(dir, u.id, 'derive.json')));
   fs.rmSync(work, { recursive: true, force: true }); fs.mkdirSync(work, { recursive: true });
   /* pass 1: the seeds of each bucket (its own, no margin) */
-  const own = {}, n = Math.pow(2, BZ);
-  units.forEach(u => eachLine(path.join(dir, u.id, 'out', 'seeds.ndjson'), l => { const s = JSON.parse(l), k = tileX(s.lon, BZ) + '_' + tileY(s.lat, BZ); own[k] = (own[k] || 0) + 1; }));
+  const own = {}, big2 = {}, n = Math.pow(2, BZ);
+  units.forEach(u => eachLine(path.join(dir, u.id, 'out', 'seeds.ndjson'), l => { const s = JSON.parse(l), k = tileX(s.lon, BZ) + '_' + tileY(s.lat, BZ); own[k] = (own[k] || 0) + 1; if (s.area >= BIG_M2) big2[k] = (big2[k] || 0) + 1; }));
   const big = new Map();
   units.forEach(u => eachLine(path.join(dir, u.id, 'out', 'settlements.ndjson'), l => {
     const s = JSON.parse(l);
@@ -103,7 +103,7 @@ function bucket(rg, dir, work) {
     }
   }
   console.log('  ' + big.size + ' localities of ' + CITY_POP + ' or more: ' + town.size + ' zoom-10 tiles in their reach');
-  console.log('  in reach, seeds a km2: ' + [...town].map(k => Math.round((own[k] || 0) / bucketKm2(k))).sort((a, b) => a - b).join(' '));
+  console.log('  in reach, seeds/large ones a km2: ' + [...town].map(k => [Math.round((own[k] || 0) / bucketKm2(k)), Math.round(10 * (big2[k] || 0) / bucketKm2(k)) / 10]).sort((a, b) => a[0] - b[0]).map(p => p.join('/')).join(' '));
   const gOf = k => { const d = (own[k] || 0) / bucketKm2(k); return d > URBAN || (d >= BUILT && town.has(k)) ? 'z14' : 'z13'; };
   const sink = new Sink(), G = {};
   for (const g of Object.keys(GROUPS)) G[g] = { names: new Set(), buckets: new Set(), km2: 0, units: new Set(), seeds: 0, sources: new Set(), tiger: 0, ghsl: 0 };
