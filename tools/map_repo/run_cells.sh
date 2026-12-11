@@ -10,14 +10,15 @@ REGION=$1 RELEASE=$2 SHARD=$3 SHARDS=$4 DATA=$5 OUT=$6 DONE=${7:-/dev/null} BUDG
 mkdir -p "$DATA/$RELEASE/regions" "$OUT/$RELEASE"
 cp "regions/$REGION.json" "$DATA/$RELEASE/regions/"
 CELLS=$(python3 - "$DATA/$RELEASE/regions/$REGION.json" "$SHARD" "$SHARDS" "$DONE" <<'PY'
-import json, sys
+import json, os, sys
 units = json.load(open(sys.argv[1]))['units']
-done = set(l.strip() for l in open(sys.argv[4]) if l.strip())
+done = set(l.strip() for l in open(sys.argv[4]) if l.strip()) if os.path.exists(sys.argv[4]) else set()
 units.sort(key=lambda u: (-u.get('est_buildings', 0), u['id']))
 print(' '.join(u['id'] for i, u in enumerate(units) if i % int(sys.argv[3]) == int(sys.argv[2]) and u['id'] not in done))
 PY
-)
+) || { echo "could not list the shard's cells"; exit 1; }
 echo "shard $SHARD/$SHARDS: ${CELLS:-nothing to do}"
+FAILED=0
 for c in $CELLS; do
   if [ "$SECONDS" -gt "$BUDGET" ]; then echo "time budget spent: $c and later left for the next run"; break; fi
   python3 -u tools/slice_build.py --region "$REGION" --only "$c" --release "$RELEASE" --data "$DATA" --min-free 0 2>&1 | grep -v '▕'
@@ -28,8 +29,9 @@ for c in $CELLS; do
     [ -d "$d/out" ] && cp -r "$d/out" "$OUT/$RELEASE/$c/"
     echo "kept $c: $(du -sh "$OUT/$RELEASE/$c" | cut -f1)"
   else
-    echo "FAILED $c (logged in regions/$REGION.log; retried on the next run)"
+    echo "FAILED $c (logged in regions/$REGION.log; retried on the next run)"; FAILED=$((FAILED + 1))
   fi
   rm -rf "$d"
 done
 cp "$DATA/$RELEASE/regions/$REGION.log" "$OUT/$RELEASE/$REGION.shard$SHARD.log" 2>/dev/null || true
+[ "$FAILED" -eq 0 ] || { echo "$FAILED cells failed"; exit 1; }
