@@ -1,0 +1,59 @@
+-- Stage 7 (local): the seeds classified (MASTER_SPEC 3.2.2) and written for the tiler (OUT/seeds.ndjson). This stage
+-- names each seed's morphology and flags; the codes, the size classes, the story tiers and the packing into the
+-- uint16 are src/data/seed_format.js's (the one layout the tool and the game both read), applied by the tiler.
+-- Protected (not for sale): a school, a hospital, a house of worship, a government or civic building, a military
+-- site, a monument (the footprint's own subtype or class, or a point of interest inside it); a historic site inside
+-- a house does not protect the house. Pre-1976 core: Overture carries no construction dates, so only the historic and
+-- heritage buildings have it here (the alternate history's layer decides the cores by zone: Part B).
+-- A protected building is a landmark: its real footprint is kept (simplified to about 0.4 m) beside its seed.
+-- B3 (0.8.4): r75, the share of the seed's GHSL cell (3 arc-seconds) built up by 1975: its built-up surface in 1975
+-- over 2020's, at most 1 (0 where the cell had none in 2020); the tiler marks that share of a cell's seeds pre-1976.
+-- Variables: OUT, GHSL (the area's cells, or an empty table), GX0, GY0, GRES (the cells' grid)
+CREATE OR REPLACE TABLE seeds AS
+WITH f AS (
+  SELECT *,
+    (role IN ('worship', 'school', 'hospital', 'civic', 'military', 'historic')
+      OR subtype IN ('civic', 'education', 'medical', 'military', 'religious')
+      OR coalesce(class, '') IN ('church', 'cathedral', 'chapel', 'mosque', 'synagogue', 'temple', 'school', 'college', 'university',
+                                 'kindergarten', 'hospital', 'government', 'fire_station', 'post_office', 'library', 'civic', 'public', 'castle')
+      OR (role = 'historic_site' AND coalesce(class, '') NOT IN ('house', 'detached', 'bungalow', 'residential', 'semidetached_house', 'terrace', 'apartments', 'garage'))
+    ) AS prot
+  FROM seeds0
+)
+SELECT *,
+  CASE
+    WHEN role IN ('historic', 'historic_site') AND prot OR coalesce(class, '') IN ('castle') THEN 'historic_heritage'
+    WHEN prot THEN 'civic_institutional'
+    WHEN subtype = 'industrial' OR coalesce(class, '') IN ('industrial', 'warehouse', 'storage_tank', 'hangar') THEN 'heavy_industrial'
+    WHEN subtype = 'agricultural' OR coalesce(class, '') IN ('barn', 'farm_auxiliary', 'greenhouse', 'stable', 'cowshed', 'silo') THEN 'agricultural'
+    WHEN subtype = 'commercial' OR coalesce(class, '') IN ('commercial', 'retail', 'office', 'supermarket', 'hotel', 'kiosk') THEN
+      CASE WHEN coalesce(floors, 1) >= 2 AND touch > 0 THEN 'main_street' ELSE 'commercial_retail' END
+    WHEN coalesce(class, '') IN ('apartments', 'dormitory') OR coalesce(floors, 0) >= 5 THEN
+      CASE WHEN touch > 0 AND coalesce(floors, 0) < 9 THEN 'perimeter_block' ELSE 'modernist_slab' END
+    WHEN holes > 0 AND area >= 300 THEN 'courtyard_compound'
+    WHEN touch > 0 AND area < 400 THEN CASE WHEN has_ob THEN 'attached_rowhouse_ob' ELSE 'attached_rowhouse' END
+    WHEN touch > 0 AND coalesce(floors, 0) >= 3 THEN 'perimeter_block'
+    WHEN area >= 1500 AND subtype IS NULL THEN CASE WHEN per_ha < 1.5 THEN 'agricultural' WHEN area >= 5000 THEN 'heavy_industrial' ELSE 'commercial_retail' END
+    WHEN per_ha < 1.5 THEN CASE WHEN has_ob THEN 'farmstead' ELSE 'rural_detached' END
+    ELSE CASE WHEN has_ob THEN 'suburban_detached_ob' ELSE 'suburban_detached' END
+  END AS morph
+FROM f;
+
+COPY (
+  SELECT s.id AS g, round(s.lon, 7) AS lon, round(s.lat, 7) AS lat, round(s.area, 1) AS area, round(s.ang, 1) AS ang,
+         round(s.len, 1) AS len, round(s.wid, 1) AS wid, s.shape, s.roof, s.floors, s.height, s.morph, s.prot, s.has_ob,
+         (s.morph = 'historic_heritage') AS pre,
+         CASE WHEN coalesce(gh.b20, 0) > 0 THEN round(least(1.0, gh.b75 / gh.b20), 4) ELSE 0 END AS r75, n.n AS a, n.street AS st, n.how, coalesce(s.name, s.pname) AS name, s.role, s.class,
+         CASE WHEN s.prot THEN ST_AsGeoJSON(ST_SimplifyPreserveTopology(s.g, 0.000004)) END AS foot
+  FROM seeds s LEFT JOIN snum n USING (id)
+    LEFT JOIN ${GHSL} gh ON gh.ix = floor((s.lon - ${GX0}) / ${GRES}) AND gh.iy = floor((${GY0} - s.lat) / ${GRES})
+  ORDER BY s.id
+) TO '${OUT}/seeds.ndjson' (FORMAT json);
+
+CREATE OR REPLACE TABLE counts AS SELECT *, (SELECT count(*) FROM seeds WHERE prot) AS landmarks,
+  (SELECT count(*) FROM seeds WHERE has_ob) AS seeds_with_outbuildings,
+  (SELECT count(*) FROM seeds WHERE floors IS NOT NULL) AS seeds_with_floors,
+  (SELECT to_json(map(list(morph), list(n))) FROM (SELECT morph, count(*) AS n FROM seeds GROUP BY 1)) AS morphology,
+  (SELECT to_json(map(list(shape), list(n))) FROM (SELECT shape, count(*) AS n FROM seeds GROUP BY 1 ORDER BY 1)) AS shapes,
+  (SELECT to_json(map(list(roof), list(n))) FROM (SELECT roof, count(*) AS n FROM seeds GROUP BY 1 ORDER BY 1)) AS roofs
+FROM counts;

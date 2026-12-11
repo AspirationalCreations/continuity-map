@@ -1,0 +1,190 @@
+#!/usr/bin/env node
+/* =====================================================================
+   tools/slice_region.js : THE SCALE TEST'S ARCHIVES (after 0.8.6; notes/A_slice.md, the scale test plan, S2). A
+   region's units (tools/slice_build.py --region: Michigan's counties, Belgium's arrondissements, each an area folder
+   with its stage output) become two archives: the units whose seeds are urban (tools/slice_tiles.js's rule: more than
+   URBAN a km2) at max zoom 14, the others at 13, as the slice's areas are; each a source of its own in the page.
+
+     node tools/slice_region.js --region michigan --data <data>/<release> [--work <dir>] [--out <dir>]
+
+   Memory and the creator's PC turning off: nothing holds a region whole.
+     1. bucket   every unit's features go to the zoom-10 tiles they meet (grown by a margin), one folder of NDJSON a
+                 tile (<work>/<group>/<x>_<y>/); the group's streets (one sorted list: the seeds' s), bounds, counts
+                 and sources to <work>/<group>/group.json; then <work>/bucketed.json (redone whole if missing).
+     2. tiles    each bucket's tiles from zoom 10 up, by tools/slice_tiles.js's make() (the same rules as an area's),
+                 kept only inside the bucket, written to its tiles.bin; zooms 8-9 from one pass over the group's
+                 major roads, water and places (low.bin). A bucket with its tiles.bin is skipped on a rerun.
+     3. archive  the tiles into slice_<region>_<group>.pmtiles (leaf directories by tools/pmtiles_writer.js) and the
+                 region's manifest slice_<region>.json (its areas, places and streets: build.js --regions adds them
+                 to the page's map/slice.js), in --out (default <data>/archives: never the repository).
+   ===================================================================== */
+'use strict';
+const fs = require('fs'), path = require('path');
+const W = require('./pmtiles_writer.js'), ST = require('./slice_tiles.js'), SF = require('../src/data/seed_format.js');
+const ARG = k => { const i = process.argv.indexOf('--' + k); return i >= 0 ? process.argv[i + 1] : null; };
+const URBAN = 300, BZ = 10, LOWZ = 9;
+const REGIONS = {
+  michigan: { label: 'Michigan', style: 'us', country: 'US', region: 'US-MI' },
+  belgium: { label: 'Belgium', style: 'be', country: 'BE', region: 'BE' },
+  benelux: { label: 'Belgium and the Netherlands', style: 'be', country: 'BE', region: 'BE' }   /* (G2: by cells; one look for both, a code a tile later) */
+};
+const GROUPS = { z14: { maxzoom: 14, label: 'cities' }, z13: { maxzoom: 13, label: 'countryside' } };
+
+/* lines of an NDJSON file, one at a time (no whole file in memory) */
+function eachLine(f, fn) {
+  if (!fs.existsSync(f)) return;
+  const fd = fs.openSync(f, 'r'), buf = Buffer.alloc(1 << 22); let rest = '', n;
+  while ((n = fs.readSync(fd, buf, 0, buf.length, null)) > 0) {
+    const s = rest + buf.toString('utf8', 0, n), parts = s.split('\n'); rest = parts.pop();
+    for (const l of parts) if (l) fn(l);
+  }
+  if (rest) fn(rest);
+  fs.closeSync(fd);
+}
+function bboxOf(g) {
+  let x0 = 180, y0 = 90, x1 = -180, y1 = -90;
+  const walk = c => { if (typeof c[0] === 'number') { if (c[0] < x0) x0 = c[0]; if (c[0] > x1) x1 = c[0]; if (c[1] < y0) y0 = c[1]; if (c[1] > y1) y1 = c[1]; } else c.forEach(walk); };
+  if (g.type === 'GeometryCollection') g.geometries.forEach(x => walk(x.coordinates)); else walk(g.coordinates);
+  return [x0, y0, x1, y1];
+}
+const tileX = (lon, z) => Math.floor((lon + 180) / 360 * Math.pow(2, z));
+const tileY = (lat, z) => { const s = Math.sin(Math.max(-85.05, Math.min(85.05, lat)) * Math.PI / 180); return Math.floor((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * Math.pow(2, z)); };
+function tileBounds(z, x, y) {
+  const n = Math.pow(2, z), lon = v => v / n * 360 - 180, lat = v => Math.atan(Math.sinh(Math.PI * (1 - 2 * v / n))) * 180 / Math.PI;
+  return [lon(x), lat(y + 1), lon(x + 1), lat(y)];
+}
+/* the buckets a bbox meets, grown by M of a bucket (a feature drawn in a tile's buffer: buffer 64 of 4096) */
+const M = 1 / 32;
+function bucketsOf(b) {
+  const n = Math.pow(2, BZ);
+  const fx0 = (b[0] + 180) / 360 * n, fx1 = (b[2] + 180) / 360 * n, out = [];
+  const fy = lat => { const s = Math.sin(lat * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n; };
+  const fy0 = fy(b[3]), fy1 = fy(b[1]);
+  for (let x = Math.max(0, Math.floor(fx0 - M)); x <= Math.floor(fx1 + M); x++) for (let y = Math.max(0, Math.floor(fy0 - M)); y <= Math.floor(fy1 + M); y++) out.push(x + '_' + y);
+  return out;
+}
+
+class Sink {   /* buffered appends to many files */
+  constructor() { this.b = new Map(); this.size = 0; }
+  add(f, line) { let a = this.b.get(f); if (!a) { a = []; this.b.set(f, a); } a.push(line); this.size += line.length; if (this.size > 64e6) this.flush(); }
+  flush() { for (const [f, a] of this.b) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.appendFileSync(f, a.join('\n') + '\n'); } this.b.clear(); this.size = 0; }
+}
+
+function bucket(rg, dir, work) {
+  const units = JSON.parse(fs.readFileSync(path.join(dir, 'regions', rg + '.json'), 'utf8')).units.filter(u => fs.existsSync(path.join(dir, u.id, 'derive.json')));
+  fs.rmSync(work, { recursive: true, force: true }); fs.mkdirSync(work, { recursive: true });
+  const sink = new Sink(), G = {};
+  for (const g of Object.keys(GROUPS)) G[g] = { names: new Set(), bounds: [180, 90, -180, -90], km2: 0, units: [], seeds: 0, sources: new Set(), tiger: 0, ghsl: 0 };
+  units.forEach((u, i) => {
+    const ex = JSON.parse(fs.readFileSync(path.join(dir, u.id, 'extract.json'), 'utf8')), der = JSON.parse(fs.readFileSync(path.join(dir, u.id, 'derive.json'), 'utf8'));
+    const g = der.seeds / ex.km2 > URBAN ? 'z14' : 'z13', grp = G[g], out = path.join(dir, u.id, 'out');
+    grp.units.push(u.id); grp.km2 += ex.km2; grp.seeds += der.seeds; (der.sources || []).forEach(s => grp.sources.add(s)); if (ex.tiger) grp.tiger++; if (ex.ghsl) grp.ghsl++;
+    const B = grp.bounds; B[0] = Math.min(B[0], ex.bbox[0]); B[1] = Math.min(B[1], ex.bbox[1]); B[2] = Math.max(B[2], ex.bbox[2]); B[3] = Math.max(B[3], ex.bbox[3]);
+    const put = (kind, l, bb) => { for (const k of bucketsOf(bb)) sink.add(path.join(work, g, k, kind + '.ndjson'), l); };
+    eachLine(path.join(out, 'seeds.ndjson'), l => { const s = JSON.parse(l); if (s.st) grp.names.add(s.st); put('seeds', l, [s.lon, s.lat, s.lon, s.lat]); });
+    for (const kind of ['roads', 'water', 'landuse']) eachLine(path.join(out, kind + '.ndjson'), l => { const r = JSON.parse(l), gg = ST.geo(r.geom); if (!gg) return; put(kind, l, bboxOf(gg)); if (kind !== 'landuse') sink.add(path.join(work, g, 'low', kind + '.ndjson'), l); });
+    eachLine(path.join(out, 'settlements.ndjson'), l => { const s = JSON.parse(l); put('settlements', l, [s.lon, s.lat, s.lon, s.lat]); sink.add(path.join(work, g, 'low', 'settlements.ndjson'), l); sink.add(path.join(work, g, 'search', 'settlements.ndjson'), JSON.stringify(Object.assign({ unit: u.id }, s))); });
+    eachLine(path.join(out, 'streets.ndjson'), l => { const s = JSON.parse(l); grp.names.add(s.name); sink.add(path.join(work, g, 'search', 'streets.ndjson'), JSON.stringify(Object.assign({ unit: u.id }, s))); });
+    const ol = path.join(out, 'outline.ndjson'); if (fs.existsSync(ol)) sink.add(path.join(work, g, 'search', 'outlines.ndjson'), fs.readFileSync(ol, 'utf8').split('\n')[0]);
+    console.log('  bucket [' + (i + 1) + '/' + units.length + '] ' + u.id + ' (' + g + ', ' + der.seeds + ' seeds)');
+  });
+  sink.flush();
+  for (const g of Object.keys(G)) {
+    const grp = G[g]; if (!grp.units.length) continue;
+    const j = { units: grp.units, names: Array.from(grp.names).sort(), bounds: grp.bounds, km2: Math.round(grp.km2), seeds: grp.seeds, sources: Array.from(grp.sources).sort(), tiger: grp.tiger, ghsl: grp.ghsl };
+    fs.writeFileSync(path.join(work, g, 'group.json'), JSON.stringify(j));
+  }
+  fs.writeFileSync(path.join(work, 'bucketed.json'), JSON.stringify({ region: rg, units: units.length, at: new Date().toISOString() }));
+}
+
+/* a bucket's data in make()'s shape */
+function loadBucket(d) {
+  const L = k => { const a = []; eachLine(path.join(d, k + '.ndjson'), l => a.push(JSON.parse(l))); return a; };
+  return { seeds: L('seeds'), roads: L('roads'), water: L('water'), sets: L('settlements'), streets: [], landuse: L('landuse') };
+}
+function writeTiles(f, tiles) {
+  const parts = [];
+  for (const t of tiles) { const h = Buffer.alloc(13); h.writeUInt8(t.z, 0); h.writeUInt32LE(t.x, 1); h.writeUInt32LE(t.y, 5); h.writeUInt32LE(t.data.length, 9); parts.push(h, Buffer.from(t.data)); }
+  fs.writeFileSync(f + '.part', Buffer.concat(parts)); fs.renameSync(f + '.part', f);
+}
+function readTiles(f) {
+  const b = fs.readFileSync(f), out = []; let p = 0;
+  while (p < b.length) { const z = b.readUInt8(p), x = b.readUInt32LE(p + 1), y = b.readUInt32LE(p + 5), n = b.readUInt32LE(p + 9); out.push({ z, x, y, data: b.subarray(p + 13, p + 13 + n) }); p += 13 + n; }
+  return out;
+}
+const sum = (a, b) => { for (const k in b) { if (typeof b[k] === 'number') a[k] = (a[k] || 0) + b[k]; else if (b[k] && typeof b[k] === 'object') { a[k] = a[k] || {}; sum(a[k], b[k]); } } return a; };
+
+function tiles(rg, work, release) {
+  const R = REGIONS[rg];
+  for (const g of Object.keys(GROUPS)) {
+    const gd = path.join(work, g); if (!fs.existsSync(path.join(gd, 'group.json'))) continue;
+    const grp = JSON.parse(fs.readFileSync(path.join(gd, 'group.json'), 'utf8')), maxzoom = GROUPS[g].maxzoom, A = { label: R.label, style: R.style, country: R.country, region: R.region };
+    const ks = fs.readdirSync(gd).filter(k => /^\d+_\d+$/.test(k)).sort();
+    let n = 0, t0 = Date.now();
+    for (const k of ks) {
+      const f = path.join(gd, k, 'tiles.bin'); n++;
+      if (fs.existsSync(f)) continue;
+      const [bx, by] = k.split('_').map(Number), tb = tileBounds(BZ, bx, by);
+      const bounds = [Math.max(tb[0], grp.bounds[0]), Math.max(tb[1], grp.bounds[1]), Math.min(tb[2], grp.bounds[2]), Math.min(tb[3], grp.bounds[3])];
+      const keep = (z, x, y) => z >= BZ && (x >> (z - BZ)) === bx && (y >> (z - BZ)) === by;
+      const D = loadBucket(path.join(gd, k)); D.ex = { bbox: bounds, km2: 1 }; D.der = {};
+      const r = ST.make(rg + '_' + g, A, D, release, null, { maxzoom, names: grp.names, bounds, keep, tilesOnly: true });
+      writeTiles(f, r.tiles); fs.writeFileSync(path.join(gd, k, 'counts.json'), JSON.stringify(r.counts));
+      if (n % 25 === 0 || n === ks.length) console.log('  ' + g + ': ' + n + '/' + ks.length + ' buckets, ' + Math.round((Date.now() - t0) / 1000) + ' s');
+    }
+    const lf = path.join(gd, 'low.bin');
+    if (!fs.existsSync(lf)) {
+      const D = loadBucket(path.join(gd, 'low'));
+      D.roads = D.roads.filter(r => ['motorway', 'trunk', 'primary', 'rail', 'ferry'].indexOf(r.class) >= 0);
+      D.ex = { bbox: grp.bounds, km2: 1 }; D.der = {};
+      const r = ST.make(rg + '_' + g, A, D, release, null, { maxzoom, names: grp.names, bounds: grp.bounds, keep: z => z <= LOWZ, tilesOnly: true });
+      writeTiles(lf, r.tiles); console.log('  ' + g + ': zooms 8-' + LOWZ + ', ' + r.tiles.length + ' tiles');
+    }
+  }
+}
+
+function archive(rg, work, out, release) {
+  const R = REGIONS[rg], man = { region: rg, release, areas: [], places: [], streets: [] };
+  fs.mkdirSync(out, { recursive: true });
+  for (const g of Object.keys(GROUPS)) {
+    const gd = path.join(work, g); if (!fs.existsSync(path.join(gd, 'group.json'))) continue;
+    const grp = JSON.parse(fs.readFileSync(path.join(gd, 'group.json'), 'utf8')), maxzoom = GROUPS[g].maxzoom;
+    const ks = fs.readdirSync(gd).filter(k => /^\d+_\d+$/.test(k)).sort(), all = readTiles(path.join(gd, 'low.bin')), counts = {}, perZ = {};
+    for (const k of ks) { readTiles(path.join(gd, k, 'tiles.bin')).forEach(t => all.push(t)); sum(counts, JSON.parse(fs.readFileSync(path.join(gd, k, 'counts.json'), 'utf8'))); }
+    all.forEach(t => { perZ[t.z] = (perZ[t.z] || 0) + 1; });
+    const id = rg + '_' + g, label = R.label + ' (' + GROUPS[g].label + ')', file = 'slice_' + id + '.pmtiles', bounds = grp.bounds.map(ST.R2);
+    const center = [ST.R2((bounds[0] + bounds[2]) / 2), ST.R2((bounds[1] + bounds[3]) / 2), maxzoom - 1];
+    const meta = {
+      name: 'Continuity slice: ' + label, format: 'pbf', type: 'overlay', version: '1', minzoom: ST.MINZOOM, maxzoom,
+      description: 'This world\'s archive for ' + label + ' (the scale test: ' + grp.units.length + ' units; tools/slice_region.js)',
+      attribution: '© ' + ST.OVERTURE + release + ': OpenStreetMap contributors (ODbL), and ' + grp.sources.join('; ') +
+        (grp.tiger ? '; house-number ranges: US Census Bureau, TIGER/Line (public domain)' : '') + (grp.ghsl ? '; building ages: GHS-BUILT-S R2023A, European Commission JRC (CC BY 4.0)' : ''),
+      vector_layers: ['water', 'waterway', 'transportation', 'building', 'place', 'seeds', 'landuse'].map(l => ({ id: l, fields: {}, minzoom: l === 'seeds' || l === 'building' || l === 'landuse' ? maxzoom : ST.MINZOOM, maxzoom })),
+      bounds, center,
+      cw: { area: id, label, style: R.style, country: R.country, region: R.region, seedFormat: SF.VERSION, release, streets: grp.names, counts: Object.assign({ units: grp.units.length, km2: grp.km2, streets: grp.names.length, gers: false }, counts) }
+    };
+    const t0 = Date.now(), buf = W.pmtiles(all, meta, { brotli: ST.BROTLI });
+    fs.writeFileSync(path.join(out, file), buf);
+    const k = man.areas.length, outline = [];
+    eachLine(path.join(gd, 'search', 'outlines.ndjson'), l => { const og = ST.geo(JSON.parse(l).geom); if (!og) return; (og.type === 'Polygon' ? [og.coordinates] : og.coordinates).forEach(pl => outline.push(pl.map(r => r.map(c => [Math.round(c[0] * 1e4) / 1e4, Math.round(c[1] * 1e4) / 1e4])))); });
+    man.areas.push({ id, label, file, bytes: buf.length, bounds, center, minzoom: ST.MINZOOM, maxzoom, style: R.style, seeds: counts.seeds, tiles: all.length, outline, units: grp.units });
+    const PI = {};
+    eachLine(path.join(gd, 'search', 'settlements.ndjson'), l => { const s = JSON.parse(l); const i = man.places.length; if (PI[s.unit + '|' + s.name] == null) PI[s.unit + '|' + s.name] = i; if (PI[s.name] == null) PI[s.name] = i; man.places.push([s.name, s.subtype === 'locality' || s.subtype === 'localadmin' ? (s.class || 'village') : 'neighbourhood', ST.R2(s.lon), ST.R2(s.lat), k, s.chain || '']); });
+    eachLine(path.join(gd, 'search', 'streets.ndjson'), l => { const s = JSON.parse(l); const pi = PI[s.unit + '|' + s.place] != null ? PI[s.unit + '|' + s.place] : PI[s.place]; man.streets.push([s.name, pi != null ? pi : -1, k, s.w, s.s, s.e, s.n, s.lo == null ? 0 : s.lo, s.hi == null ? 0 : s.hi]); });
+    console.log(id + ': ' + file + ' ' + (buf.length / 1e6).toFixed(1) + ' MB, ' + all.length + ' tiles ' + JSON.stringify(perZ) + ', ' + counts.seeds + ' seeds, ' + grp.units.length + ' units, ' + grp.km2 + ' km2, ' + grp.names.length + ' streets (' + Math.round((Date.now() - t0) / 1000) + ' s)');
+  }
+  fs.writeFileSync(path.join(out, 'slice_' + rg + '.json'), JSON.stringify(man));
+  console.log('slice_' + rg + '.json: ' + man.areas.length + ' archives, ' + man.places.length + ' places, ' + man.streets.length + ' streets');
+}
+
+async function main() {
+  const rg = ARG('region'), dir = ARG('data'), release = ARG('release') || path.basename(dir);
+  if (!REGIONS[rg] || !dir) throw new Error('usage: --region michigan|belgium --data <data>/<release>');
+  const work = ARG('work') || path.join(dir, 'regions', rg + '_work'), out = ARG('out') || path.join(dir, 'archives'), t0 = Date.now();
+  if (!fs.existsSync(path.join(work, 'bucketed.json'))) { console.log(rg + ': bucket'); bucket(rg, dir, work); }
+  console.log(rg + ': tiles'); tiles(rg, work, release);
+  console.log(rg + ': archive'); archive(rg, work, out, release);
+  console.log('done in ' + Math.round((Date.now() - t0) / 1000) + ' s');
+}
+if (require.main === module) main().catch(e => { console.error(e && e.stack || e); process.exit(1); });
+module.exports = { bucketsOf, tileBounds, REGIONS };

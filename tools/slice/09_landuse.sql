@@ -1,0 +1,38 @@
+-- Stage 9 (local; 0.8.4, B3): where the 2035 infill may and may not build, written for the tiler (OUT/landuse.ndjson).
+-- k 'n' (never built on): parks and village greens, golf, cemeteries, sports and recreation grounds, nature reserves
+-- and national parks (not the protected landscapes, which in Belgium hold whole villages), military land, rail
+-- land, school, hospital and church grounds, theme parks, landfills, quarries, campgrounds. k 'b' (built on first):
+-- brownfields and greenfield construction sites, the planned districts' land. Each kind is merged into one shape
+-- (the golf course's tees and greens inside it vanish), cut to the area's envelope grown by 0.01 degree, split into
+-- its parts, those under 400 m2 dropped, simplified to about 2 m. Mowed grass, farmland and residential land stay
+-- open: Detroit's vacant lots are mapped as grass and urban farms, and they are where the city builds again.
+-- Variables: DIR, OUT
+CREATE OR REPLACE TEMP TABLE lu AS
+SELECT CASE
+    WHEN subtype IN ('park', 'golf', 'cemetery', 'recreation', 'military', 'transportation', 'education', 'medical',
+                     'religious', 'entertainment', 'landfill', 'resource_extraction', 'campground') THEN 'n'
+    WHEN subtype = 'protected' AND class IN ('nature_reserve', 'national_park') THEN 'n'
+    WHEN class IN ('brownfield', 'greenfield') OR subtype = 'construction' THEN 'b'
+  END AS k, geometry
+FROM read_parquet('${DIR}/land_use.parquet');
+
+CREATE OR REPLACE TEMP TABLE lu_env AS SELECT ST_Expand(ST_Envelope(geom), 0.01) AS e FROM read_parquet('${DIR}/area.parquet');
+
+CREATE OR REPLACE TEMP TABLE lu_parts AS
+WITH merged AS (
+  SELECT k, ST_Intersection(ST_Union_Agg(ST_MakeValid(geometry)), (SELECT e FROM lu_env)) AS g
+  FROM lu WHERE k IS NOT NULL AND ST_Intersects(geometry, (SELECT e FROM lu_env)) GROUP BY k
+), parts AS (SELECT k, unnest(ST_Dump(g)).geom AS g FROM merged)
+SELECT k, ST_SimplifyPreserveTopology(g, 0.00002) AS g
+FROM parts
+WHERE ST_GeometryType(g) = 'POLYGON' AND ST_Area_Spheroid(g) >= 400;
+
+COPY (
+  SELECT k, ST_AsGeoJSON(g) AS geom FROM lu_parts
+  ORDER BY k, round(ST_XMin(g), 6), round(ST_YMin(g), 6), round(ST_Area_Spheroid(g), 1)
+) TO '${OUT}/landuse.ndjson' (FORMAT json);
+
+CREATE OR REPLACE TABLE counts AS SELECT *,
+  (SELECT count(*) FROM lu_parts WHERE k = 'n') AS nobuild_parts, (SELECT round(sum(ST_Area_Spheroid(g)) / 1e6, 2) FROM lu_parts WHERE k = 'n') AS nobuild_km2,
+  (SELECT count(*) FROM lu_parts WHERE k = 'b') AS brownfield_parts, (SELECT round(sum(ST_Area_Spheroid(g)) / 1e6, 2) FROM lu_parts WHERE k = 'b') AS brownfield_km2
+FROM counts;

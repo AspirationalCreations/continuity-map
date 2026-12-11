@@ -1,0 +1,76 @@
+-- Stage 2 (network): the area's raw extracts, one parquet a theme, written OUTSIDE the repository
+-- (/home/claude/mapdata/overture/<release>/<area>/). Every read filters on the bbox struct columns FIRST, with
+-- literal bounds, so DuckDB prunes the row groups by their statistics and fetches only the area's (Overture sorts
+-- each file spatially); the exact test against the area's polygon comes after. The files themselves are chosen
+-- first from the release's STAC index (collections.parquet: each file's extent), so only their footers are read.
+-- Variables: F_<COLLECTION> (a SQL list of the files whose extent meets the area), DIR, X0 Y0 X1 Y1 (the area's bbox), B (a buffer in degrees for roads, about 200 m), AREA_WKT
+CREATE OR REPLACE TEMP TABLE a AS SELECT geom FROM read_parquet('${DIR}/area.parquet');
+
+-- buildings: footprints whose polygon meets the area (stage 3 keeps those whose centroid is inside); their roof and
+-- facade fields where the map has them (0.8.2, B1's second pass: roof_shape fills the form byte's roof bits)
+COPY (
+  SELECT id, names.primary AS name, subtype, class, height, num_floors, is_underground, has_parts,
+         roof_shape, roof_material, roof_color, roof_direction, roof_orientation, roof_height, facade_material, facade_color,
+         sources[1].dataset AS src, sources[1].license AS lic, geometry
+  FROM read_parquet(${F_BUILDING})
+  WHERE bbox.xmin <= ${X1} AND bbox.xmax >= ${X0} AND bbox.ymin <= ${Y1} AND bbox.ymax >= ${Y0}
+    AND ST_Intersects(geometry, (SELECT geom FROM a))
+) TO '${DIR}/buildings.parquet' (FORMAT parquet, COMPRESSION zstd);
+
+-- transportation segments: roads, rail and ferries meeting the area grown by B (the roads that cross its edge)
+COPY (
+  SELECT id, names.primary AS name, subtype, class, subclass, sources[1].dataset AS src, sources[1].license AS lic, geometry
+  FROM read_parquet(${F_SEGMENT})
+  WHERE bbox.xmin <= ${X1} + ${B} AND bbox.xmax >= ${X0} - ${B} AND bbox.ymin <= ${Y1} + ${B} AND bbox.ymax >= ${Y0} - ${B}
+    AND ST_Intersects(geometry, ST_Buffer((SELECT geom FROM a), ${B}))
+) TO '${DIR}/segments.parquet' (FORMAT parquet, COMPRESSION zstd);
+
+-- addresses: the points inside the area grown by B
+COPY (
+  SELECT id, number, street, unit, postcode, postal_city, sources[1].dataset AS src, sources[1].license AS lic, geometry
+  FROM read_parquet(${F_ADDRESS})
+  WHERE bbox.xmin <= ${X1} + ${B} AND bbox.xmax >= ${X0} - ${B} AND bbox.ymin <= ${Y1} + ${B} AND bbox.ymax >= ${Y0} - ${B}
+    AND ST_Intersects(geometry, ST_Buffer((SELECT geom FROM a), ${B}))
+) TO '${DIR}/addresses.parquet' (FORMAT parquet, COMPRESSION zstd);
+
+-- places (points of interest): what a building is when the footprint does not say (a school, a church…), and their
+-- street addresses (stage 6 takes them as address points where the addresses theme has none)
+COPY (
+  SELECT id, names.primary AS name, basic_category AS cat, taxonomy.primary AS tax, confidence, addresses[1].freeform AS addr,
+         sources[1].dataset AS src, sources[1].license AS lic, geometry
+  FROM read_parquet(${F_PLACE})
+  WHERE bbox.xmin <= ${X1} AND bbox.xmax >= ${X0} AND bbox.ymin <= ${Y1} AND bbox.ymax >= ${Y0}
+    AND ST_Intersects(geometry, (SELECT geom FROM a))
+) TO '${DIR}/places.parquet' (FORMAT parquet, COMPRESSION zstd);
+
+-- settlements: the division points (localities, neighborhoods, hamlets) inside the area (a street's settlement is
+-- the nearest: their polygons cost forty times the bytes); S6: each its chain (the names above it, the country left
+-- out: "Wallonie|Luxembourg|Marche-en-Famenne|Durbuy") and its town (the deepest locality in its hierarchy, itself
+-- if it is one but a hamlet: a Detroit neighborhood's town is Detroit, a hamlet's its village)
+COPY (
+  SELECT id, names.primary AS name, subtype, class, population, sources[1].dataset AS src, sources[1].license AS lic,
+         coalesce(array_to_string([h.name FOR h IN hierarchies[1][2:] IF h.division_id <> id], '|'), '') AS chain,
+         coalesce(([h.name FOR h IN hierarchies[1] IF h.subtype = 'locality' AND (class IS DISTINCT FROM 'hamlet' OR h.division_id <> id)])[-1], names.primary) AS town, geometry
+  FROM read_parquet(${F_DIVISION})
+  WHERE bbox.xmin <= ${X1} AND bbox.xmax >= ${X0} AND bbox.ymin <= ${Y1} AND bbox.ymax >= ${Y0}
+    AND subtype IN ('locality', 'localadmin', 'macrohood', 'neighborhood', 'microhood')
+    AND ST_Intersects(geometry, (SELECT geom FROM a))
+) TO '${DIR}/settlements.parquet' (FORMAT parquet, COMPRESSION zstd);
+
+-- water: lakes, rivers and ponds meeting the area's bbox (cut to it when tiled)
+COPY (
+  SELECT id, names.primary AS name, subtype, class, is_intermittent, sources[1].dataset AS src, sources[1].license AS lic, geometry
+  FROM read_parquet(${F_WATER})
+  WHERE bbox.xmin <= ${X1} AND bbox.xmax >= ${X0} AND bbox.ymin <= ${Y1} AND bbox.ymax >= ${Y0}
+    AND ST_Intersects(geometry, ST_Envelope((SELECT geom FROM a)))
+) TO '${DIR}/water.parquet' (FORMAT parquet, COMPRESSION zstd);
+
+-- land use (0.8.4, B3): the polygons where the 2035 infill must not build (parks, cemeteries, golf, sports grounds,
+-- airports, military land, rail yards, protected areas) meeting the area's bbox; stage 09 keeps and simplifies them
+COPY (
+  SELECT id, names.primary AS name, subtype, class, sources[1].dataset AS src, sources[1].license AS lic, geometry
+  FROM read_parquet(${F_LAND_USE})
+  WHERE bbox.xmin <= ${X1} AND bbox.xmax >= ${X0} AND bbox.ymin <= ${Y1} AND bbox.ymax >= ${Y0}
+    AND ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON')
+    AND ST_Intersects(geometry, ST_Envelope((SELECT geom FROM a)))
+) TO '${DIR}/land_use.parquet' (FORMAT parquet, COMPRESSION zstd);

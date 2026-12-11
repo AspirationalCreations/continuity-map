@@ -1,0 +1,335 @@
+#!/usr/bin/env node
+/* =====================================================================
+   tools/slice_tiles.js : THE SLICE'S ARCHIVES (0.8.1, the slice track; notes/A_slice.md). The last stage of
+   tools/slice_build.py: each area's stage output (NDJSON from tools/slice/07-08) becomes one .pmtiles archive of our
+   own (tools/pmtiles_writer.js), and the three areas' manifest and search index one JSON.
+
+     node tools/slice_tiles.js --data /home/claude/mapdata/overture/<release> --areas moore,durbuy,detroit
+                               --release <release> [--out tools/fixtures/slice] [--index src/map/slice.js]
+
+   AN AREA'S ARCHIVE (slice_<area>.pmtiles), zooms MINZOOM to its max zoom (adaptive, MASTER_SPEC 3.2.3: 14 where the
+   seeds are urban, more than URBAN a km2, else 13; MapLibre overzooms each archive's source past its own), layers in
+   OpenMapTiles' names where the basemap's style expects them:
+     transportation       {class} roads (motorway … tertiary, minor, service, track), rail, transit, ferry; the major
+                          roads from zoom 8, the minor from 12, service and track from 13
+     (transportation: from 0.8.9 a named road's line carries its name, and at the max zoom lf, lt, rf, rt, the segment's
+     address ranges, from zoom 11-13; before, a layer transportation_name had the same lines again)
+     building             the landmarks' real footprints {render_height, class, name, g (GERS id)} (protected
+                          buildings only), at the max zoom
+     place                the settlements {name, class: city, town, village, hamlet, suburb, neighbourhood}
+     water, waterway      lakes and ponds (polygons), rivers and streams (lines), from zoom 8 and 10
+     seeds                one point a building at the max zoom (data/seed_format.js): d the uint16, f the form byte
+                          (seed format 2: shape, aspect, roof hint), a the house
+                          number, s the street (an index into the metadata's cw.streets), g the GERS id where the area's
+                          budget has room (GERS_MAX seeds or fewer)
+   Its metadata: vector_layers, attribution, and `cw` { area, label, style (the region's palette: us, be, su),
+   seedFormat, release, streets, counts }.
+   THE MANIFEST AND SEARCH INDEX (src/map/slice.js, a file beside the page: root.CW_SLICE = { release, seedFormat, areas: [{ id, label, file, bytes, bounds,
+   center, minzoom, maxzoom, style, seeds, outline (a MultiPolygon's coordinates, simplified to about 50 m) }], places: [[name, class, lon, lat, area, chain (S6: the names above it, '|' between)]], streets: [[name, place, area, w,
+   s, e, n, lo, hi]] } (MASTER_SPEC 3.4.3: the settlements and the (settlement, street) rows; JSON in a script, as the
+   gazetteer is, so a page opened from the disk reads it; sys/slice_index.js). node tools/build.js puts the archives
+   and it beside the page (dist/map/).
+   ===================================================================== */
+'use strict';
+const fs = require('fs'), path = require('path'), zlib = require('zlib');
+const W = require('./pmtiles_writer.js'), SF = require('../src/data/seed_format.js');
+const ROOT = path.join(__dirname, '..');
+const ARG = k => { const i = process.argv.indexOf('--' + k); return i >= 0 ? process.argv[i + 1] : null; };
+const MINZOOM = 8, URBAN = 300, GERS_MAX = 20000, FORM_PACK = ARG('form-pack') || 'sep', SORTV = ARG('sort-values') !== 'off';
+/* (0.8.9, G1: seed format 3, the seeds a packed block in each tile; --seed-format 2 writes them as MVT features, for
+   comparisons) */
+const SEED_FORMAT = +(ARG('seed-format') || SF.VERSION);
+const RANGES = ARG('ranges') !== 'off';
+/* (G1: the water's own simplification, × the zoom's: 2, a shore at most ~1.7 m from its line at zoom 13; Michigan's
+   archives 4% smaller, 6.5% at 3; --water-tol 1 keeps the roads' tolerance) */
+const WATER_TOL = +(ARG('water-tol') || 2);
+/* (G1: a road's segments, cut by Overture at every crossing, joined into one line where they meet end to end with the
+   same properties: --join off keeps them apart) */
+const JOIN = ARG('join') !== 'off';
+const ROAD_TOL = +(ARG('road-tol') || 1);   /* (the roads' own simplification, × the zoom's: measured, not changed) */
+/* (G1b: the tiles in Brotli, ~10% under gzip; --tiles gzip for the old archives) */
+const BROTLI = ARG('tiles') !== 'gzip';
+/* (G1b: the geometry kept past a tile's edge, in its 4096 units: 64 by default; --buffer to measure) */
+const BUFFER = +(ARG('buffer') || 64);
+/* (G1b: below the max zoom, water smaller than a quarter of a pixel left out (16 units², lines 8 units long), and a
+   river's pieces joined end to end as the roads' are: --water-tiny 0 keeps every pond) */
+const WATER_TINY = +(ARG('water-tiny') != null ? ARG('water-tiny') : 16);
+/* lines [{ geom: [[x, y], …], props, minzoom, maxzoom }] → the same, the ones with the same props and zooms that meet at
+   an end joined (where several meet, the first in order; each line used once; the order fixed by the input's) */
+function joinLines(L) {
+  const groups = new Map(), out = [];
+  L.forEach(l => { const k = JSON.stringify([l.props, l.minzoom, l.maxzoom]); let g = groups.get(k); if (!g) groups.set(k, g = []); g.push(l); });
+  const pk = p => p[0] + ',' + p[1];
+  for (const g of groups.values()) {
+    const at = new Map(), used = new Uint8Array(g.length);
+    g.forEach((l, i) => [pk(l.geom[0]), pk(l.geom[l.geom.length - 1])].forEach(k => { const a = at.get(k); if (a) a.push(i); else at.set(k, [i]); }));
+    const next = (k) => { const a = at.get(k); if (!a) return -1; for (const j of a) if (!used[j]) return j; return -1; };
+    g.forEach((l, i) => {
+      if (used[i]) return; used[i] = 1; let pts = l.geom.slice();
+      for (let pass = 0; pass < 2; pass++) {
+        for (;;) {
+          const e = pk(pts[pts.length - 1]), j = next(e); if (j < 0) break; used[j] = 1;
+          const m = g[j].geom, fwd = pk(m[0]) === e; pts = pts.concat((fwd ? m : m.slice().reverse()).slice(1));
+        }
+        pts.reverse();
+      }
+      out.push(Object.assign({}, l, { geom: pts }));
+    });
+  }
+  return out;
+}
+/* a tile's bytes: its MVT layers, the seeds' block (format 3) appended as field SF.BLOCK_FIELD of the tile message */
+function tileBytes(L, fmt) {
+  const si = fmt >= 3 ? L.findIndex(l => l.name === 'seeds') : -1;
+  if (si < 0) return W.mvt(L);
+  const S = L[si], rest = L.filter((l, i) => i !== si);
+  const blk = SF.packBlock(S.features.map(f => ({ x: f.geom[0], y: f.geom[1], d: f.props.d, f: f.props.f, s: f.props.s, a: f.props.a, g: f.props.g })));
+  const head = []; let k = SF.BLOCK_FIELD * 8 + 2, n = blk.length;
+  while (k > 127) { head.push((k % 128) + 128); k = Math.floor(k / 128); } head.push(k);
+  while (n > 127) { head.push((n % 128) + 128); n = Math.floor(n / 128); } head.push(n);
+  return Buffer.concat([rest.length ? W.mvt(rest) : Buffer.alloc(0), Buffer.from(head), Buffer.from(blk)]);
+}
+const AREAS = {
+  moore: { label: 'Moore County, Tennessee', style: 'us', country: 'US', region: 'US-TN' },
+  durbuy: { label: 'Durbuy, Belgium', style: 'be', country: 'BE', region: 'BE-WAL' },
+  detroit: { label: 'Detroit, Michigan', style: 'us', country: 'US', region: 'US-MI' }
+};
+const OVERTURE = 'Overture Maps Foundation (overturemaps.org), release ';
+
+function ndjson(f) { if (!fs.existsSync(f)) return []; return fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)); }
+function geo(j) { return typeof j === 'string' ? JSON.parse(j) : j; }
+const R2 = v => Math.round(v * 1e6) / 1e6;
+
+/* an area's stage output (its folder's out/*.ndjson, extract.json, derive.json) */
+function load(id, dir) {
+  const out = path.join(dir, id, 'out');
+  return { ex: JSON.parse(fs.readFileSync(path.join(dir, id, 'extract.json'), 'utf8')), der: JSON.parse(fs.readFileSync(path.join(dir, id, 'derive.json'), 'utf8')),
+    seeds: ndjson(path.join(out, 'seeds.ndjson')), roads: ndjson(path.join(out, 'roads.ndjson')), water: ndjson(path.join(out, 'water.ndjson')),
+    sets: ndjson(path.join(out, 'settlements.ndjson')), streets: ndjson(path.join(out, 'streets.ndjson')),
+    landuse: fs.existsSync(path.join(out, 'landuse.ndjson')) ? ndjson(path.join(out, 'landuse.ndjson')) : [] };   /* (0.8.4, B3: stage 09) */
+}
+function build(id, dir, release, pin) { return make(id, AREAS[id], load(id, dir), release, pin, {}); }
+/* the archive from an area's data D; o (the scale test's regions, tools/slice_region.js): maxzoom, names (the region's
+   streets), bounds, keep(z, x, y) (only these tiles), tilesOnly (the tiles without an archive or their layers' bytes) */
+function make(id, A, D, release, pin, o) {
+  const { ex, der, seeds, roads, water, sets, streets, landuse } = D;
+  const bounds = o.bounds || ex.bbox, km2 = ex.km2, maxzoom = o.maxzoom || (seeds.length / km2 > URBAN ? 14 : 13), gers = !o.maxzoom && seeds.length <= GERS_MAX;
+  const T = new W.Tiler({ maxzoom, buffer: BUFFER, tol: 1 });
+  ['water', 'waterway', 'transportation', 'building', 'place', 'seeds', 'landuse'].forEach(n => T.layer(n, { noIds: true, sortValues: SORTV, tolMul: n === 'water' || n === 'waterway' ? WATER_TOL : n === 'transportation' ? ROAD_TOL : 1, tiny: n === 'water' || n === 'waterway' ? WATER_TINY : 0 }));   /* (value tables by frequency: Part B1) */
+  /* the streets: every name a seed or a road gives, sorted; s is the index */
+  const names = o.names || Array.from(new Set(streets.map(s => s.name).concat(seeds.map(s => s.st).filter(Boolean)))).sort();
+  const SIX = new Map(names.map((n, i) => [n, i]));
+  /* seeds: sorted along a Hilbert curve of their cell (neighbors near in the tile: small deltas) */
+  const byMorph = {}, byShape = {}; let withA = 0, withS = 0;
+  const pts = seeds.map(s => {
+    const q = SF.quantize(s.lon, s.lat, maxzoom), size = SF.sizeClass(s.area), tier = s.floors > 0 ? SF.storyTier(s.floors) : SF.defaultTier(s.morph, A.style, s.area);
+    const morph = SF.CODE[s.morph] != null ? SF.CODE[s.morph] : SF.CODE.other;
+    const d = SF.pack({ orient: SF.orientStep(s.ang), size, tier, morph, prot: s.prot, pre: s.pre });
+    /* the form byte (version 2): the shape class the pipeline gave, the rotated rectangle's proportion, the roof hint
+       (0.8.2, B1's second pass: the map's roof_shape, 0 where it has none: the region's rule then) */
+    const form = SF.packForm({ shape: s.shape | 0, aspect: SF.aspectStep(s.wid > 0 ? s.len / s.wid : 1), roof: s.roof | 0 });
+    byMorph[s.morph] = (byMorph[s.morph] || 0) + 1; byShape[SF.SHAPE[s.shape | 0]] = (byShape[SF.SHAPE[s.shape | 0]] || 0) + 1; if (s.a) withA++; if (s.st) withS++;
+    return { s, q, d, form, h: 0 };
+  });
+  /* 0.8.3, ids kept across machines: a seed's grid point is its id, and a centroid on a cell's edge may fall either side
+     with another machine's floating point (a rebuild on Windows moved 418 of 285,000 seeds by one unit). The previous
+     archive's points pin them: a seed on a point the previous archive had keeps it; one on a new point next to a
+     previous point that no seed now holds moves onto it (the 4 orthogonal neighbors first, then the diagonals). */
+  let pinned = 0;
+  if (pin && pin.z === maxzoom) {
+    const G = p => [p.q.x * 4096 + p.q.px, p.q.y * 4096 + p.q.py], held = new Set(), loose = [];
+    pts.forEach(p => { const k = G(p).join(','); if (pin.cells.has(k)) held.add(k); else loose.push(p); });
+    loose.sort((a, b) => a.s.lon - b.s.lon || a.s.lat - b.s.lat || b.s.area - a.s.area);
+    const NB = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    loose.forEach(p => {
+      const [gx, gy] = G(p);
+      for (const [dx, dy] of NB) {
+        const k = (gx + dx) + ',' + (gy + dy); if (!pin.cells.has(k) || held.has(k)) continue;
+        held.add(k); p.q = { x: Math.floor((gx + dx) / 4096), y: Math.floor((gy + dy) / 4096), px: (gx + dx) % 4096, py: (gy + dy) % 4096 }; pinned++; break;
+      }
+    });
+  }
+  /* B3 (0.8.4): the pre-1976 core from GHSL. A seed's cell (3 arc-seconds) built up r75 = 1975's built-up / 2020's (stage
+     07, clipped to 1); that share of the cell's seeds were standing in 1975: a seed is if its id's hash (FNV-1a of its
+     level-23 quadkey, after the pins: the id it keeps) falls under r75. The historic buildings keep the bit whatever
+     the cell says. */
+  const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return h >>> 0; };
+  pts.forEach(p => {
+    if (!(p.d & 0x8000) && p.s.r75 > 0 && fnv(SF.qkeyOf(maxzoom, p.q.x, p.q.y, p.q.px, p.q.py)) < p.s.r75 * 4294967296) p.d |= 0x8000;
+  });
+  const hil = p => hilbert(p.q.x * 4096 + p.q.px, p.q.y * 4096 + p.q.py, maxzoom + 12);
+  pts.forEach(p => { p.h = hil(p); });
+  pts.sort((a, b) => a.h - b.h || b.s.area - a.s.area);
+  /* two footprints whose centroids share a cell of level 23 (3.5 m in Detroit: a building drawn twice by two sources,
+     a shed inside a courtyard) would share an id: the larger is kept */
+  let twins = 0;
+  for (let i = pts.length - 1; i > 0; i--) { const a = pts[i], b = pts[i - 1]; if (SF.qkeyOf(maxzoom, a.q.x, a.q.y, a.q.px, a.q.py) === SF.qkeyOf(maxzoom, b.q.x, b.q.y, b.q.px, b.q.py)) { pts.splice(i, 1); twins++; } }
+  /* the form byte: f, a property of its own (MVT's tags), on every seed. Measured against folding it into d (form << 16
+     | d: more distinct values, longer indices) and against leaving out the area's commonest form: both larger in
+     Detroit (notes/A_slice.md Part B1); --form-pack joined builds the first for the measurement */
+  pts.forEach(p => {
+    const n = Math.pow(2, maxzoom), props = FORM_PACK === 'joined' ? { d: SF.join(p.d, p.form) } : { d: p.d, f: p.form };
+    if (p.s.a) props.a = p.s.a;
+    if (p.s.st && SIX.has(p.s.st)) props.s = SIX.get(p.s.st);
+    if (gers) props.g = p.s.g;
+    T.add('seeds', { type: 'point', geom: [(p.q.x * 4096 + p.q.px) / 4096 / n, (p.q.y * 4096 + p.q.py) / 4096 / n], props, minzoom: maxzoom, maxzoom });   /* (the floored grid point itself: its cell is the id) */
+    if (p.s.foot) {
+      const g = geo(p.s.foot), polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+      const h = p.s.height > 0 ? p.s.height : SF.TIER_FLOORS[(p.d >> 7) & 7] * 3.6 + (p.s.morph === 'historic_heritage' ? 2 : 0);
+      polys.forEach(pl => T.add('building', { type: 'polygon', geom: pl.map(r => r.map(c => W.lonLatToWorld(c[0], c[1]))), props: { render_height: Math.round(h * 10) / 10, class: p.s.role || p.s.class || 'civic', name: p.s.name || undefined, g: p.s.g }, minzoom: maxzoom, maxzoom }));
+    }
+  });
+  /* roads */
+  const MZ = { motorway: 8, trunk: 8, primary: 8, rail: 9, ferry: 8, secondary: 10, tertiary: 10, transit: 11, minor: 12, service: 13, track: 13 };
+  const NZ = { motorway: 11, trunk: 11, primary: 11, secondary: 12, tertiary: 12, minor: 13, service: 14, track: 14 };
+  let ranged = 0; const RL = [];
+  const addRoad = (f) => RL.push(f);
+  roads.forEach(r => {
+    const g = geo(r.geom); if (!g) return;
+    const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : g.type === 'GeometryCollection' ? g.geometries.filter(x => x.type === 'LineString').map(x => x.coordinates) : [];
+    lines.forEach(l => {
+      if (l.length < 2) return;
+      const w = l.map(c => W.lonLatToWorld(c[0], c[1]));
+      const mz = Math.min(MZ[r.class] || 13, maxzoom);
+      if (!(r.name && NZ[r.class] != null)) { addRoad({ type: 'line', geom: w, props: { class: r.class }, minzoom: mz, maxzoom }); return; }
+      /* (0.8.9, G1: a named road's name on its own line in transportation, from the zoom its name shows: no second copy
+         of the line in a layer of names; the address ranges at the max zoom) */
+      const pr = { class: r.class, name: r.name }, full = Object.assign({}, pr);
+      if (RANGES) ['lf', 'lt', 'rf', 'rt'].forEach(k => { if (r[k] != null) full[k] = r[k]; });
+      if (full.lf != null || full.rf != null) ranged++;
+      const nz = Math.max(mz, Math.min(NZ[r.class], maxzoom));
+      if (mz < nz) addRoad({ type: 'line', geom: w, props: { class: r.class }, minzoom: mz, maxzoom: nz - 1 });
+      if (nz < maxzoom) addRoad({ type: 'line', geom: w, props: pr, minzoom: nz, maxzoom: maxzoom - 1 });
+      addRoad({ type: 'line', geom: w, props: full, minzoom: maxzoom, maxzoom });
+    });
+  });
+  const RJ = JOIN ? joinLines(RL) : RL;
+  RJ.forEach(f => T.add('transportation', f));
+  /* water (the rivers' and streams' pieces joined, as the roads') */
+  const WL = [];
+  water.forEach(r => {
+    const g = geo(r.geom); if (!g) return;
+    const add = (t, c) => {
+      if (t === 'Polygon') T.add('water', { type: 'polygon', geom: c.map(rr => rr.map(p => W.lonLatToWorld(p[0], p[1]))), props: { class: r.subtype || 'lake' }, minzoom: 8, maxzoom });
+      else if (t === 'LineString' && c.length > 1) WL.push({ type: 'line', geom: c.map(p => W.lonLatToWorld(p[0], p[1])), props: { class: r.subtype || 'river', name: r.name || undefined }, minzoom: r.subtype === 'river' ? 10 : 12, maxzoom });
+    };
+    if (g.type === 'Polygon' || g.type === 'LineString') add(g.type, g.coordinates);
+    else if (g.type === 'MultiPolygon') g.coordinates.forEach(c => add('Polygon', c));
+    else if (g.type === 'MultiLineString') g.coordinates.forEach(c => add('LineString', c));
+    else if (g.type === 'GeometryCollection') g.geometries.forEach(x => { if (x.type === 'Polygon' || x.type === 'LineString') add(x.type, x.coordinates); else if (x.type === 'MultiPolygon') x.coordinates.forEach(c => add('Polygon', c)); else if (x.type === 'MultiLineString') x.coordinates.forEach(c => add('LineString', c)); });
+  });
+  (JOIN ? joinLines(WL) : WL).forEach(f => T.add('waterway', f));
+  /* land use (0.8.4, B3): where the worker's 2035 infill may not build (k 'n') and builds first (k 'b'), at max zoom
+     only (the worker reads the seeds' tiles; the map does not draw it) */
+  landuse.forEach(r => {
+    const g = geo(r.geom); if (!g || g.type !== 'Polygon') return;
+    T.add('landuse', { type: 'polygon', geom: g.coordinates.map(rr => rr.map(p => W.lonLatToWorld(p[0], p[1]))), props: { k: r.k }, minzoom: maxzoom, maxzoom });
+  });
+  /* settlements */
+  const PZ ={ city: 8, town: 9, village: 11, hamlet: 12, suburb: 11, neighbourhood: 13 };
+  const omtPlace = s => s.subtype === 'locality' || s.subtype === 'localadmin' ? (['city', 'town', 'village', 'hamlet'].indexOf(s.class) >= 0 ? s.class : 'village') : s.subtype === 'macrohood' ? 'suburb' : 'neighbourhood';
+  sets.forEach(s => { const c = omtPlace(s); T.add('place', { type: 'point', geom: W.lonLatToWorld(s.lon, s.lat), props: { name: s.name, class: c }, minzoom: PZ[c] || 12, maxzoom }); });
+  /* the tiles */
+  const tiles = [], perZ = {}, layerBytes = {};
+  for (let z = MINZOOM; z <= maxzoom; z++) {
+    const ix = T.index(z), r = W.tileRange(bounds, z);
+    for (let x = r.x0; x <= r.x1; x++) for (let y = r.y0; y <= r.y1; y++) {
+      if (o.keep && !o.keep(z, x, y)) continue;
+      const L = T.tile(z, x, y, ix); if (!L.length) continue;
+      const data = tileBytes(L, SEED_FORMAT); tiles.push({ z, x, y, data }); perZ[z] = (perZ[z] || 0) + 1;
+      if (!o.tilesOnly) L.forEach(l => { layerBytes[l.name] = (layerBytes[l.name] || 0) + zlib.gzipSync(tileBytes([l], SEED_FORMAT), { level: 9 }).length; });   /* (each layer alone, gzipped: its share) */
+    }
+  }
+  if (o.tilesOnly) return { tiles, perZ, maxzoom, counts: { seeds: pts.length, twins, pre1976: pts.filter(p => p.d & 0x8000).length, numbered: withA, streeted: withS, ranged, morphology: byMorph, shapes: byShape } };
+  const center = [R2((bounds[0] + bounds[2]) / 2), R2((bounds[1] + bounds[3]) / 2), maxzoom - 1];
+  const srcs = (der.sources || []).join('; ');
+  const meta = {
+    name: 'Continuity slice: ' + A.label, format: 'pbf', type: 'overlay', version: '1', minzoom: MINZOOM, maxzoom,
+    description: 'This world\'s archive for ' + A.label + ': roads, places, water, landmark footprints and building seeds (tools/slice_build.py)',
+    attribution: '© ' + OVERTURE + release + ': OpenStreetMap contributors (ODbL), and ' + srcs +
+      (ex.tiger ? '; house-number ranges: US Census Bureau, TIGER/Line ' + ex.tiger.file.replace(/\.zip$/, '') + ' (public domain)' : '') +   /* (0.8.3, B2) */
+      (ex.ghsl ? '; building ages: GHS-BUILT-S R2023A, European Commission JRC (CC BY 4.0)' : ''),   /* (0.8.4, B3) */
+    vector_layers: ['water', 'waterway', 'transportation', 'building', 'place', 'seeds', 'landuse'].map(id => ({ id, fields: {}, minzoom: id === 'seeds' || id === 'building' || id === 'landuse' ? maxzoom : MINZOOM, maxzoom })),
+    bounds: bounds.map(R2), center,
+    cw: { area: id, label: A.label, style: A.style, country: A.country, region: A.region, seedFormat: SEED_FORMAT, release, streets: names,
+      counts: { seeds: pts.length, twins, pre1976: pts.filter(p => p.d & 0x8000).length, numbered: withA, streeted: withS, roads: roads.length, ranged, places: sets.length, streets: names.length, gers, morphology: byMorph, shapes: byShape } }
+  };
+  const buf = W.pmtiles(tiles, meta, { brotli: BROTLI });
+  return { id, A, buf, meta, tiles: tiles.length, perZ, seeds, sets, streets, names, maxzoom, bounds, center, layerBytes, pinned };
+}
+
+const HEAD = '/* =====================================================================\n   map/slice.js : this world\'s archive (the slice): its areas and its search index, a file beside the page, written by\n   tools/slice_tiles.js from Overture Maps (see each archive\'s attribution). Read by sys/slice_index.js.\n   ===================================================================== */\n';
+function readIndex(f) { const t = fs.readFileSync(f, 'utf8'), i = t.indexOf('root.CW_SLICE = ') + 16, j = t.lastIndexOf('; })('); return JSON.parse(t.slice(i, j)); }
+/* 0.8.3: the grid points of an archive's seeds at its max zoom ('gx,gy' in units of 2^-(z+12)), read back with the page's
+   own library and a small MVT reader (the seeds layer: one point a feature) */
+function pbf(buf) {
+  let p = 0; const v = () => { let r = 0, s = 0, b; do { b = buf[p++]; r += (b & 0x7f) * Math.pow(2, s); s += 7; } while (b & 0x80); return r; };
+  const out = [];
+  while (p < buf.length) {
+    const k = v(), f = Math.floor(k / 8), t = k & 7; let val = null;
+    if (t === 0) val = v(); else if (t === 2) { const l = v(); val = buf.subarray(p, p + l); p += l; } else if (t === 1) p += 8; else if (t === 5) p += 4; else throw new Error('pbf: wire type ' + t);
+    out.push([f, val]);
+  }
+  return out;
+}
+function packed(buf) { let p = 0; const o = []; while (p < buf.length) { let r = 0, s = 0, b; do { b = buf[p++]; r += (b & 0x7f) * Math.pow(2, s); s += 7; } while (b & 0x80); o.push(r); } return o; }
+async function seedCells(buf) {
+  const a = await W.open(buf), h = await a.getHeader(), z = h.maxZoom, n = Math.pow(2, z), cells = new Set();
+  const yf = lat => Math.floor((1 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / Math.PI) / 2 * n);
+  for (let x = Math.floor((h.minLon + 180) / 360 * n); x <= Math.floor((h.maxLon + 180) / 360 * n); x++) for (let y = yf(h.maxLat); y <= yf(h.minLat); y++) {
+    const r = await a.getZxy(z, x, y); if (!r || !r.data) continue;
+    let b = Buffer.from(r.data); if (b[0] === 0x1f && b[1] === 0x8b) b = zlib.gunzipSync(b);
+    for (const [f, L] of pbf(b)) {
+      if (f === SF.BLOCK_FIELD) { const R = SF.unpackBlock(L); for (let i = 0; i < R.n; i++) cells.add((x * 4096 + R.x[i]) + ',' + (y * 4096 + R.y[i])); continue; }   /* (format 3) */
+      if (f !== 3) continue; const fs3 = pbf(L), name = fs3.find(e => e[0] === 1); if (!name || name[1].toString() !== 'seeds') continue;
+      fs3.forEach(([g, F]) => { if (g !== 2) return; const geo = pbf(F).find(e => e[0] === 4); if (!geo) return; const c = packed(geo[1]), zz = u => (u >>> 1) ^ -(u & 1);
+        cells.add((x * 4096 + zz(c[1])) + ',' + (y * 4096 + zz(c[2]))); });
+    }
+  }
+  return { z, cells };
+}
+/* the Hilbert index of a cell (order bits) */
+function hilbert(x, y, order) {
+  let d = 0;
+  for (let s = Math.pow(2, order - 1); s >= 1; s /= 2) {
+    const rx = (x & s) > 0 ? 1 : 0, ry = (y & s) > 0 ? 1 : 0;
+    d += s * s * ((3 * rx) ^ ry);
+    if (ry === 0) { if (rx === 1) { x = s - 1 - x; y = s - 1 - y; } const t = x; x = y; y = t; }
+  }
+  return d;
+}
+
+async function main() {
+  const dir = ARG('data'), out = ARG('out') || path.join(ROOT, 'tools', 'fixtures', 'slice'), release = ARG('release') || path.basename(dir);
+  const IDX = ARG('index') || path.join(ROOT, 'src', 'map', 'slice.js');
+  const ids = (ARG('areas') || 'moore,durbuy,detroit').split(',').filter(Boolean);
+  fs.mkdirSync(out, { recursive: true });
+  const man = { release, seedFormat: SEED_FORMAT, areas: [], places: [], streets: [] };
+  const old = fs.existsSync(IDX) ? readIndex(IDX) : null;
+  const order = Object.keys(AREAS);
+  for (const id of order) {
+    if (ids.indexOf(id) < 0) {   /* an area not rebuilt: its rows kept from the manifest before */
+      if (old) { const ai = old.areas.findIndex(a => a.id === id); if (ai >= 0) { const k = man.areas.length; man.areas.push(old.areas[ai]); const pm = {}; old.places.forEach((p, i) => { if (p[4] === ai) { pm[i] = man.places.length; man.places.push([p[0], p[1], p[2], p[3], k].concat(p.slice(5))); } }); old.streets.forEach(s => { if (s[2] === ai) man.streets.push([s[0], pm[s[1]] != null ? pm[s[1]] : -1, k].concat(s.slice(3))); }); } }
+      continue;
+    }
+    const t0 = Date.now(), file = 'slice_' + id + '.pmtiles', prev = path.join(out, file);
+    const pin = ARG('pin') !== 'off' && fs.existsSync(prev) ? await seedCells(fs.readFileSync(prev)) : null;   /* (0.8.3: the previous archive's ids) */
+    const r = build(id, dir, release, pin);
+    fs.writeFileSync(path.join(out, file), r.buf);
+    const chk = await W.check(r.buf, []);
+    const k = man.areas.length;
+    const ol = ndjson(path.join(dir, id, 'out', 'outline.ndjson'))[0], og = ol ? geo(ol.geom) : null;
+    const outline = og ? (og.type === 'Polygon' ? [og.coordinates] : og.coordinates).map(pl => pl.map(r => r.map(c => [Math.round(c[0] * 1e5) / 1e5, Math.round(c[1] * 1e5) / 1e5]))) : null;
+    man.areas.push({ id, label: r.A.label, file, bytes: r.buf.length, bounds: r.meta.bounds, center: r.center, minzoom: MINZOOM, maxzoom: r.maxzoom, style: r.A.style, seeds: r.meta.cw.counts.seeds, tiles: r.tiles, outline });
+    const PI = {};
+    /* (S6: a place's chain, the names above it; a street's place is its town, the most populous of that name) */
+    r.sets.forEach(s => { if (PI[s.name] == null) PI[s.name] = man.places.length; man.places.push([s.name, s.subtype === 'locality' || s.subtype === 'localadmin' ? (s.class || 'village') : 'neighbourhood', R2(s.lon), R2(s.lat), k, s.chain || '']); });
+    r.streets.forEach(s => man.streets.push([s.name, PI[s.place] != null ? PI[s.place] : -1, k, s.w, s.s, s.e, s.n, s.lo == null ? 0 : s.lo, s.hi == null ? 0 : s.hi]));
+    console.log(id + ': ' + file + ' ' + (r.buf.length / 1e6).toFixed(2) + ' MB, ' + r.tiles + ' tiles (z' + MINZOOM + '-' + r.maxzoom + ': ' + JSON.stringify(r.perZ) + '), ' + r.meta.cw.counts.seeds + ' seeds (' + r.meta.cw.counts.twins + ' twins dropped, ' + r.meta.cw.counts.pre1976 + ' pre-1976), ' +
+      r.meta.cw.counts.numbered + ' numbered, layers ' + JSON.stringify(Object.fromEntries(Object.entries(r.layerBytes).map(([k, v]) => [k, Math.round(v / 1e3) + ' KB']))) + ', ' + r.meta.cw.counts.ranged + ' named segments with ranges, ' + r.names.length + ' streets, ' + (pin ? r.pinned + ' seeds pinned to the previous archive\'s ids' : 'no previous archive to pin to') + '; read back ' + JSON.stringify(chk) + ' (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s)');
+  }
+  fs.writeFileSync(IDX, HEAD + '(function (root) { root.CW_SLICE = ' + JSON.stringify(man) + '; })(typeof window !== \'undefined\' ? window : globalThis);\n');
+  console.log(path.relative(ROOT, IDX) + ': ' + man.areas.length + ' areas, ' + man.places.length + ' places, ' + man.streets.length + ' streets, ' + (fs.statSync(IDX).size / 1e3).toFixed(0) + ' KB');
+}
+if (require.main === module) main().catch(e => { console.error(e && e.stack || e); process.exit(1); });
+module.exports = { BROTLI, build, make, load, ndjson, hilbert, AREAS, readIndex, MINZOOM, OVERTURE, R2, geo };

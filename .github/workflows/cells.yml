@@ -1,0 +1,66 @@
+# Builds a region's map cells on GitHub's machines (free for a public repository): each of 20 shards extracts its
+# cells from Overture Maps (read anonymously from its public S3 bucket) and derives them (tools/slice_build.py).
+# Results go to Google Drive when the RCLONE_CONF secret holds an rclone config with a remote named "drive";
+# without it they are kept as the run's artifacts (30 days). Cells already on Drive are skipped, so a run resumes.
+name: Cells
+
+on:
+  workflow_dispatch:
+    inputs:
+      region:
+        description: the region (regions/<region>.json lists its cells)
+        default: benelux
+      release:
+        description: the Overture release
+        default: 2026-11-18.0
+
+concurrency:
+  group: cells-${{ inputs.region }}
+  cancel-in-progress: false
+
+jobs:
+  cells:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    env:
+      DRIVE: ${{ secrets.RCLONE_CONF != '' }}
+      DEST: drive:continuity-cloud/overture/${{ inputs.release }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: DuckDB, the work disk
+        run: |
+          pip install --quiet duckdb==2.0.1
+          sudo mkdir -p /mnt/cw && sudo chown "$USER" /mnt/cw && df -h /mnt | tail -1
+
+      - name: rclone (Google Drive)
+        if: env.DRIVE == 'true'
+        run: |
+          sudo apt-get install -y -qq rclone > /dev/null
+          mkdir -p ~/.config/rclone && printf '%s\n' "${{ secrets.RCLONE_CONF }}" > ~/.config/rclone/rclone.conf
+          rclone lsf -R --files-only --include '*/derive.json' --include '*/empty.json' "$DEST" 2>/dev/null | cut -d/ -f1 | sort -u > /mnt/cw/done.txt || true
+          echo "$(wc -l < /mnt/cw/done.txt) cells already on Drive"
+
+      - name: The shard's cells
+        run: bash tools/map_repo/run_cells.sh "${{ inputs.region }}" "${{ inputs.release }}" ${{ matrix.shard }} 20 /mnt/cw/data /mnt/cw/out /mnt/cw/done.txt
+
+      - name: Results to Drive
+        if: always() && env.DRIVE == 'true'
+        run: rclone copy /mnt/cw/out/${{ inputs.release }} "$DEST" --transfers 8 --stats-one-line --stats 60s
+
+      - name: Results as artifacts (no Drive)
+        if: always() && env.DRIVE != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cells-${{ inputs.region }}-${{ matrix.shard }}
+          path: /mnt/cw/out
+          retention-days: 30
+          if-no-files-found: ignore

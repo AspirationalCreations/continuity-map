@@ -1,0 +1,463 @@
+#!/usr/bin/env python3
+"""tools/slice_build.py : THE VERTICAL SLICE'S PIPELINE (0.8.1, the slice track; notes/A_slice.md).
+
+Overture Maps (GeoParquet on its public S3 bucket) -> DuckDB (spatial, httpfs) -> per-area tables -> our own
+.pmtiles archives (tools/slice_tiles.js, tools/pmtiles_writer.js). Python drives DuckDB because DuckDB's python
+module is what the build machine has; every stage is a SQL file in tools/slice/ (NN_<stage>.sql), run in order with
+${VAR}s filled in from the area's row below.
+
+  python3 tools/slice_build.py [--stage extract|derive|tiles|all] [--areas moore,durbuy,detroit]
+                               [--release 2026-11-18.0] [--data /home/claude/mapdata/overture]
+
+  extract   (network; --themes places,water fetches only those files again) stages 01-02: the area's division boundary, then its raw extracts, one parquet a theme, in
+            <data>/<release>/<area>/ (never in the repository). Every read filters on the bbox columns first: only
+            the area's row groups are fetched. The bytes fetched are counted from DuckDB's HTTP log (extract.json).
+            0.8.3 (B2): a US area also gets the Census Bureau's TIGER/Line address ranges of its county
+            (tl_<year>_<fips>_addrfeat.zip from www2.census.gov, kept in <data>/tiger/<year>/), cut to the area as
+            tiger.parquet (--themes tiger fetches only them).
+            0.8.4 (B3): every area gets GHSL's built-up surface for 1975 and 2020 (the JRC's 10-degree tiles, kept in
+            <data>/ghsl/R2023A/; needs rasterio), cut to the area as ghsl.csv (--themes ghsl fetches only it).
+  derive    (local) stages 03-08 over those files: buildings, outbuildings folded, roads kept, address ranges, seeds
+            packed (src/data/seed_format.js's layout), settlements and the search rows; written as NDJSON for the
+            tiler in <data>/<release>/<area>/out/ (derive.json: the counts).
+  tiles     node tools/slice_tiles.js: the archives and the search index into tools/fixtures/slice/ (committed;
+            node tools/build.js copies them beside the page, dist/map/).
+
+Needs: python3 with duckdb (2.x; the spatial and httpfs extensions install on first use), node. The bucket is read
+anonymously (an empty S3 secret: the machine's own AWS keys, if any, are not for this bucket).
+"""
+import shutil
+import argparse, json, math, os, re, subprocess, sys, time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SQL = os.path.join(ROOT, 'tools', 'slice')
+BUCKET = 's3://overturemaps-us-west-2/release/'
+
+# The three areas (MASTER_SPEC 7, phase 1). name/subtype/country select the division; lon/lat is a point inside it.
+# style: the region's palette and grammar (src/data/seed_format.js: 'us', 'be', 'su').
+AREAS = {
+    'moore':   dict(label='Moore County, Tennessee', name='Moore County', subtype='county', country='US', region='US-TN',
+                    lon=-86.3741, lat=35.2862, style='us', tiger='47127'),
+    'durbuy':  dict(label='Durbuy, Belgium', name='Durbuy', subtype='locality', country='BE', region='BE-WAL',
+                    lon=5.4566, lat=50.3527, style='be'),
+    'detroit': dict(label='Detroit, Michigan', name='Detroit', subtype='locality', country='US', region='US-MI',
+                    lon=-83.0458, lat=42.3314, style='us', tiger='26163'),
+}
+# tiger: the county's FIPS code (state and county) for TIGER/Line's address ranges (B2): Moore County TN, Wayne County MI
+
+# The scale test's regions (after 0.8.6): a region is run unit by unit (its counties or arrondissements), each unit an
+# area of its own (id <prefix>_<name>), listed once from Overture's division_area into <data>/<release>/regions/.
+REGIONS = {
+    'michigan': dict(label='Michigan', country='US', region='US-MI', subtype='county', style='us', prefix='mi', fips='26',
+                     box=(-90.45, 41.68, -82.1, 48.3)),
+    'belgium':  dict(label='Belgium', country='BE', region=None, subtype='localadmin', style='be', prefix='be',
+                     box=(2.5, 49.45, 6.45, 51.55)),
+    # G2 (notes/A_g2.md): a region by cells: web-mercator tiles from tools/earth_cells.py (at most MAX buildings each,
+    # by Overture's footers), each cut to the box; the area of a cell is its rectangle, not a division
+    'benelux':  dict(label='Belgium and the Netherlands', country='BE', region=None, subtype='cell', style='be', prefix='bx',
+                     box=(2.5, 49.45, 7.25, 53.6), cells=1000000),
+}
+ADDRESSES_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS number, NULL::VARCHAR AS street, NULL::VARCHAR AS src, "
+                  "NULL::VARCHAR AS lic, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)")
+COUNTY_LIST = 'https://www2.census.gov/geo/docs/reference/codes2020/national_county2020.txt'
+
+
+def slug(s):
+    import unicodedata
+    s = unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode().lower()
+    s = re.sub(r'\b(county|arrondissement|administrative|de|du|van|d)\b', ' ', s)
+    return re.sub(r'[^a-z0-9]+', '_', s).strip('_')
+
+
+def cell_units(rg, R, rel, data):
+    """G2: a region's cells (tools/earth_cells.py over the footers' density, at most R['cells'] buildings each), each
+    cut to the region's box: id, its tile, its box, a point inside, km2, the buildings and road segments estimated."""
+    import importlib.util
+    sp = importlib.util.spec_from_file_location('earth_cells', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'earth_cells.py'))
+    EC = importlib.util.module_from_spec(sp); sp.loader.exec_module(EC)
+    con = EC.connect()
+    fb, fs = EC.density(con, data, rel, 'building'), EC.density(con, data, rel, 'segment')
+    q = "SELECT x0, y0, x1, y1, n FROM read_parquet(?) WHERE x0 IS NOT NULL ORDER BY f, g"
+    bx = R['box']
+    C = EC.cells(con.execute(q, [fb]).fetchall(), con.execute(q, [fs]).fetchall(), R['cells'], list(bx))
+    units = []
+    for (z, x, y, nb, ns) in C:
+        t = EC.tile_box(z, x, y)
+        b = (max(t[0], bx[0]), max(t[1], bx[1]), min(t[2], bx[2]), min(t[3], bx[3]))
+        if b[0] >= b[2] or b[1] >= b[3]: continue
+        my = meters_per_degree((b[1] + b[3]) / 2)
+        units.append(dict(id='%s_%d_%d_%d' % (R['prefix'], z, x, y), name='cell %d/%d/%d' % (z, x, y), cell=[z, x, y], box=[round(v, 7) for v in b],
+                          lon=(b[0] + b[2]) / 2, lat=(b[1] + b[3]) / 2, km2=round((b[2] - b[0]) * my[0] * (b[3] - b[1]) * my[1] / 1e6, 1),
+                          region=R['region'] or '', est_buildings=nb, est_segments=ns))
+    return units
+
+
+def region_units(rg, rel, data):
+    """The region's units, listed once (regions/<region>.json): division id, name, region code, a point inside, km2;
+    a US unit's FIPS code from the Census Bureau's county list (for TIGER). A region by cells (G2): cell_units."""
+    R = REGIONS[rg]; f = os.path.join(data, rel, 'regions', rg + '.json')
+    if os.path.exists(f): return json.load(open(f))
+    if R.get('cells'):
+        units = cell_units(rg, R, rel, data)
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        json.dump(dict(region=rg, release=rel, units=units), open(f + '.part', 'w'), indent=1); os.replace(f + '.part', f)
+        print('  %s: %d cells, %.0f km2, ~%d buildings' % (rg, len(units), sum(u['km2'] for u in units), sum(u['est_buildings'] for u in units)), flush=True)
+        return json.load(open(f))
+    con = connect(True); idx = stac_index(con, rel, data); x0, y0, x1, y1 = R['box']
+    F = files_for(con, idx, 'division_area', x0, y0, x1, y1)
+    rows = con.execute("""SELECT id, names.primary, region, ST_X(p), ST_Y(p), km2 FROM (
+        SELECT id, names, region, ST_PointOnSurface(geometry) AS p, ST_Area_Spheroid(geometry) / 1e6 AS km2 FROM read_parquet(%s)
+        WHERE country = '%s' AND subtype = '%s' AND class = 'land' %s
+          AND bbox.xmin >= %r AND bbox.xmax <= %r AND bbox.ymin >= %r AND bbox.ymax <= %r)
+      ORDER BY names.primary, id""" % (F, R['country'], R['subtype'], ("AND region = '%s'" % R['region']) if R['region'] else '', x0, x1, y0, y1)).fetchall()
+    fips = {}
+    if R.get('fips'):
+        import urllib.request
+        req = urllib.request.Request(COUNTY_LIST, headers={'User-Agent': 'continuity-slice-build'})
+        with urllib.request.urlopen(req, timeout=120) as r: txt = r.read().decode('utf-8', 'replace')
+        for line in txt.splitlines()[1:]:
+            c = line.split('|')
+            if len(c) > 4 and c[1] == R['fips']: fips[re.sub(r'^St\. ', 'Saint ', c[4])] = c[1] + c[2]
+    units, seen = [], set()
+    for (i, name, reg, lon, lat, km2) in rows:
+        u = R['prefix'] + '_' + slug(name)
+        while u in seen: u += '_2'
+        seen.add(u)
+        unit = dict(id=u, division=i, name=name, region=reg or R['region'], lon=lon, lat=lat, km2=round(km2, 1))
+        if R.get('fips'):
+            if name not in fips: print('  (no FIPS code for %s: no TIGER ranges)' % name)
+            else: unit['tiger'] = fips[name]
+        units.append(unit)
+    os.makedirs(os.path.dirname(f), exist_ok=True)
+    json.dump(dict(region=rg, release=rel, units=units), open(f + '.part', 'w'), indent=1); os.replace(f + '.part', f)
+    print('  %s: %d units, %.0f km2' % (rg, len(units), sum(u['km2'] for u in units)), flush=True)
+    return json.load(open(f))
+
+
+def region_areas(rg, rel, data):
+    R = REGIONS[rg]; out = {}
+    for u in region_units(rg, rel, data)['units']:
+        A = dict(label='%s, %s' % (u['name'], R['label']), name=u['name'], subtype=R['subtype'], country=R['country'],
+                 region=u['region'], lon=u['lon'], lat=u['lat'], style=R['style'], division=u.get('division', ''), unit_of=rg)
+        if u.get('box'): A['box'] = u['box']   # (G2: a cell)
+        if u.get('tiger'): A['tiger'] = u['tiger']
+        out[u['id']] = A
+    return out
+TIGER_YEAR = '2026'
+TIGER_URL = 'https://www2.census.gov/geo/tiger/TIGER%s/ADDRFEAT/tl_%s_%s_addrfeat.zip'
+
+
+def sql_file(name, V):
+    text = open(os.path.join(SQL, name), encoding='utf8').read()
+    def sub(m):
+        k = m.group(1)
+        if k not in V: raise KeyError('%s: no value for ${%s}' % (name, k))
+        return str(V[k])
+    return re.sub(r'\$\{(\w+)\}', sub, text)
+
+
+def run(con, name, V, quiet=False):
+    t = time.time()
+    con.execute(sql_file(name, V))
+    if not quiet: print('  %-22s %6.1f s' % (name, time.time() - t), flush=True)
+
+
+def connect(network):
+    import duckdb
+    con = duckdb.connect()
+    con.execute("INSTALL spatial; LOAD spatial; SET geometry_always_xy = true;")
+    if network:
+        con.execute("INSTALL httpfs; LOAD httpfs;")
+        con.execute("CREATE SECRET ov (TYPE s3, KEY_ID '', SECRET '', REGION 'us-west-2')")
+        con.execute("CALL enable_logging('HTTP')")
+    con.execute("SET threads = 2; SET memory_limit = '3GB'; SET preserve_insertion_order = false;")
+    return con
+
+
+def http_bytes(con):
+    r = con.execute("""SELECT count(*), coalesce(sum(TRY_CAST(response.headers['Content-Length'] AS BIGINT)), 0)
+                       FROM duckdb_logs_parsed('HTTP') WHERE request.type = 'GET'""").fetchone()
+    return int(r[0]), int(r[1])
+
+
+def meters_per_degree(lat):
+    p = math.radians(lat)
+    return (111412.84 * math.cos(p) - 93.5 * math.cos(3 * p), 111132.954 - 559.822 * math.cos(2 * p) + 1.175 * math.cos(4 * p))
+
+
+STAC = 'https://stac.overturemaps.org/%s/collections.parquet'
+THEMES = []
+
+
+def stac_index(con, rel, data):
+    """The release's STAC index (one row a file: its collection, s3 href and extent), fetched once a release."""
+    f = os.path.join(data, rel, 'collections.parquet')
+    if not os.path.exists(f):
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        con.execute("COPY (SELECT collection, assets.aws.alternate.s3.href AS href, bbox FROM read_parquet('%s')) TO '%s' (FORMAT parquet)" % (STAC % rel, f))
+    return f
+
+
+def files_for(con, index, coll, x0, y0, x1, y1):
+    rows = con.execute("SELECT href FROM read_parquet('%s') WHERE collection = '%s' AND bbox.xmin <= %r AND bbox.xmax >= %r AND bbox.ymin <= %r AND bbox.ymax >= %r ORDER BY href"
+                       % (index, coll, x1, x0, y1, y0)).fetchall()
+    if not rows: raise SystemExit('no %s file meets %r' % (coll, (x0, y0, x1, y1)))
+    return '[' + ', '.join("'%s'" % r[0] for r in rows) + ']'
+
+
+def extract(area, A, rel, data):
+    d = os.path.join(data, rel, area); os.makedirs(d, exist_ok=True)
+    con = connect(True); t0 = time.time()
+    index = stac_index(con, rel, data)
+    V = dict(DIR=d, NAME=A['name'].replace("'", "''"), SUBTYPE=A['subtype'], COUNTRY=A['country'], LON=A['lon'], LAT=A['lat'], ID=A.get('division', ''))
+    if A.get('box'):
+        # (G2: a cell's area is its rectangle; no division asked for)
+        x0, y0, x1, y1 = A['box']
+        con.execute("""CREATE OR REPLACE TABLE area AS SELECT '%s' AS id, '%s' AS name, 'cell' AS subtype, '%s' AS country, NULL::VARCHAR AS region,
+                       ST_SetCRS(ST_MakeEnvelope(%r, %r, %r, %r), 'OGC:CRS84') AS geom, %r::DOUBLE AS xmin, %r::DOUBLE AS ymin, %r::DOUBLE AS xmax, %r::DOUBLE AS ymax"""
+                    % (area, V['NAME'], A['country'], x0, y0, x1, y1, x0, y0, x1, y1))
+        con.execute("COPY area TO '%s/area.parquet' (FORMAT parquet)" % d.replace('\\', '/'))
+    else:
+        V['F_DIVISION_AREA'] = files_for(con, index, 'division_area', A['lon'], A['lat'], A['lon'], A['lat'])
+        run(con, '01_area.sql', V)
+    row = con.execute("SELECT id, name, xmin, ymin, xmax, ymax, ST_Area_Spheroid(geom) / 1e6 FROM area").fetchone()
+    if not row: raise SystemExit('no division found for ' + area)
+    print('  area %s %s bbox %.4f %.4f %.4f %.4f, %.1f km2' % (row[0], row[1], row[2], row[3], row[4], row[5], row[6]))
+    B = 0.002
+    V.update(X0=row[2], Y0=row[3], X1=row[4], Y1=row[5], B=B)
+    for coll in ['building', 'segment', 'address', 'place', 'division', 'water', 'land_use']:
+        V['F_' + coll.upper()] = files_for(con, index, coll, row[2] - B, row[3] - B, row[4] + B, row[5] + B)
+    per = {}
+    body = '\n'.join(l for l in sql_file('02_extract.sql', V).split('\n') if not l.lstrip().startswith('--'))
+    for stmt in [x for x in body.split(';') if re.search(r'\bCOPY\b|\bCREATE\b', x)]:
+        m = re.search(r"/(\w+)\.parquet' \(FORMAT", stmt)
+        if m and THEMES and m.group(1) not in THEMES: continue   # (--themes: only those files fetched again)
+        b0 = http_bytes(con)[1]; con.execute(stmt)
+        if m: per[m.group(1)] = round((http_bytes(con)[1] - b0) / 1e6, 1)
+    print('  02_extract.sql MB by file: %s' % per)
+    tg = None
+    if A.get('tiger') and (not THEMES or 'tiger' in THEMES):
+        tg = tiger(A, d, data, row[2:6], B)
+        print('  TIGER/Line %s: %d records in the area (%.1f MB fetched)' % (tg['file'], tg['records'], tg['fetched_mb']))
+    gh = None
+    if not THEMES or 'ghsl' in THEMES:
+        gh = ghsl(d, data, row[2:6], B)
+        print('  GHSL %s: %d cells, built-up %.2f km2 in 1975, %.2f in 2020 (%.1f MB fetched)' % (gh['tile'], gh['cells'], gh['built75_km2'], gh['built20_km2'], gh['fetched_mb']))
+    n, b = http_bytes(con)
+    prev =json.load(open(os.path.join(d, 'extract.json'))) if THEMES and os.path.exists(os.path.join(d, 'extract.json')) else None
+    if prev: n, b = n + prev['requests'], b + prev['bytes']   # (a partial fetch adds to the area's total)
+    counts = {}
+    for t in ['buildings', 'segments', 'addresses', 'places', 'settlements', 'water']:
+        counts[t] = con.execute("SELECT count(*) FROM read_parquet('%s/%s.parquet')" % (d, t)).fetchone()[0]
+    out = dict(area=area, release=rel, division=row[0], name=row[1], bbox=list(row[2:6]), km2=round(row[6], 1),
+               requests=n, bytes=b, seconds=round(time.time() - t0, 1), counts=counts)
+    if tg: out['tiger'] = tg
+    elif prev and prev.get('tiger'): out['tiger'] = prev['tiger']
+    if gh: out['ghsl'] = gh
+    elif prev and prev.get('ghsl'): out['ghsl'] = prev['ghsl']
+    json.dump(out, open(os.path.join(d, 'extract.json'), 'w'), indent=1)
+    print('  fetched %.1f MB in %d requests, %.0f s; %s' % (b / 1e6, n, time.time() - t0, counts), flush=True)
+    return out
+
+
+def tiger(A, d, data, bbox, B):
+    """B2 (0.8.3): the county's TIGER/Line address ranges (ADDRFEAT: one record an edge's ranges, the left and right
+    sides' first and last house numbers from the edge's first vertex), cut to the area grown by B into tiger.parquet.
+    The zip is fetched once into <data>/tiger/<year>/ (6.5 MB for Wayne County) and read in place by GDAL (/vsizip/).
+    TIGER is in NAD83 (EPSG:4269); it is labeled as Overture's WGS 84 lon/lat (OGC:CRS84) without a transformation: the
+    two differ by about a meter in the United States, under TIGER's own positional accuracy."""
+    import urllib.request
+    name = 'tl_%s_%s_addrfeat' % (TIGER_YEAR, A['tiger'])
+    z = os.path.join(data, 'tiger', TIGER_YEAR, name + '.zip'); fetched = 0
+    if not os.path.exists(z):
+        os.makedirs(os.path.dirname(z), exist_ok=True)
+        req = urllib.request.Request(TIGER_URL % (TIGER_YEAR, TIGER_YEAR, A['tiger']), headers={'User-Agent': 'continuity-slice-build'})
+        with urllib.request.urlopen(req, timeout=300) as r: b = r.read()
+        with open(z + '.part', 'wb') as f: f.write(b)
+        os.replace(z + '.part', z); fetched = len(b)
+    con = connect(False); x0, y0, x1, y1 = bbox
+    out = os.path.join(d, 'tiger.parquet').replace('\\', '/')
+    con.execute("""COPY (
+      SELECT TLID AS tlid, FULLNAME AS street, TRY_CAST(LFROMHN AS INTEGER) AS lf, TRY_CAST(LTOHN AS INTEGER) AS lt,
+             TRY_CAST(RFROMHN AS INTEGER) AS rf, TRY_CAST(RTOHN AS INTEGER) AS rt, ST_SetCRS(geom, 'OGC:CRS84') AS geometry
+      FROM ST_Read('/vsizip/%s/%s.shp')
+      WHERE ST_Intersects(geom, ST_MakeEnvelope(%r, %r, %r, %r))
+      ORDER BY tlid, lf NULLS LAST, rf NULLS LAST, lt NULLS LAST, rt NULLS LAST
+    ) TO '%s' (FORMAT parquet, COMPRESSION zstd)""" % (z.replace('\\', '/'), name, x0 - B, y0 - B, x1 + B, y1 + B, out))
+    n = con.execute("SELECT count(*) FROM read_parquet('%s')" % out).fetchone()[0]
+    return dict(file=name + '.zip', fetched_mb=round(fetched / 1e6, 1), records=n)
+
+
+GHSL_URL = ('https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_S_GLOBE_R2023A/'
+            'GHS_BUILT_S_%s_GLOBE_R2023A_4326_3ss/V1-0/tiles/%s.zip')
+GHSL_EPOCHS = ('E1975', 'E2020')
+
+
+def ghsl(d, data, bbox, B):
+    """B3 (0.8.4): the European Commission JRC's Global Human Settlement Layer, built-up surface (GHS-BUILT-S R2023A),
+    for 1975 and 2020 at 3 arc-seconds (about 90 by 65 m at Detroit's latitude): each cell's built-up square meters.
+    The 10-degree tile holding the area (rows from 89.1 N, columns from 180.0 W, both about 0.008 degrees off the
+    round numbers: the grid is read from the tile's own transform) is fetched once a year into <data>/ghsl/R2023A/
+    (31-65 MB each) and read in place (rasterio over GDAL's /vsizip/); the area's window grown by B goes to ghsl.csv
+    (cells with built-up in either year: ix, iy from the window's top-left corner, b75, b20) and its grid to the
+    result (x0, y0, res): stage 07 finds a seed's cell by floor((lon - x0) / res), floor((y0 - lat) / res)."""
+    import urllib.request, rasterio
+    from rasterio.windows import from_bounds
+    x0, y0, x1, y1 = bbox; x0 -= B; y0 -= B; x1 += B; y1 += B
+    def tile_of(lon, lat): return 'R%d_C%d' % (int((89.1 - lat) // 10) + 1, int((lon + 180.0) // 10) + 1)
+    tile = tile_of((x0 + x1) / 2, (y0 + y1) / 2)
+    # (S4: an area across a tile's edge, Gogebic County on 89.1 W, reads every tile under its corners onto the center tile's grid)
+    tiles = [tile] + sorted({tile_of(x, y) for x in (x0, x1) for y in (y0, y1)} - {tile})
+    grids, fetched = {}, 0
+    for e in GHSL_EPOCHS:
+        for k, t in enumerate(tiles):
+            name = 'GHS_BUILT_S_%s_GLOBE_R2023A_4326_3ss_V1_0_%s' % (e, t)
+            z = os.path.join(data, 'ghsl', 'R2023A', name + '.zip')
+            if not os.path.exists(z):
+                os.makedirs(os.path.dirname(z), exist_ok=True)
+                req = urllib.request.Request(GHSL_URL % (e, name), headers={'User-Agent': 'continuity-slice-build'})
+                with urllib.request.urlopen(req, timeout=900) as r, open(z + '.part', 'wb') as f:
+                    while True:
+                        b = r.read(1 << 20)
+                        if not b: break
+                        f.write(b); fetched += len(b)
+                os.replace(z + '.part', z)
+            with rasterio.open('/vsizip/%s/%s.tif' % (z.replace('\\', '/'), name)) as r:
+                if k == 0:
+                    w = from_bounds(x0, y0, x1, y1, r.transform).round_offsets().round_lengths()
+                    res = r.transform.a; ref = r.transform
+                    gx0, gy0 = r.transform.c + w.col_off * res, r.transform.f - w.row_off * res
+                    if len(tiles) == 1:
+                        grids[e] = r.read(1, window=w); continue
+                    import numpy as np
+                    from rasterio.windows import Window
+                    grids[e] = r.read(1, window=w, boundless=True, fill_value=0)
+                    continue
+                dc, dr = round((r.transform.c - ref.c) / res), round((ref.f - r.transform.f) / res)
+                part = r.read(1, window=Window(w.col_off - dc, w.row_off - dr, w.width, w.height), boundless=True, fill_value=0)
+                grids[e] = np.maximum(grids[e], part)
+    a, b20 = grids['E1975'], grids['E2020']
+    out = os.path.join(d, 'ghsl.csv')
+    n = 0
+    with open(out, 'w', newline='\n') as f:
+        f.write('ix,iy,b75,b20\n')
+        for iy in range(a.shape[0]):
+            for ix in range(a.shape[1]):
+                if a[iy, ix] or b20[iy, ix]:
+                    f.write('%d,%d,%d,%d\n' % (ix, iy, a[iy, ix], b20[iy, ix])); n += 1
+    return dict(tile='+'.join(tiles), x0=gx0, y0=gy0, res=res, cols=int(a.shape[1]), rows=int(a.shape[0]), cells=n,
+                built75_km2=round(float(a.sum()) / 1e6, 2), built20_km2=round(float(b20.sum()) / 1e6, 2),
+                fetched_mb=round(fetched / 1e6, 1))
+
+
+# a table of TIGER's columns with no rows: an area outside the United States (or extracted before 0.8.3) has no ranges
+TIGER_NONE = ("(SELECT NULL::BIGINT AS tlid, NULL::VARCHAR AS street, NULL::INTEGER AS lf, NULL::INTEGER AS lt, "
+              "NULL::INTEGER AS rf, NULL::INTEGER AS rt, NULL::GEOMETRY AS geometry WHERE false)")
+
+GHSL_NONE = "(SELECT NULL::INTEGER AS ix, NULL::INTEGER AS iy, NULL::DOUBLE AS b75, NULL::DOUBLE AS b20 WHERE false)"
+
+DERIVE = ['00_common.sql', '03_buildings.sql', '04_outbuildings.sql', '05_roads.sql', '06_addresses.sql', '07_seeds.sql', '08_places.sql', '09_landuse.sql']
+
+
+def derive(area, A, rel, data):
+    d = os.path.join(data, rel, area); o = os.path.join(d, 'out'); os.makedirs(o, exist_ok=True)
+    ex = json.load(open(os.path.join(d, 'extract.json')))
+    con = connect(False); t0 = time.time()
+    x0, y0, x1, y1 = ex['bbox']; lon0, lat0 = (x0 + x1) / 2, (y0 + y1) / 2
+    kx, ky = meters_per_degree(lat0)
+    tf = os.path.join(d, 'tiger.parquet')
+    V = dict(DIR=d, OUT=o, LON0=lon0, LAT0=lat0, KX=kx, KY=ky, STYLE=A['style'],
+             TIGER=("read_parquet('%s')" % tf.replace('\\', '/')) if A.get('tiger') and os.path.exists(tf) else TIGER_NONE)
+    if A.get('box'):
+        # (G2: a cell's round tile edges give a short middle (3.515625) that DuckDB reads as a DECIMAL, and its product
+        #  with a 16-digit KX overflows; a division's long middle is read as a DOUBLE: so a cell's are cast)
+        for k in ('LON0', 'LAT0', 'KX', 'KY'): V[k] = '(%r::DOUBLE)' % V[k]
+    gf, g = os.path.join(d, 'ghsl.csv'), ex.get('ghsl')   # (B3: the area's GHSL cells; none before 0.8.4's extract)
+    V.update(GHSL=("read_csv('%s', columns = {'ix': 'INTEGER', 'iy': 'INTEGER', 'b75': 'DOUBLE', 'b20': 'DOUBLE'}, header = true)" % gf.replace('\\', '/'))
+             if g and os.path.exists(gf) else GHSL_NONE, GX0=repr(g['x0']) if g else 0, GY0=repr(g['y0']) if g else 0, GRES=repr(g['res']) if g else 1)
+    # (S6: a settlement's town and chain; an extract from before 0.8.8 has neither: its own name and none)
+    sc = [r[0] for r in con.execute("DESCRIBE SELECT * FROM read_parquet('%s')" % os.path.join(d, 'settlements.parquet').replace('\\', '/')).fetchall()]
+    V.update(ST_TOWN='town' if 'town' in sc else 'name', ST_CHAIN='chain' if 'chain' in sc else "''")
+    af = os.path.join(d, 'addresses.parquet').replace('\\', '/')
+    V['ADDRESSES'] = ("read_parquet('%s')" % af) if con.execute("SELECT count(*) FROM read_parquet('%s')" % af).fetchone()[0] else ADDRESSES_NONE
+    for s in DERIVE: run(con, s, V)
+    counts = json.loads(con.execute("SELECT to_json(c) FROM counts c").fetchone()[0])
+    counts['seconds'] = round(time.time() - t0, 1)
+    json.dump(counts, open(os.path.join(d, 'derive.json'), 'w'), indent=1)
+    print('  ' + json.dumps(counts), flush=True)
+    return counts
+
+
+def tiles(areas, rel, data):
+    cmd = ['node', os.path.join(ROOT, 'tools', 'slice_tiles.js'), '--data', os.path.join(data, rel), '--areas', ','.join(areas),
+           '--release', rel, '--out', os.path.join(ROOT, 'tools', 'fixtures', 'slice')]
+    subprocess.run(cmd, check=True)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--stage', default='all')
+    ap.add_argument('--areas', default='moore,durbuy,detroit')
+    ap.add_argument('--release', default='2026-11-18.0')
+    ap.add_argument('--data', default='/home/claude/mapdata/overture')
+    ap.add_argument('--themes', default='', help='extract only these files again (e.g. places,water)')
+    ap.add_argument('--region', default='', help='the scale test: run a region unit by unit (michigan, belgium); resumable')
+    ap.add_argument('--limit', type=int, default=0, help='with --region: only the first N units')
+    ap.add_argument('--only', default='', help='with --region: only these units (ids)')
+    ap.add_argument('--min-free', type=float, default=15, help='with --region: stop when the system disk has fewer GB free')
+    a = ap.parse_args()
+    global THEMES
+    THEMES = [x for x in a.themes.split(',') if x]
+    if a.region:
+        return run_region(a)
+    areas = [x for x in a.areas.split(',') if x]
+    for x in areas:
+        if x not in AREAS: raise SystemExit('unknown area ' + x)
+    t0 = time.time()
+    for x in areas:
+        if a.stage in ('extract', 'all'): print(x + ': extract', flush=True); extract(x, AREAS[x], a.release, a.data)
+        if a.stage in ('derive', 'all'): print(x + ': derive', flush=True); derive(x, AREAS[x], a.release, a.data)
+    if a.stage in ('tiles', 'all'): tiles(areas, a.release, a.data)
+    print('done in %.0f s' % (time.time() - t0))
+
+
+
+def run_region(a):
+    """Each unit's extract and derive in turn; a unit whose derive.json exists is done (skipped), one whose
+    extract.json exists is derived only; a unit that fails is logged (regions/<region>.log) and the run goes on.
+    With --themes (S6: --themes settlements), every unit has those files fetched again and is derived again; a unit
+    done so is marked (refresh_<themes>.done) and skipped by a rerun."""
+    if a.region not in REGIONS: raise SystemExit('unknown region ' + a.region)
+    t0 = time.time(); AR = region_areas(a.region, a.release, a.data); ids = list(AR)
+    if a.only: ids = [x for x in a.only.split(',') if x in AR]
+    if a.limit: ids = ids[:a.limit]
+    log = os.path.join(a.data, a.release, 'regions', a.region + '.log'); done = failed = 0
+    for n, x in enumerate(ids):
+        d = os.path.join(a.data, a.release, x)
+        mark = os.path.join(d, 'refresh_%s.done' % '_'.join(THEMES)) if THEMES else None
+        if os.path.exists(mark if mark else os.path.join(d, 'derive.json')) or os.path.exists(os.path.join(d, 'empty.json')): done += 1; continue
+        free = shutil.disk_usage(os.path.expanduser('~')).free / 1e9
+        if free < a.min_free:
+            # (G2: the data folder may be a cloud drive whose local cache sits on the system disk: stop, resume later)
+            print('stopping: %.1f GB free on the system disk (< --min-free %g); rerun to resume' % (free, a.min_free), flush=True); break
+        print('[%d/%d] %s (%s)' % (n + 1, len(ids), x, AR[x]['name']), flush=True)
+        try:
+            if mark or not os.path.exists(os.path.join(d, 'extract.json')): extract(x, AR[x], a.release, a.data)
+            ex = json.load(open(os.path.join(d, 'extract.json')))
+            if not ex['counts']['buildings']:
+                # (G2: a cell with no building, open sea or a cell's corner past the coast, has nothing to draw at the
+                #  zooms of our archive: marked done, its extract kept, no derive; the tiler reads only derived units)
+                json.dump(dict(area=x, empty=True, counts=ex['counts']), open(os.path.join(d, 'empty.json'), 'w'))
+                print('  empty: no building, skipped', flush=True); done += 1; continue
+            derive(x, AR[x], a.release, a.data); done += 1
+            if mark: open(mark, 'w').close()
+        except BaseException as e:
+            if isinstance(e, KeyboardInterrupt): raise
+            failed += 1
+            with open(log, 'a') as f: f.write('%s %s: %s\n' % (time.strftime('%Y-%m-%dT%H:%M:%S'), x, repr(e)[:400]))
+            print('  FAILED %s: %r' % (x, e), flush=True)
+    print('%s: %d of %d units done, %d failed, %.0f s' % (a.region, done, len(ids), failed, time.time() - t0))
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,19 @@
+# Continuity's repository: LF line endings on every system (0.8.3). The project is written and tested with LF; a
+# checkout with CRLF (Git for Windows' default) changes the page's bytes, the life dumps and the tests' pinned hashes.
+* text=auto eol=lf
+
+# binary, never touched
+*.pmtiles binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.zip binary
+*.gz binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.parquet binary
