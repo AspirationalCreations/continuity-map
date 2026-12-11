@@ -103,6 +103,7 @@ function bucket(rg, dir, work) {
     }
   }
   console.log('  ' + big.size + ' localities of ' + CITY_POP + ' or more: ' + town.size + ' zoom-10 tiles in their reach');
+  console.log('  in reach, seeds a km2: ' + [...town].map(k => Math.round((own[k] || 0) / bucketKm2(k))).sort((a, b) => a - b).join(' '));
   const gOf = k => { const d = (own[k] || 0) / bucketKm2(k); return d > URBAN || (d >= BUILT && town.has(k)) ? 'z14' : 'z13'; };
   const sink = new Sink(), G = {};
   for (const g of Object.keys(GROUPS)) G[g] = { names: new Set(), buckets: new Set(), km2: 0, units: new Set(), seeds: 0, sources: new Set(), tiger: 0, ghsl: 0 };
