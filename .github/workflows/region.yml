@@ -1,0 +1,36 @@
+# A region's archives from its cells on Drive (after cells.yml): the cells' stage outputs are fetched (not their raw
+# area.parquet), tools/slice_region.js buckets, tiles and archives them, and the archives go back to Drive.
+# Manual only; read-only token; the RCLONE_CONF secret reaches only the rclone steps.
+name: Region archive
+on:
+  workflow_dispatch:
+    inputs:
+      region: { description: 'Region (regions/<region>.json)', required: true, default: 'benelux' }
+      release: { description: 'Overture release', required: true, default: '2026-11-18.0' }
+permissions:
+  contents: read
+jobs:
+  region:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      SRC: drive:continuity-cloud/overture/${{ inputs.release }}
+      DEST: drive:continuity-cloud/archives/${{ inputs.release }}/${{ inputs.region }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with: { persist-credentials: false }
+      - name: rclone and the cells
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          sudo apt-get install -y -qq rclone > /dev/null
+          mkdir -p ~/.config/rclone && umask 077 && printf '%s\n' "$RCLONE_CONF" | tr -d '\r' | sed '1s/^\xEF\xBB\xBF//' > ~/.config/rclone/rclone.conf
+          sudo mkdir -p /mnt/cw && sudo chown "$USER" /mnt/cw
+          D=/mnt/cw/data/${{ inputs.release }}; mkdir -p "$D/regions"
+          cp regions/${{ inputs.region }}.json "$D/regions/"
+          rclone copy "$SRC" "$D" --exclude '*.parquet' --transfers 16 --stats-one-line --stats 60s
+          du -sh "$D"; df -h /mnt | tail -1; node --version
+      - name: The archives
+        run: node --max-old-space-size=12000 tools/slice_region.js --region ${{ inputs.region }} --data /mnt/cw/data/${{ inputs.release }} --work /mnt/cw/work --out /mnt/cw/archives
+      - name: Archives to Drive
+        run: ls -la /mnt/cw/archives && rclone copy /mnt/cw/archives "$DEST" --transfers 4 --stats-one-line --stats 60s
