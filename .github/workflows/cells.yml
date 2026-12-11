@@ -2,6 +2,10 @@
 # cells from Overture Maps (read anonymously from its public S3 bucket) and derives them (tools/slice_build.py).
 # Results go to Google Drive when the RCLONE_CONF secret holds an rclone config with a remote named "drive";
 # without it they are kept as the run's artifacts (30 days). Cells already on Drive are skipped, so a run resumes.
+# The secret's safety: only a manual run (workflow_dispatch, which needs write access) starts this workflow, never a
+# pull request, so a fork's code never sees it; the job's token reads only; the actions are GitHub's own, pinned to
+# commits; the secret reaches only the one step that writes rclone's config, through an environment variable, and is
+# never printed (GitHub masks it in the logs besides). Its Google scope is drive.file: files rclone made, nothing else.
 name: Cells
 
 on:
@@ -13,6 +17,9 @@ on:
       release:
         description: the Overture release
         default: 2026-11-18.0
+
+permissions:
+  contents: read
 
 concurrency:
   group: cells-${{ inputs.region }}
@@ -27,12 +34,14 @@ jobs:
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     env:
-      DRIVE: ${{ secrets.RCLONE_CONF != '' }}
+      DRIVE: ${{ secrets.RCLONE_CONF != '' }}   # (true or false only: the value stays out of the environment)
       DEST: drive:continuity-cloud/overture/${{ inputs.release }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
         with:
           python-version: '3.12'
 
@@ -43,9 +52,11 @@ jobs:
 
       - name: rclone (Google Drive)
         if: env.DRIVE == 'true'
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
         run: |
           sudo apt-get install -y -qq rclone > /dev/null
-          mkdir -p ~/.config/rclone && printf '%s\n' "${{ secrets.RCLONE_CONF }}" > ~/.config/rclone/rclone.conf
+          mkdir -p ~/.config/rclone && umask 077 && printf '%s\n' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
           rclone lsf -R --files-only --include '*/derive.json' --include '*/empty.json' "$DEST" 2>/dev/null | cut -d/ -f1 | sort -u > /mnt/cw/done.txt || true
           echo "$(wc -l < /mnt/cw/done.txt) cells already on Drive"
 
@@ -58,7 +69,7 @@ jobs:
 
       - name: Results as artifacts (no Drive)
         if: always() && env.DRIVE != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: cells-${{ inputs.region }}-${{ matrix.shard }}
           path: /mnt/cw/out
