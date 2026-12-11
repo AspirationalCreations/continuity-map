@@ -23,6 +23,10 @@ const fs = require('fs'), path = require('path');
 const W = require('./pmtiles_writer.js'), ST = require('./slice_tiles.js'), SF = require('../src/data/seed_format.js');
 const ARG = k => { const i = process.argv.indexOf('--' + k); return i >= 0 ? process.argv[i + 1] : null; };
 const URBAN = 300, BZ = 10, LOWZ = 9;
+/* a city by what it is (G2, proving run 2: a Soviet city's large slabs are few seeds a km2): a locality of CITY_POP
+   people or more makes a city of the zoom-10 tiles within its reach (a disc of CITY_DENSITY people a km2 around its
+   point) that hold at least BUILT seeds a km2 of their own */
+const CITY_POP = 100000, CITY_DENSITY = 3000, BUILT = 30;
 const REGIONS = {
   michigan: { label: 'Michigan', style: 'us', country: 'US', region: 'US-MI' },
   belgium: { label: 'Belgium', style: 'be', country: 'BE', region: 'BE' },
@@ -72,7 +76,8 @@ class Sink {   /* buffered appends to many files */
 }
 
 /* the group of a bucket (G2, after the cells: a unit is no longer a place, a cell may be a town and its farmland):
-   each zoom-10 tile is a city (max zoom 14) when its own seeds are more than URBAN a km2 of the tile, else countryside */
+   each zoom-10 tile is a city (max zoom 14) when its own seeds are more than URBAN a km2 of the tile, or it lies in a
+   large locality's reach (CITY_POP) with BUILT seeds a km2, else countryside */
 function bucketKm2(k) {
   const [x, y] = k.split('_').map(Number), b = tileBounds(BZ, x, y), R = 6371.0088, rad = Math.PI / 180;
   return R * R * (b[2] - b[0]) * rad * Math.abs(Math.sin(b[3] * rad) - Math.sin(b[1] * rad));
@@ -83,7 +88,22 @@ function bucket(rg, dir, work) {
   /* pass 1: the seeds of each bucket (its own, no margin) */
   const own = {}, n = Math.pow(2, BZ);
   units.forEach(u => eachLine(path.join(dir, u.id, 'out', 'seeds.ndjson'), l => { const s = JSON.parse(l), k = tileX(s.lon, BZ) + '_' + tileY(s.lat, BZ); own[k] = (own[k] || 0) + 1; }));
-  const gOf = k => (own[k] || 0) / bucketKm2(k) > URBAN ? 'z14' : 'z13';
+  const big = new Map();
+  units.forEach(u => eachLine(path.join(dir, u.id, 'out', 'settlements.ndjson'), l => {
+    const s = JSON.parse(l);
+    if ((s.subtype === 'locality' || s.subtype === 'localadmin') && s.population >= CITY_POP && !big.has(s.id)) big.set(s.id, s);
+  }));
+  const town = new Set();
+  for (const s of [...big.values()].sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    const r = Math.sqrt(s.population / CITY_DENSITY / Math.PI), ky = 111.2, kx = ky * Math.cos(s.lat * Math.PI / 180);
+    const x0 = tileX(s.lon - r / kx, BZ), x1 = tileX(s.lon + r / kx, BZ), y0 = tileY(s.lat + r / ky, BZ), y1 = tileY(s.lat - r / ky, BZ);
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+      const b = tileBounds(BZ, x, y), dx = Math.max(b[0] - s.lon, 0, s.lon - b[2]) * kx, dy = Math.max(b[1] - s.lat, 0, s.lat - b[3]) * ky;
+      if (dx * dx + dy * dy <= r * r) town.add(x + '_' + y);
+    }
+  }
+  console.log('  ' + big.size + ' localities of ' + CITY_POP + ' or more: ' + town.size + ' zoom-10 tiles in their reach');
+  const gOf = k => { const d = (own[k] || 0) / bucketKm2(k); return d > URBAN || (d >= BUILT && town.has(k)) ? 'z14' : 'z13'; };
   const sink = new Sink(), G = {};
   for (const g of Object.keys(GROUPS)) G[g] = { names: new Set(), buckets: new Set(), km2: 0, units: new Set(), seeds: 0, sources: new Set(), tiger: 0, ghsl: 0 };
   units.forEach((u, i) => {

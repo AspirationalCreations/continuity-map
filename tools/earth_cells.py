@@ -29,7 +29,7 @@ def density(con, data, rel, coll):
     """The collection's row groups from the footers (cached a release)."""
     d = os.path.join(data, rel); out = os.path.join(d, 'density_%s.parquet' % coll)
     if os.path.exists(out): return out
-    idx = os.path.join(d, 'collections.parquet')
+    idx = os.path.join(d, 'collections.parquet'); os.makedirs(d, exist_ok=True)
     if not os.path.exists(idx):
         con.execute("COPY (SELECT collection, assets.aws.alternate.s3.href AS href, bbox FROM read_parquet('%s')) TO '%s' (FORMAT parquet)" % (STAC % rel, idx))
     files = [r[0] for r in con.execute("SELECT href FROM read_parquet(?) WHERE collection = ? ORDER BY href", [idx, coll]).fetchall()]
