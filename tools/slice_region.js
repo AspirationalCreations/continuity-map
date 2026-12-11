@@ -70,28 +70,48 @@ class Sink {   /* buffered appends to many files */
   flush() { for (const [f, a] of this.b) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.appendFileSync(f, a.join('\n') + '\n'); } this.b.clear(); this.size = 0; }
 }
 
+/* the group of a bucket (G2, after the cells: a unit is no longer a place, a cell may be a town and its farmland):
+   each zoom-10 tile is a city (max zoom 14) when its own seeds are more than URBAN a km2 of the tile, else countryside */
+function bucketKm2(k) {
+  const [x, y] = k.split('_').map(Number), b = tileBounds(BZ, x, y), R = 6371.0088, rad = Math.PI / 180;
+  return R * R * (b[2] - b[0]) * rad * Math.abs(Math.sin(b[3] * rad) - Math.sin(b[1] * rad));
+}
 function bucket(rg, dir, work) {
   const units = JSON.parse(fs.readFileSync(path.join(dir, 'regions', rg + '.json'), 'utf8')).units.filter(u => fs.existsSync(path.join(dir, u.id, 'derive.json')));
   fs.rmSync(work, { recursive: true, force: true }); fs.mkdirSync(work, { recursive: true });
+  /* pass 1: the seeds of each bucket (its own, no margin) */
+  const own = {}, n = Math.pow(2, BZ);
+  units.forEach(u => eachLine(path.join(dir, u.id, 'out', 'seeds.ndjson'), l => { const s = JSON.parse(l), k = tileX(s.lon, BZ) + '_' + tileY(s.lat, BZ); own[k] = (own[k] || 0) + 1; }));
+  const gOf = k => (own[k] || 0) / bucketKm2(k) > URBAN ? 'z14' : 'z13';
   const sink = new Sink(), G = {};
-  for (const g of Object.keys(GROUPS)) G[g] = { names: new Set(), bounds: [180, 90, -180, -90], km2: 0, units: [], seeds: 0, sources: new Set(), tiger: 0, ghsl: 0 };
+  for (const g of Object.keys(GROUPS)) G[g] = { names: new Set(), buckets: new Set(), km2: 0, units: new Set(), seeds: 0, sources: new Set(), tiger: 0, ghsl: 0 };
   units.forEach((u, i) => {
     const ex = JSON.parse(fs.readFileSync(path.join(dir, u.id, 'extract.json'), 'utf8')), der = JSON.parse(fs.readFileSync(path.join(dir, u.id, 'derive.json'), 'utf8'));
-    const g = der.seeds / ex.km2 > URBAN ? 'z14' : 'z13', grp = G[g], out = path.join(dir, u.id, 'out');
-    grp.units.push(u.id); grp.km2 += ex.km2; grp.seeds += der.seeds; (der.sources || []).forEach(s => grp.sources.add(s)); if (ex.tiger) grp.tiger++; if (ex.ghsl) grp.ghsl++;
-    const B = grp.bounds; B[0] = Math.min(B[0], ex.bbox[0]); B[1] = Math.min(B[1], ex.bbox[1]); B[2] = Math.max(B[2], ex.bbox[2]); B[3] = Math.max(B[3], ex.bbox[3]);
-    const put = (kind, l, bb) => { for (const k of bucketsOf(bb)) sink.add(path.join(work, g, k, kind + '.ndjson'), l); };
-    eachLine(path.join(out, 'seeds.ndjson'), l => { const s = JSON.parse(l); if (s.st) grp.names.add(s.st); put('seeds', l, [s.lon, s.lat, s.lon, s.lat]); });
-    for (const kind of ['roads', 'water', 'landuse']) eachLine(path.join(out, kind + '.ndjson'), l => { const r = JSON.parse(l), gg = ST.geo(r.geom); if (!gg) return; put(kind, l, bboxOf(gg)); if (kind !== 'landuse') sink.add(path.join(work, g, 'low', kind + '.ndjson'), l); });
-    eachLine(path.join(out, 'settlements.ndjson'), l => { const s = JSON.parse(l); put('settlements', l, [s.lon, s.lat, s.lon, s.lat]); sink.add(path.join(work, g, 'low', 'settlements.ndjson'), l); sink.add(path.join(work, g, 'search', 'settlements.ndjson'), JSON.stringify(Object.assign({ unit: u.id }, s))); });
-    eachLine(path.join(out, 'streets.ndjson'), l => { const s = JSON.parse(l); grp.names.add(s.name); sink.add(path.join(work, g, 'search', 'streets.ndjson'), JSON.stringify(Object.assign({ unit: u.id }, s))); });
-    const ol = path.join(out, 'outline.ndjson'); if (fs.existsSync(ol)) sink.add(path.join(work, g, 'search', 'outlines.ndjson'), fs.readFileSync(ol, 'utf8').split('\n')[0]);
-    console.log('  bucket [' + (i + 1) + '/' + units.length + '] ' + u.id + ' (' + g + ', ' + der.seeds + ' seeds)');
+    const g0 = der.seeds / ex.km2 > URBAN ? 'z14' : 'z13', out = path.join(dir, u.id, 'out'), seen = new Set();   /* (g0: the unit's own, for its search rows) */
+    const hit = g => { if (seen.has(g)) return; seen.add(g); const grp = G[g]; grp.units.add(u.id); (der.sources || []).forEach(s => grp.sources.add(s)); if (ex.tiger) grp.tiger++; if (ex.ghsl) grp.ghsl++; };
+    const put = (kind, l, bb, low) => {
+      const gs = new Set();
+      for (const k of bucketsOf(bb)) { const g = gOf(k); gs.add(g); G[g].buckets.add(k); sink.add(path.join(work, g, k, kind + '.ndjson'), l); }
+      gs.forEach(hit);
+      if (low) sink.add(path.join(work, 'z13', 'low', kind + '.ndjson'), l);   /* (zooms 8-9: the countryside's archive alone, over the whole region) */
+      return gs;
+    };
+    eachLine(path.join(out, 'seeds.ndjson'), l => { const s = JSON.parse(l), g = gOf(tileX(s.lon, BZ) + '_' + tileY(s.lat, BZ)); G[g].seeds++; put('seeds', l, [s.lon, s.lat, s.lon, s.lat]).forEach(gg => { if (s.st) G[gg].names.add(s.st); }); });
+    for (const kind of ['roads', 'water', 'landuse']) eachLine(path.join(out, kind + '.ndjson'), l => { const r = JSON.parse(l), gg = ST.geo(r.geom); if (!gg) return; put(kind, l, bboxOf(gg), kind !== 'landuse'); });
+    eachLine(path.join(out, 'settlements.ndjson'), l => { const s = JSON.parse(l); put('settlements', l, [s.lon, s.lat, s.lon, s.lat], true); sink.add(path.join(work, g0, 'search', 'settlements.ndjson'), JSON.stringify(Object.assign({ unit: u.id }, s))); });
+    hit(g0);
+    eachLine(path.join(out, 'streets.ndjson'), l => { const s = JSON.parse(l); Object.keys(G).forEach(g => G[g].names.add(s.name)); sink.add(path.join(work, g0, 'search', 'streets.ndjson'), JSON.stringify(Object.assign({ unit: u.id }, s))); });
+    const ol = path.join(out, 'outline.ndjson'); if (fs.existsSync(ol)) sink.add(path.join(work, g0, 'search', 'outlines.ndjson'), fs.readFileSync(ol, 'utf8').split('\n')[0]);
+    console.log('  bucket [' + (i + 1) + '/' + units.length + '] ' + u.id + ' (' + der.seeds + ' seeds)');
   });
   sink.flush();
+  const all = [180, 90, -180, -90];
+  for (const g of Object.keys(G)) G[g].buckets.forEach(k => { const [x, y] = k.split('_').map(Number), b = tileBounds(BZ, x, y); all[0] = Math.min(all[0], b[0]); all[1] = Math.min(all[1], b[1]); all[2] = Math.max(all[2], b[2]); all[3] = Math.max(all[3], b[3]); });
   for (const g of Object.keys(G)) {
-    const grp = G[g]; if (!grp.units.length) continue;
-    const j = { units: grp.units, names: Array.from(grp.names).sort(), bounds: grp.bounds, km2: Math.round(grp.km2), seeds: grp.seeds, sources: Array.from(grp.sources).sort(), tiger: grp.tiger, ghsl: grp.ghsl };
+    const grp = G[g]; if (!grp.units.size && g !== 'z13') continue;
+    const B = g === 'z13' ? all.slice() : [180, 90, -180, -90]; let km2 = 0;
+    grp.buckets.forEach(k => { const [x, y] = k.split('_').map(Number), b = tileBounds(BZ, x, y); B[0] = Math.min(B[0], b[0]); B[1] = Math.min(B[1], b[1]); B[2] = Math.max(B[2], b[2]); B[3] = Math.max(B[3], b[3]); km2 += bucketKm2(k); });
+    const j = { units: Array.from(grp.units).sort(), names: Array.from(grp.names).sort(), bounds: B, km2: Math.round(km2), seeds: grp.seeds, sources: Array.from(grp.sources).sort(), tiger: grp.tiger, ghsl: grp.ghsl };
     fs.writeFileSync(path.join(work, g, 'group.json'), JSON.stringify(j));
   }
   fs.writeFileSync(path.join(work, 'bucketed.json'), JSON.stringify({ region: rg, units: units.length, at: new Date().toISOString() }));
