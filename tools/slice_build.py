@@ -56,6 +56,9 @@ REGIONS = {
     # by Overture's footers), each cut to the box; the area of a cell is its rectangle, not a division
     'benelux':  dict(label='Belgium and the Netherlands', country='BE', region=None, subtype='cell', style='be', prefix='bx',
                      box=(2.5, 49.45, 7.25, 53.6), cells=1000000),
+    # G2 proving run 2: a Soviet region (large blocks, few named streets, Cyrillic names); the box is the oblast's
+    'novosibirsk': dict(label='Novosibirsk Oblast', country='RU', region='RU-NVS', subtype='cell', style='su', prefix='nv',
+                        box=(75.05, 53.25, 85.15, 57.25), cells=1000000),
 }
 ADDRESSES_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS number, NULL::VARCHAR AS street, NULL::VARCHAR AS src, "
                   "NULL::VARCHAR AS lic, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)")
