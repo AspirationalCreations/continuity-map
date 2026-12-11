@@ -60,7 +60,7 @@ jobs:
           mkdir -p ~/.config/rclone && umask 077 && printf '%s\n' "$RCLONE_CONF" | tr -d '\r' | sed '1s/^\xEF\xBB\xBF//' > ~/.config/rclone/rclone.conf
           # Fail here, before the cells, if the remote is missing or Drive refuses (only remote names are printed).
           rclone listremotes | grep -qx 'drive:' || { echo "no remote named drive in RCLONE_CONF; remotes: $(rclone listremotes | tr '\n' ' ')"; exit 1; }
-          rclone mkdir "$DEST"
+          rclone mkdir "$DEST" || { rclone version | head -1; head -c 12 ~/.config/rclone/rclone.conf | od -c | head -2; awk -F= '{ printf "%s (%d chars)\n", $1, length($0) - length($1) }' ~/.config/rclone/rclone.conf; exit 1; }   # structure only, never values
           rclone lsf -R --files-only --include '*/derive.json' --include '*/empty.json' "$DEST" | cut -d/ -f1 | sort -u > /mnt/cw/done.txt
           echo "$(wc -l < /mnt/cw/done.txt) cells already on Drive"
 
