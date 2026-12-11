@@ -23,10 +23,11 @@ const fs = require('fs'), path = require('path');
 const W = require('./pmtiles_writer.js'), ST = require('./slice_tiles.js'), SF = require('../src/data/seed_format.js');
 const ARG = k => { const i = process.argv.indexOf('--' + k); return i >= 0 ? process.argv[i + 1] : null; };
 const URBAN = 300, BZ = 10, LOWZ = 9;
-/* a city by what it is (G2, proving run 2: a Soviet city's large slabs are few seeds a km2): a locality of CITY_POP
-   people or more makes a city of the zoom-10 tiles within its reach (a disc of CITY_DENSITY people a km2 around its
-   point) that hold at least BUILT seeds a km2 of their own */
-const CITY_POP = 100000, CITY_DENSITY = 3000, BUILT = 30, BIG_M2 = 600;
+/* a city by what it is (G2, proving run 2: a Soviet city's large slabs are few seeds a km2): in the reach of a locality
+   of CITY_POP people or more (a disc of CITY_DENSITY people a km2 around its point), a zoom-10 tile is a city when its
+   large buildings (BIG_M2 or more) are at least BIG a km2 and BIG_SHARE of its seeds. Measured (A_g2.md): Novosibirsk's
+   districts 6.7-18.5 large a km2, 5.8-12% of seeds; Benelux's suburbs under URBAN mostly 3.5-5% (they stay countryside) */
+const CITY_POP = 100000, CITY_DENSITY = 3000, BIG_M2 = 600, BIG = 6, BIG_SHARE = 0.05;
 const REGIONS = {
   michigan: { label: 'Michigan', style: 'us', country: 'US', region: 'US-MI' },
   belgium: { label: 'Belgium', style: 'be', country: 'BE', region: 'BE' },
@@ -77,7 +78,7 @@ class Sink {   /* buffered appends to many files */
 
 /* the group of a bucket (G2, after the cells: a unit is no longer a place, a cell may be a town and its farmland):
    each zoom-10 tile is a city (max zoom 14) when its own seeds are more than URBAN a km2 of the tile, or it lies in a
-   large locality's reach (CITY_POP) with BUILT seeds a km2, else countryside */
+   large locality's reach (CITY_POP) with many large buildings (BIG, BIG_SHARE), else countryside */
 function bucketKm2(k) {
   const [x, y] = k.split('_').map(Number), b = tileBounds(BZ, x, y), R = 6371.0088, rad = Math.PI / 180;
   return R * R * (b[2] - b[0]) * rad * Math.abs(Math.sin(b[3] * rad) - Math.sin(b[1] * rad));
@@ -103,8 +104,9 @@ function bucket(rg, dir, work) {
     }
   }
   console.log('  ' + big.size + ' localities of ' + CITY_POP + ' or more: ' + town.size + ' zoom-10 tiles in their reach');
-  console.log('  in reach, seeds/large ones a km2: ' + [...town].map(k => [Math.round((own[k] || 0) / bucketKm2(k)), Math.round(10 * (big2[k] || 0) / bucketKm2(k)) / 10]).sort((a, b) => a[0] - b[0]).map(p => p.join('/')).join(' '));
-  const gOf = k => { const d = (own[k] || 0) / bucketKm2(k); return d > URBAN || (d >= BUILT && town.has(k)) ? 'z14' : 'z13'; };
+  const massive = k => town.has(k) && (big2[k] || 0) / bucketKm2(k) >= BIG && (big2[k] || 0) >= BIG_SHARE * (own[k] || 0);
+  const gOf = k => (own[k] || 0) / bucketKm2(k) > URBAN || massive(k) ? 'z14' : 'z13';
+  console.log('  ' + [...town].filter(k => massive(k) && (own[k] || 0) / bucketKm2(k) <= URBAN).length + ' of them cities by their large buildings');
   const sink = new Sink(), G = {};
   for (const g of Object.keys(GROUPS)) G[g] = { names: new Set(), buckets: new Set(), km2: 0, units: new Set(), seeds: 0, sources: new Set(), tiger: 0, ghsl: 0 };
   units.forEach((u, i) => {
