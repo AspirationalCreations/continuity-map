@@ -56,19 +56,24 @@ jobs:
           RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
         run: |
           sudo apt-get install -y -qq rclone > /dev/null
-          mkdir -p ~/.config/rclone && umask 077 && printf '%s\n' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
-          rclone lsf -R --files-only --include '*/derive.json' --include '*/empty.json' "$DEST" 2>/dev/null | cut -d/ -f1 | sort -u > /mnt/cw/done.txt || true
+          # A secret set from Windows PowerShell arrives with CRLF line ends (and maybe a BOM): strip both.
+          mkdir -p ~/.config/rclone && umask 077 && printf '%s\n' "$RCLONE_CONF" | tr -d '\r' | sed '1s/^\xEF\xBB\xBF//' > ~/.config/rclone/rclone.conf
+          # Fail here, before the cells, if the remote is missing or Drive refuses (only remote names are printed).
+          rclone listremotes | grep -qx 'drive:' || { echo "no remote named drive in RCLONE_CONF; remotes: $(rclone listremotes | tr '\n' ' ')"; exit 1; }
+          rclone mkdir "$DEST"
+          rclone lsf -R --files-only --include '*/derive.json' --include '*/empty.json' "$DEST" | cut -d/ -f1 | sort -u > /mnt/cw/done.txt
           echo "$(wc -l < /mnt/cw/done.txt) cells already on Drive"
 
       - name: The shard's cells
         run: bash tools/map_repo/run_cells.sh "${{ inputs.region }}" "${{ inputs.release }}" ${{ matrix.shard }} 20 /mnt/cw/data /mnt/cw/out /mnt/cw/done.txt
 
       - name: Results to Drive
+        id: drive_up
         if: always() && env.DRIVE == 'true'
         run: rclone copy /mnt/cw/out/${{ inputs.release }} "$DEST" --transfers 8 --stats-one-line --stats 60s
 
-      - name: Results as artifacts (no Drive)
-        if: always() && env.DRIVE != 'true'
+      - name: Results as artifacts (no Drive, or the upload failed)
+        if: always() && (env.DRIVE != 'true' || steps.drive_up.outcome != 'success')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: cells-${{ inputs.region }}-${{ matrix.shard }}
