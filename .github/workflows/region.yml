@@ -34,6 +34,9 @@ jobs:
           rclone copy "$SRC" "$D" --exclude '*.parquet' --include-from /mnt/cw/cells.txt --transfers 16 --stats-one-line --stats 60s
           du -sh "$D"; df -h /mnt | tail -n 1; node --version
       - name: The archives
-        run: node --max-old-space-size=12000 tools/slice_region.js --region ${{ inputs.region }} --data /mnt/cw/data/${{ inputs.release }} --work /mnt/cw/work --out /mnt/cw/archives
+        # (a big region (Sakha) took the runner down at a 12 GB heap: the buffers live outside it; 9 GB and a swap file)
+        run: |
+          sudo fallocate -l 12G /mnt/cw/swap && sudo chmod 600 /mnt/cw/swap && sudo mkswap /mnt/cw/swap > /dev/null && sudo swapon /mnt/cw/swap; free -g | head -n 3
+          node --max-old-space-size=9000 tools/slice_region.js --region ${{ inputs.region }} --data /mnt/cw/data/${{ inputs.release }} --work /mnt/cw/work --out /mnt/cw/archives
       - name: Archives to Drive
         run: ls -la /mnt/cw/archives && rclone copy /mnt/cw/archives "$DEST" --transfers 4 --stats-one-line --stats 60s
