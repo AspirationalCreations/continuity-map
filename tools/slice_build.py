@@ -151,8 +151,8 @@ def region_units(rg, rel, data):
 
 
 def region_areas(rg, rel, data):
-    R = REGIONS[rg]; out = {}
-    for u in region_units(rg, rel, data)['units']:
+    units = region_units(rg, rel, data)['units']; R = REGIONS[rg]; out = {}   # (an Earth pack's entry: read with its list)
+    for u in units:
         A = dict(label='%s, %s' % (u['name'], R['label']), name=u['name'], subtype=R['subtype'], country=R['country'],
                  region=u['region'], lon=u['lon'], lat=u['lat'], style=R['style'], division=u.get('division', ''), unit_of=rg)
         if u.get('box'): A['box'] = u['box']   # (G2: a cell)
