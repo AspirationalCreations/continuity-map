@@ -76,6 +76,10 @@ REGIONS = {
     'rome':     dict(label='Rome', country='IT', region=None, subtype='cell', style='generic', prefix='ro',
                      box=(12.23, 41.65, 12.86, 42.10), cells=1000000),
 }
+PARTS_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS building_id, NULL::DOUBLE AS height, NULL::DOUBLE AS min_height, "
+              "NULL::INTEGER AS num_floors, NULL::INTEGER AS min_floor, NULL::VARCHAR AS roof_shape, NULL::DOUBLE AS roof_height, "
+              "NULL::VARCHAR AS roof_material, NULL::VARCHAR AS roof_color, NULL::VARCHAR AS facade_material, NULL::VARCHAR AS facade_color, "
+              "NULL::GEOMETRY AS geometry WHERE false)")
 ADDRESSES_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS number, NULL::VARCHAR AS street, NULL::VARCHAR AS src, "
                   "NULL::VARCHAR AS lic, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)")
 COUNTY_LIST = 'https://www2.census.gov/geo/docs/reference/codes2020/national_county2020.txt'
@@ -268,7 +272,7 @@ def extract(area, A, rel, data):
     print('  area %s %s bbox %.4f %.4f %.4f %.4f, %.1f km2' % (row[0], row[1], row[2], row[3], row[4], row[5], row[6]))
     B = 0.002
     V.update(X0=row[2], Y0=row[3], X1=row[4], Y1=row[5], B=B)
-    for coll in ['building', 'segment', 'address', 'place', 'division', 'water', 'land_use']:
+    for coll in ['building', 'building_part', 'segment', 'address', 'place', 'division', 'water', 'land_use']:
         V['F_' + coll.upper()] = files_for(con, index, coll, row[2] - B, row[3] - B, row[4] + B, row[5] + B)
     per = {}
     body = '\n'.join(l for l in sql_file('02_extract.sql', V).split('\n') if not l.lstrip().startswith('--'))
@@ -611,6 +615,9 @@ def derive(area, A, rel, data):
     V.update(ST_TOWN='town' if 'town' in sc else 'name', ST_CHAIN='chain' if 'chain' in sc else "''")
     af = os.path.join(d, 'addresses.parquet').replace('\\', '/')
     V['ADDRESSES'] = ("read_parquet('%s')" % af) if con.execute("SELECT count(*) FROM read_parquet('%s')" % af).fetchone()[0] else ADDRESSES_NONE
+    # (the landmarks: an extract from before 2026-12-12 has no parts: none)
+    pf = os.path.join(d, 'building_parts.parquet').replace('\\', '/')
+    V['PARTS'] = ("read_parquet('%s')" % pf) if os.path.exists(pf) else PARTS_NONE
     V['_TYPED'] = typed(con, d)
     for s in DERIVE:
         run(con, s, V)

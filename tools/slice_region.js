@@ -132,6 +132,7 @@ function bucket(rg, dir, work) {
       return gs;
     };
     eachLine(path.join(out, 'seeds.ndjson'), l => { const s = JSON.parse(l), g = gOf(tileX(s.lon, BZ) + '_' + tileY(s.lat, BZ)); G[g].seeds++; put('seeds', l, [s.lon, s.lat, s.lon, s.lat]).forEach(gg => { if (s.st) G[gg].names.add(s.st); }); });
+    eachLine(path.join(out, 'parts.ndjson'), l => { const r = JSON.parse(l), gg = ST.geo(r.foot); if (gg) put('parts', l, bboxOf(gg), false); });   /* (the landmarks' parts: a bucket each meets) */
     for (const kind of ['roads', 'water', 'landuse']) eachLine(path.join(out, kind + '.ndjson'), l => { const r = JSON.parse(l), gg = ST.geo(r.geom); if (!gg) return; put(kind, l, bboxOf(gg), kind !== 'landuse'); });
     eachLine(path.join(out, 'settlements.ndjson'), l => { const s = JSON.parse(l); put('settlements', l, [s.lon, s.lat, s.lon, s.lat], true); sink.add(path.join(work, g0, 'search', 'settlements.ndjson'), JSON.stringify(Object.assign({ unit: u.id }, s))); });
     hit(g0);
@@ -155,7 +156,7 @@ function bucket(rg, dir, work) {
 /* a bucket's data in make()'s shape */
 function loadBucket(d) {
   const L = k => { const a = []; eachLine(path.join(d, k + '.ndjson'), l => a.push(JSON.parse(l))); return a; };
-  return { seeds: L('seeds'), roads: L('roads'), water: L('water'), sets: L('settlements'), streets: [], landuse: L('landuse') };
+  return { seeds: L('seeds'), roads: L('roads'), water: L('water'), sets: L('settlements'), streets: [], landuse: L('landuse'), parts: L('parts') };
 }
 function writeTiles(f, tiles) {
   const parts = [];
@@ -214,7 +215,7 @@ function archive(rg, work, out, release) {
       description: 'This world\'s archive for ' + label + ' (the scale test: ' + grp.units.length + ' units; tools/slice_region.js)',
       attribution: '© ' + ST.OVERTURE + release + ': OpenStreetMap contributors (ODbL), and ' + grp.sources.join('; ') +
         (grp.tiger ? '; house-number ranges: US Census Bureau, TIGER/Line (public domain)' : '') + (grp.ghsl ? '; building ages: GHS-BUILT-S R2023A, European Commission JRC (CC BY 4.0)' : ''),
-      vector_layers: ['water', 'waterway', 'transportation', 'building', 'place', 'seeds', 'landuse'].map(l => ({ id: l, fields: {}, minzoom: l === 'seeds' || l === 'building' || l === 'landuse' ? maxzoom : ST.MINZOOM, maxzoom })),
+      vector_layers: ['water', 'waterway', 'transportation', 'building', 'building_part', 'place', 'seeds', 'landuse'].map(l => ({ id: l, fields: {}, minzoom: l === 'seeds' || l === 'building' || l === 'building_part' || l === 'landuse' ? maxzoom : ST.MINZOOM, maxzoom })),
       bounds, center,
       cw: { area: id, label, style: R.style, country: R.country, region: R.region, seedFormat: SF.VERSION, release, streets: grp.names, counts: Object.assign({ units: grp.units.length, km2: grp.km2, streets: grp.names.length, gers: false }, counts) }
     };

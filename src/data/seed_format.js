@@ -18,7 +18,9 @@
                                types 0-5: each comes as a pair (rural detached 0 / farmstead 1, suburban detached 2 / with
                                outbuildings 3, rowhouse 4 / with outbuildings 5): outbuildings under 38 m2 within 25 m
                                folded into their primary building (MASTER_SPEC 3.2.1's "farmstead with the outbuilding
-                               bit"); MASTER_SPEC's twelve archetypes, the agricultural one added, fill 6-14; 15 is free
+                               bit"); MASTER_SPEC's twelve archetypes, the agricultural one added, fill 6-14; 15 a tower (50 m or
+                               16 floors or more: its real footprint and parts are kept, as a landmark's, and it stays for sale;
+                               notes/A_landmarks.md)
      bit  14     protected     not for sale: schools, hospitals, houses of worship, government and civic buildings,
                                military sites, monuments (its real footprint is kept as a landmark)
      bit  15     pre-1976 core the historic cores the alternate history keeps (kept per seed: Overture has no dates, so
@@ -79,7 +81,7 @@
   SF.BLOCK_FIELD = 16;
   SF.MORPH = ['rural_detached', 'farmstead', 'suburban_detached', 'suburban_detached_ob', 'attached_rowhouse', 'attached_rowhouse_ob',
     'courtyard_compound', 'perimeter_block', 'modernist_slab', 'main_street', 'commercial_retail', 'heavy_industrial',
-    'civic_institutional', 'historic_heritage', 'agricultural', 'other'];
+    'civic_institutional', 'historic_heritage', 'agricultural', 'tower'];
   SF.CODE = {}; SF.MORPH.forEach(function (n, i) { SF.CODE[n] = i; });
   SF.SIZE_MAX = [75, 120, 200, 350, 700, 1600, 5000, Infinity];
   SF.SIZE_M2 = [55, 95, 150, 260, 450, 1000, 2500, 6000];
@@ -137,7 +139,7 @@
   SF.protectedOf = function (d) { return !!((d >> 14) & 1); };
   /* the kind a building record gives sys/residences.js (its homes: a house, row houses, flats, or none) */
   var KIND = ['house', 'farm', 'house', 'house', 'terrace', 'terrace', 'residential', 'apartments', 'apartments', 'apartments', 'commercial',
-    'industrial', 'civic', 'civic', 'barn', null];
+    'industrial', 'civic', 'civic', 'barn', 'apartments'];
   SF.kindOf = function (d) { return SF.protectedOf(d) ? 'civic' : KIND[(d >> 10) & 15]; };
 
   /* ---------------------------------------------------------------- the point and the id */

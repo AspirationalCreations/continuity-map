@@ -24,6 +24,7 @@ SELECT *,
   CASE
     WHEN role IN ('historic', 'historic_site') AND prot OR coalesce(class, '') IN ('castle') THEN 'historic_heritage'
     WHEN prot THEN 'civic_institutional'
+    WHEN coalesce(height, 0) >= 50 OR coalesce(floors, 0) >= 16 THEN 'tower'
     WHEN subtype = 'industrial' OR coalesce(class, '') IN ('industrial', 'warehouse', 'storage_tank', 'hangar') THEN 'heavy_industrial'
     WHEN subtype = 'agricultural' OR coalesce(class, '') IN ('barn', 'farm_auxiliary', 'greenhouse', 'stable', 'cowshed', 'silo') THEN 'agricultural'
     WHEN subtype = 'commercial' OR coalesce(class, '') IN ('commercial', 'retail', 'office', 'supermarket', 'hotel', 'kiosk') THEN
@@ -44,13 +45,26 @@ COPY (
          round(s.len, 1) AS len, round(s.wid, 1) AS wid, s.shape, s.roof, s.floors, s.height, s.morph, s.prot, s.has_ob,
          (s.morph = 'historic_heritage') AS pre,
          CASE WHEN coalesce(gh.b20, 0) > 0 THEN round(least(1.0, gh.b75 / gh.b20), 4) ELSE 0 END AS r75, n.n AS a, n.street AS st, n.how, coalesce(s.name, s.pname) AS name, s.role, s.class,
-         CASE WHEN s.prot THEN ST_AsGeoJSON(ST_SimplifyPreserveTopology(s.g, 0.000004)) END AS foot
+         CASE WHEN s.prot OR s.morph = 'tower' THEN ST_AsGeoJSON(ST_SimplifyPreserveTopology(s.g, 0.000004)) END AS foot
   FROM seeds s LEFT JOIN snum n USING (id)
     LEFT JOIN ${GHSL} gh ON gh.ix = floor((s.lon - ${GX0}) / ${GRES}) AND gh.iy = floor((${GY0} - s.lat) / ${GRES})
   ORDER BY s.id
 ) TO '${OUT}/seeds.ndjson' (FORMAT json);
 
-CREATE OR REPLACE TABLE counts AS SELECT *, (SELECT count(*) FROM seeds WHERE prot) AS landmarks,
+-- The kept buildings' parts (notes/A_landmarks.md): for each protected building or tower, its building parts (OSM's 3D
+-- mapping) with their heights, bases, roof shapes and colors, ordered from the ground up; the tiler draws a building's
+-- parts in place of its footprint. A part's height missing: from its floors, else the building's.
+COPY (
+  SELECT p.building_id AS b, round(coalesce(p.height, p.num_floors * 3.2, s.height), 1) AS h,
+         round(coalesce(p.min_height, p.min_floor * 3.2, 0), 1) AS h0, p.roof_shape AS rs, round(p.roof_height, 1) AS rh,
+         p.facade_color AS fc, p.roof_color AS rc, p.facade_material AS fm, p.roof_material AS rm,
+         ST_AsGeoJSON(ST_SimplifyPreserveTopology(p.geometry, 0.000004)) AS foot
+  FROM ${PARTS} p JOIN seeds s ON s.id = p.building_id
+  WHERE (s.prot OR s.morph = 'tower') AND p.geometry IS NOT NULL
+  ORDER BY p.building_id, coalesce(p.min_height, p.min_floor * 3.2, 0), p.id
+) TO '${OUT}/parts.ndjson' (FORMAT json);
+
+CREATE OR REPLACE TABLE counts AS SELECT *, (SELECT count(*) FROM seeds WHERE prot) AS landmarks, (SELECT count(*) FROM seeds WHERE morph = 'tower') AS towers,
   (SELECT count(*) FROM seeds WHERE has_ob) AS seeds_with_outbuildings,
   (SELECT count(*) FROM seeds WHERE floors IS NOT NULL) AS seeds_with_floors,
   (SELECT to_json(map(list(morph), list(n))) FROM (SELECT morph, count(*) AS n FROM seeds GROUP BY 1)) AS morphology,

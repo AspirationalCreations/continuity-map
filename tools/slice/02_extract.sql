@@ -17,6 +17,17 @@ COPY (
     AND ST_Intersects(geometry, (SELECT geom FROM a))
 ) TO '${DIR}/buildings.parquet' (FORMAT parquet, COMPRESSION zstd);
 
+-- building parts (the landmarks' 3D parts: OSM's mappers model the famous buildings part by part, each with its own
+-- height, base, roof shape and colors): the parts whose polygon meets the area; stage 7 keeps those of the buildings
+-- whose footprint is kept (protected, or a tower) (notes/A_landmarks.md)
+COPY (
+  SELECT id, building_id, height, min_height, num_floors, min_floor, roof_shape, roof_height, roof_material, roof_color,
+         facade_material, facade_color, geometry
+  FROM read_parquet(${F_BUILDING_PART})
+  WHERE bbox.xmin <= ${X1} AND bbox.xmax >= ${X0} AND bbox.ymin <= ${Y1} AND bbox.ymax >= ${Y0}
+    AND ST_Intersects(geometry, (SELECT geom FROM a))
+) TO '${DIR}/building_parts.parquet' (FORMAT parquet, COMPRESSION zstd);
+
 -- transportation segments: roads, rail and ferries meeting the area grown by B (the roads that cross its edge)
 COPY (
   SELECT id, names.primary AS name, subtype, class, subclass, sources[1].dataset AS src, sources[1].license AS lic, geometry

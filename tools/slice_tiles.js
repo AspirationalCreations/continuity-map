@@ -97,6 +97,18 @@ const AREAS = {
 const OVERTURE = 'Overture Maps Foundation (overturemaps.org), release ';
 
 function ndjson(f) { if (!fs.existsSync(f)) return []; return fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)); }
+const LORE = require('../src/data/lore_map.js');   /* (the parts' short building ids, which the lore's hiding reads) */
+/* the parts' roof shapes and facade materials as small codes (Overture's values; the page's ui_map_slice reads them) */
+const ROOF_SHAPES = { flat: 1, dome: 2, onion: 3, pyramidal: 4, cone: 5, spire: 5, round: 6, gabled: 7, hipped: 8, skillion: 9, gambrel: 10, mansard: 11, saltbox: 7, half_hipped: 8 };
+const MATERIALS = { stone: 1, brick: 2, concrete: 3, glass: 4, metal: 5, plaster: 6, wood: 7, marble: 1, sandstone: 1, limestone: 1, cement_block: 3, timber_framing: 7 };
+/* a color as #rrggbb (Overture's are mostly that; a few names) or undefined */
+function hexOf(c) {
+  if (!c) return undefined; c = String(c).trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(c)) return c;
+  if (/^#[0-9a-f]{3}$/.test(c)) return '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+  const N = { white: '#ffffff', black: '#202020', grey: '#808080', gray: '#808080', red: '#a0402a', brown: '#7a5a40', beige: '#d8c8a8', yellow: '#d8c060', green: '#5a7a50', blue: '#4a6a90', silver: '#c0c0c0', tan: '#c8a878', cream: '#efe6cc', maroon: '#6a2a2a', orange: '#c87840' };
+  return N[c];
+}
 function geo(j) { return typeof j === 'string' ? JSON.parse(j) : j; }
 const R2 = v => Math.round(v * 1e6) / 1e6;
 
@@ -106,16 +118,17 @@ function load(id, dir) {
   return { ex: JSON.parse(fs.readFileSync(path.join(dir, id, 'extract.json'), 'utf8')), der: JSON.parse(fs.readFileSync(path.join(dir, id, 'derive.json'), 'utf8')),
     seeds: ndjson(path.join(out, 'seeds.ndjson')), roads: ndjson(path.join(out, 'roads.ndjson')), water: ndjson(path.join(out, 'water.ndjson')),
     sets: ndjson(path.join(out, 'settlements.ndjson')), streets: ndjson(path.join(out, 'streets.ndjson')),
-    landuse: fs.existsSync(path.join(out, 'landuse.ndjson')) ? ndjson(path.join(out, 'landuse.ndjson')) : [] };   /* (0.8.4, B3: stage 09) */
+    landuse: fs.existsSync(path.join(out, 'landuse.ndjson')) ? ndjson(path.join(out, 'landuse.ndjson')) : [],   /* (0.8.4, B3: stage 09) */
+    parts: ndjson(path.join(out, 'parts.ndjson')) };   /* (the landmarks' parts, 2026-12-12: none before) */
 }
 function build(id, dir, release, pin) { return make(id, AREAS[id], load(id, dir), release, pin, {}); }
 /* the archive from an area's data D; o (the scale test's regions, tools/slice_region.js): maxzoom, names (the region's
    streets), bounds, keep(z, x, y) (only these tiles), tilesOnly (the tiles without an archive or their layers' bytes) */
 function make(id, A, D, release, pin, o) {
-  const { ex, der, seeds, roads, water, sets, streets, landuse } = D;
+  const { ex, der, seeds, roads, water, sets, streets, landuse } = D, parts = D.parts || [];
   const bounds = o.bounds || ex.bbox, km2 = ex.km2, maxzoom = o.maxzoom || (seeds.length / km2 > URBAN ? 14 : 13), gers = !o.maxzoom && seeds.length <= GERS_MAX;
   const T = new W.Tiler({ maxzoom, buffer: BUFFER, tol: 1 });
-  ['water', 'waterway', 'transportation', 'building', 'place', 'seeds', 'landuse'].forEach(n => T.layer(n, { noIds: true, sortValues: SORTV, tolMul: n === 'water' || n === 'waterway' ? WATER_TOL : n === 'transportation' ? ROAD_TOL : 1, tiny: n === 'water' || n === 'waterway' ? WATER_TINY : 0 }));   /* (value tables by frequency: Part B1) */
+  ['water', 'waterway', 'transportation', 'building', 'building_part', 'place', 'seeds', 'landuse'].forEach(n => T.layer(n, { noIds: true, sortValues: SORTV, tolMul: n === 'water' || n === 'waterway' ? WATER_TOL : n === 'transportation' ? ROAD_TOL : 1, tiny: n === 'water' || n === 'waterway' ? WATER_TINY : 0 }));   /* (value tables by frequency: Part B1) */
   /* the streets: every name a seed or a road gives, sorted; s is the index */
   const names = o.names || Array.from(new Set(streets.map(s => s.name).concat(seeds.map(s => s.st).filter(Boolean)))).sort();
   const SIX = new Map(names.map((n, i) => [n, i]));
@@ -123,7 +136,7 @@ function make(id, A, D, release, pin, o) {
   const byMorph = {}, byShape = {}; let withA = 0, withS = 0;
   const pts = seeds.map(s => {
     const q = SF.quantize(s.lon, s.lat, maxzoom), size = SF.sizeClass(s.area), tier = s.floors > 0 ? SF.storyTier(s.floors) : SF.defaultTier(s.morph, A.style, s.area);
-    const morph = SF.CODE[s.morph] != null ? SF.CODE[s.morph] : SF.CODE.other;
+    const morph = SF.CODE[s.morph] != null ? SF.CODE[s.morph] : SF.CODE.commercial_retail;
     const d = SF.pack({ orient: SF.orientStep(s.ang), size, tier, morph, prot: s.prot, pre: s.pre });
     /* the form byte (version 2): the shape class the pipeline gave, the rotated rectangle's proportion, the roof hint
        (0.8.2, B1's second pass: the map's roof_shape, 0 where it has none: the region's rule then) */
@@ -167,6 +180,16 @@ function make(id, A, D, release, pin, o) {
   /* the form byte: f, a property of its own (MVT's tags), on every seed. Measured against folding it into d (form << 16
      | d: more distinct values, longer indices) and against leaving out the area's commonest form: both larger in
      Detroit (notes/A_slice.md Part B1); --form-pack joined builds the first for the measurement */
+  /* the landmarks' parts (notes/A_landmarks.md): each part of a kept building (protected, or a tower) stacked from its
+     base (render_min_height) to its top (render_height), with its color where the map has one (#rrggbb) and its roof
+     shape's code (ROOF_SHAPES: the mesh's domes, spires, pyramids) */
+  const HASP = new Set(parts.map(q => q.b));
+  parts.forEach(q => {
+    const g = geo(q.foot), polys = g && g.type === 'Polygon' ? [g.coordinates] : g && g.type === 'MultiPolygon' ? g.coordinates : [];
+    if (!(q.h > 0) || q.h <= (q.h0 || 0)) return;
+    const props = { b: LORE.shortId(q.b), render_height: q.h, render_min_height: q.h0 > 0 ? q.h0 : undefined, colour: hexOf(q.fc), roof: ROOF_SHAPES[q.rs] || undefined, rh: q.rh > 0 ? q.rh : undefined, m: MATERIALS[q.fm] || undefined };
+    polys.forEach(pl => T.add('building_part', { type: 'polygon', geom: pl.map(r => r.map(c => W.lonLatToWorld(c[0], c[1]))), props, minzoom: maxzoom, maxzoom }));
+  });
   pts.forEach(p => {
     const n = Math.pow(2, maxzoom), props = FORM_PACK === 'joined' ? { d: SF.join(p.d, p.form) } : { d: p.d, f: p.form };
     if (p.s.a) props.a = p.s.a;
@@ -176,7 +199,8 @@ function make(id, A, D, release, pin, o) {
     if (p.s.foot) {
       const g = geo(p.s.foot), polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
       const h = p.s.height > 0 ? p.s.height : SF.TIER_FLOORS[(p.d >> 7) & 7] * 3.6 + (p.s.morph === 'historic_heritage' ? 2 : 0);
-      polys.forEach(pl => T.add('building', { type: 'polygon', geom: pl.map(r => r.map(c => W.lonLatToWorld(c[0], c[1]))), props: { render_height: Math.round(h * 10) / 10, class: p.s.role || p.s.class || 'civic', name: p.s.name || undefined, g: p.s.g }, minzoom: maxzoom, maxzoom }));
+      const hp = HASP.has(p.s.g) ? 1 : undefined;   /* (a building with parts: its parts are drawn in its place; its footprint stays for picking and the plan view) */
+      polys.forEach(pl => T.add('building', { type: 'polygon', geom: pl.map(r => r.map(c => W.lonLatToWorld(c[0], c[1]))), props: { render_height: Math.round(h * 10) / 10, class: p.s.role || p.s.class || 'civic', name: p.s.name || undefined, g: p.s.g, hp }, minzoom: maxzoom, maxzoom }));
     }
   });
   /* roads */
@@ -249,7 +273,7 @@ function make(id, A, D, release, pin, o) {
     attribution: '© ' + OVERTURE + release + ': OpenStreetMap contributors (ODbL), and ' + srcs +
       (ex.tiger ? '; house-number ranges: US Census Bureau, TIGER/Line ' + ex.tiger.file.replace(/\.zip$/, '') + ' (public domain)' : '') +   /* (0.8.3, B2) */
       (ex.ghsl ? '; building ages: GHS-BUILT-S R2023A, European Commission JRC (CC BY 4.0)' : ''),   /* (0.8.4, B3) */
-    vector_layers: ['water', 'waterway', 'transportation', 'building', 'place', 'seeds', 'landuse'].map(id => ({ id, fields: {}, minzoom: id === 'seeds' || id === 'building' || id === 'landuse' ? maxzoom : MINZOOM, maxzoom })),
+    vector_layers: ['water', 'waterway', 'transportation', 'building', 'building_part', 'place', 'seeds', 'landuse'].map(id => ({ id, fields: {}, minzoom: id === 'seeds' || id === 'building' || id === 'building_part' || id === 'landuse' ? maxzoom : MINZOOM, maxzoom })),
     bounds: bounds.map(R2), center,
     cw: { area: id, label: A.label, style: A.style, country: A.country, region: A.region, seedFormat: SEED_FORMAT, release, streets: names,
       counts: { seeds: pts.length, twins, pre1976: pts.filter(p => p.d & 0x8000).length, numbered: withA, streeted: withS, roads: roads.length, ranged, places: sets.length, streets: names.length, gers, morphology: byMorph, shapes: byShape } }
