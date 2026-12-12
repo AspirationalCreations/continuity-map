@@ -1,0 +1,68 @@
+# The Earth's pack archives (G2; notes/A_g2.md in the game's repository): after cells.yml region 'earth' has put the
+# world cells on Drive, each pack (regions/packs.json: a country, a group of small ones or a part of a large one) is
+# archived as region.yml does one region: its cells fetched (not their parquet), tools/slice_region.js, the
+# archives to Drive continuity-cloud/archives/<release>/<pack>/. 20 shards take the packs in turn (the largest
+# first, spread); a pack whose archives are already on Drive is skipped, and a shard starts no pack after 4.5 hours:
+# a rerun resumes. Manual only; read-only token; the Drive secret reaches only rclone.
+name: Packs
+on:
+  workflow_dispatch:
+    inputs:
+      release: { description: 'Overture release', required: true, default: '2026-11-18.0' }
+      packs: { description: 'Only these packs (comma-separated ids, e.g. w-lu,w-be; empty: all of regions/packs.json)', required: false, default: '' }
+permissions:
+  contents: read
+concurrency:
+  group: packs-${{ inputs.release }}
+  cancel-in-progress: false
+jobs:
+  packs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    env:
+      SRC: drive:continuity-cloud/overture/${{ inputs.release }}
+      ARCH: drive:continuity-cloud/archives/${{ inputs.release }}
+      REL: ${{ inputs.release }}
+      ONLY: ${{ inputs.packs }}
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with: { persist-credentials: false }
+      - name: rclone
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_OWN }}
+        run: |
+          sudo apt-get install -y -qq rclone > /dev/null
+          mkdir -p ~/.config/rclone && umask 077 && printf '%s\n' "$RCLONE_CONF" | tr -d '\r' | sed '1s/^\xEF\xBB\xBF//' > ~/.config/rclone/rclone.conf
+          sudo mkdir -p /mnt/cw && sudo chown "$USER" /mnt/cw
+          rclone lsf "$ARCH" --dirs-only 2>/dev/null | tr -d / > /mnt/cw/have.txt || true
+      - name: The packs
+        run: |
+          # (the largest first, dealt round the shards: each shard's load about even)
+          python3 - > /mnt/cw/mine.txt <<'EOF'
+          import json, os
+          p = json.load(open('regions/packs.json'))['packs']
+          only = [s for s in os.environ['ONLY'].split(',') if s]
+          p = [x for x in p if not only or x['id'] in only]
+          p.sort(key=lambda x: -x['buildings'])
+          print('\n'.join(x['id'] for i, x in enumerate(p) if i % 20 == int(os.environ['SHARD'])))
+          EOF
+          t0=$(date +%s)
+          while read -r k; do
+            [ -n "$k" ] || continue
+            if [ $(( $(date +%s) - t0 )) -gt 16200 ]; then echo "4.5 hours: $k and the rest left for a rerun"; break; fi
+            if grep -qx "$k" /mnt/cw/have.txt && rclone lsf "$ARCH/$k" --include "slice_$k.json" 2>/dev/null | grep -q json; then echo "$k: on Drive"; continue; fi
+            echo "::group::$k"
+            D=/mnt/cw/data/$REL; mkdir -p "$D/regions"; cp regions/$k.json "$D/regions/"
+            python3 -c "import json,sys; print('\n'.join(u['id'] + '/**' for u in json.load(open(sys.argv[1]))['units']))" "$D/regions/$k.json" > /mnt/cw/cells.txt
+            rclone copy "$SRC" "$D" --exclude '*.parquet' --include-from /mnt/cw/cells.txt --transfers 16 --stats-one-line --stats 120s
+            node --max-old-space-size=12000 tools/slice_region.js --region "$k" --data "$D" --work /mnt/cw/work --out /mnt/cw/archives \
+              && rclone copy /mnt/cw/archives "$ARCH/$k" --transfers 4 --stats-one-line \
+              || echo "::warning::$k failed"
+            rm -rf /mnt/cw/data /mnt/cw/work /mnt/cw/archives
+            echo "::endgroup::"
+          done < /mnt/cw/mine.txt
