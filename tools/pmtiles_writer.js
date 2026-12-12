@@ -144,7 +144,8 @@ const ROOT_MAX = 16384 - 127, LEAF = 4096;
    header's bounds and center ({ bounds: [w, s, e, n], center: [lon, lat, z] }) */
 function pmtiles(tiles, meta, o) {
   const ROOT = (o && o.rootMax) || ROOT_MAX, LEAF0 = (o && o.leaf) || LEAF;   /* (o: a smaller root and leaf, for the tests) */
-  const BR = !!(o && o.brotli), pack = BR ? br : gz;   /* (o.brotli: the tiles in Brotli, PMTiles' compression 3) */
+  const TT = (o && o.tileType) || 1, IMG = TT !== 1;   /* (o.tileType: 1 MVT, 2 PNG, 3 JPEG, 4 WebP: images stored as they are) */
+  const BR = !IMG && !!(o && o.brotli), pack = IMG ? (b => b) : BR ? br : gz;   /* (o.brotli: the tiles in Brotli, PMTiles' compression 3) */
   const list = tiles.filter(t => t.data && t.data.length).map(t => ({ tileId: zxyToTileId(t.z, t.x, t.y), z: t.z, data: pack(t.data) })).sort((a, b) => a.tileId - b.tileId);
   const seen = new Map(), blobs = []; let off = 0;
   const entries = list.map(t => {
@@ -175,7 +176,7 @@ function pmtiles(tiles, meta, o) {
   const dirOff = 127, mdOff = dirOff + root.length, leafOff = mdOff + md.length, dataOff = leafOff + leaves.length;
   u64(dirOff, 8); u64(root.length, 16); u64(mdOff, 24); u64(md.length, 32); u64(leafOff, 40); u64(leaves.length, 48);
   u64(dataOff, 56); u64(data.length, 64); u64(list.length, 72); u64(runs.length, 80); u64(blobs.length, 88);
-  h.writeUInt8(1, 96); h.writeUInt8(2, 97); h.writeUInt8(BR ? 3 : 2, 98); h.writeUInt8(1, 99);   /* clustered, gzip directories, the tiles' gzip or Brotli, MVT */
+  h.writeUInt8(1, 96); h.writeUInt8(2, 97); h.writeUInt8(IMG ? 1 : BR ? 3 : 2, 98); h.writeUInt8(TT, 99);   /* clustered, gzip directories, the tiles' gzip or Brotli (images: none), the tile type */
   const zs = list.map(t => t.z);
   h.writeUInt8(meta.minzoom != null ? meta.minzoom : Math.min(...zs), 100); h.writeUInt8(meta.maxzoom != null ? meta.maxzoom : Math.max(...zs), 101);
   const e7 = v => Math.round(v * 1e7), b = meta.bounds || [-180, -85, 180, 85], c = meta.center || [0, 0, 0];

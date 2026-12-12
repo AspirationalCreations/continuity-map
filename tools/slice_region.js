@@ -81,6 +81,44 @@ function bucketsOf(b) {
   return out;
 }
 
+/* a large feature cut to the buckets it meets (Sakha, 2026-12-12: the Lena's and the tundra lakes' polygons, copied
+   whole into each of thousands of buckets, starved the runner of memory): split by halves of the bucket range,
+   clipped at each split to the half grown by M (Sutherland-Hodgman for rings, cut segments for lines), so each
+   bucket gets only its own piece, in O(n log k); a bucket's tiles clip again within it, so the drawing is the same */
+function cutHalf(g, ax, v, lo) {   /* keep the side ax <= v (lo) or ax >= v */
+  const inn = p => lo ? p[ax] <= v : p[ax] >= v, at = (a, b) => { const t = (v - a[ax]) / (b[ax] - a[ax]), q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; q[ax] = v; return q; };
+  const ring = r => {
+    const o = [];
+    for (let i = 0; i < r.length - 1; i++) { const a = r[i], b = r[i + 1], ia = inn(a), ib = inn(b); if (ia) o.push(a); if (ia !== ib) o.push(at(a, b)); }
+    if (o.length < 3) return null; o.push(o[0]); return o;
+  };
+  const line = l => {
+    const out = []; let cur = null;
+    for (let i = 0; i < l.length; i++) {
+      const b = l[i], ib = inn(b);
+      if (i > 0) { const a = l[i - 1], ia = inn(a); if (ia !== ib) { const q = at(a, b); if (ia) { cur.push(q); out.push(cur); cur = null; } else cur = [q]; } }
+      if (ib) { if (!cur) cur = []; cur.push(b); }
+    }
+    if (cur) out.push(cur); return out.filter(x => x.length > 1);
+  };
+  const polys = ps => ps.map(rs => { const o = ring(rs[0]); if (!o) return null; return [o].concat(rs.slice(1).map(ring).filter(Boolean)); }).filter(Boolean);
+  if (g.type === 'Polygon' || g.type === 'MultiPolygon') { const ps = polys(g.type === 'Polygon' ? [g.coordinates] : g.coordinates); return ps.length ? (ps.length === 1 ? { type: 'Polygon', coordinates: ps[0] } : { type: 'MultiPolygon', coordinates: ps }) : null; }
+  if (g.type === 'LineString' || g.type === 'MultiLineString') { const ls = [].concat(...(g.type === 'LineString' ? [g.coordinates] : g.coordinates).map(line)); return ls.length ? (ls.length === 1 ? { type: 'LineString', coordinates: ls[0] } : { type: 'MultiLineString', coordinates: ls }) : null; }
+  return g;
+}
+const CUT = 9;   /* (a feature meeting more buckets than this is cut) */
+function cutToBuckets(g, keys, emit) {
+  const n = Math.pow(2, BZ), lonAt = x => x / n * 360 - 180, latAt = y => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI;
+  const xs = keys.map(k => +k.split('_')[0]), ys = keys.map(k => +k.split('_')[1]), want = new Set(keys);
+  const go = (g, x0, x1, y0, y1) => {
+    if (!g) return;
+    if (x0 === x1 && y0 === y1) { const k = x0 + '_' + y0; if (want.has(k)) emit(k, g); return; }
+    if (x1 - x0 >= y1 - y0) { const m = (x0 + x1) >> 1; go(cutHalf(g, 0, lonAt(m + 1 + M), true), x0, m, y0, y1); go(cutHalf(g, 0, lonAt(m + 1 - M), false), m + 1, x1, y0, y1); }
+    else { const m = (y0 + y1) >> 1; go(cutHalf(g, 1, latAt(m + 1 + M), false), x0, x1, y0, m); go(cutHalf(g, 1, latAt(m + 1 - M), true), x0, x1, m + 1, y1); }   /* (tile y grows southward) */
+  };
+  go(g, Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys));
+}
+
 class Sink {   /* buffered appends to many files */
   constructor() { this.b = new Map(); this.size = 0; }
   add(f, line) { let a = this.b.get(f); if (!a) { a = []; this.b.set(f, a); } a.push(line); this.size += line.length; if (this.size > 64e6) this.flush(); }
@@ -139,7 +177,15 @@ function bucket(rg, dir, work) {
     };
     eachLine(path.join(out, 'seeds.ndjson'), l => { const s = JSON.parse(l), g = gOf(tileX(s.lon, BZ) + '_' + tileY(s.lat, BZ)); G[g].seeds++; put('seeds', l, [s.lon, s.lat, s.lon, s.lat]).forEach(gg => { if (s.st) G[gg].names.add(s.st); }); });
     eachLine(path.join(out, 'parts.ndjson'), l => { const r = JSON.parse(l), gg = ST.geo(r.foot); if (gg) put('parts', l, bboxOf(gg), false); });   /* (the landmarks' parts: a bucket each meets) */
-    for (const kind of ['roads', 'water', 'landuse']) eachLine(path.join(out, kind + '.ndjson'), l => { const r = JSON.parse(l), gg = ST.geo(r.geom); if (!gg) return; put(kind, l, bboxOf(gg), kind !== 'landuse'); });
+    for (const kind of ['roads', 'water', 'landuse']) eachLine(path.join(out, kind + '.ndjson'), l => {
+      const r = JSON.parse(l), gg = ST.geo(r.geom); if (!gg) return;
+      const bb = bboxOf(gg), ks = gg.type === 'GeometryCollection' ? [] : bucketsOf(bb);
+      if (ks.length <= CUT) { put(kind, l, bb, kind !== 'landuse'); return; }
+      const gs = new Set();
+      cutToBuckets(gg, ks, (k, piece) => { const g = gOf(k); gs.add(g); G[g].buckets.add(k); sink.add(path.join(work, g, k, kind + '.ndjson'), JSON.stringify(Object.assign({}, r, { geom: piece }))); });
+      gs.forEach(hit);
+      if (kind !== 'landuse') sink.add(path.join(work, 'z13', 'low', kind + '.ndjson'), l);
+    });
     eachLine(path.join(out, 'settlements.ndjson'), l => { const s = JSON.parse(l); put('settlements', l, [s.lon, s.lat, s.lon, s.lat], true); sink.add(path.join(work, g0, 'search', 'settlements.ndjson'), JSON.stringify(Object.assign({ unit: u.id }, s))); });
     hit(g0);
     eachLine(path.join(out, 'streets.ndjson'), l => { const s = JSON.parse(l); Object.keys(G).forEach(g => G[g].names.add(s.name)); sink.add(path.join(work, g0, 'search', 'streets.ndjson'), JSON.stringify(Object.assign({ unit: u.id }, s))); });
@@ -261,4 +307,4 @@ async function main() {
   console.log('done in ' + Math.round((Date.now() - t0) / 1000) + ' s');
 }
 if (require.main === module) main().catch(e => { console.error(e && e.stack || e); process.exit(1); });
-module.exports = { bucketsOf, tileBounds, REGIONS };
+module.exports = { bucketsOf, tileBounds, cutToBuckets, REGIONS };
