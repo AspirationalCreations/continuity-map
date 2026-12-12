@@ -1,0 +1,44 @@
+# One time (2026-12-12): Drive moves from rclone's shared Google client (secret RCLONE_CONF) to the creator's own
+# (secret RCLONE_OWN, scope drive.file). A drive.file sign-in sees only what it created, so continuity-cloud/ is copied
+# through the runner from the old sign-in to the new one (a new folder of the same name, owned by the new client).
+# mode: check (the new sign-in works; both folders' sizes), copy (the copy, resumable: files already there skipped),
+# verify (rclone check by size). Manual only; read-only token; the secrets reach only these steps.
+name: Drive migration
+on:
+  workflow_dispatch:
+    inputs:
+      mode: { description: 'check, copy or verify', required: true, default: 'check' }
+permissions:
+  contents: read
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      MODE: ${{ inputs.mode }}
+    steps:
+      - name: Both sign-ins
+        env:
+          OLD: ${{ secrets.RCLONE_CONF }}
+          NEW: ${{ secrets.RCLONE_OWN }}
+        run: |
+          [[ "$MODE" =~ ^(check|copy|verify)$ ]] || { echo "bad mode"; exit 1; }
+          [ -n "$NEW" ] || { echo "RCLONE_OWN is empty or missing"; exit 1; }
+          sudo apt-get install -y -qq rclone > /dev/null
+          rclone version | head -1
+          mkdir -p ~/.config/rclone && umask 077
+          { printf '%s\n' "$OLD" | tr -d '\r' | sed '1s/^\xEF\xBB\xBF//' | sed 's/^\[drive\]/[old]/'; echo; printf '%s\n' "$NEW" | tr -d '\r' | sed '1s/^\xEF\xBB\xBF//'; } > ~/.config/rclone/rclone.conf
+          echo "remotes: $(rclone listremotes | tr '\n' ' ')"
+      - name: Check
+        if: inputs.mode == 'check'
+        run: |
+          echo "the new sign-in's view of the Drive's top:"; rclone lsd drive: || { echo "the new sign-in failed"; exit 1; }
+          echo "old continuity-cloud:"; rclone size old:continuity-cloud --fast-list
+          echo "new continuity-cloud:"; rclone size drive:continuity-cloud --fast-list || echo "(none yet)"
+          rclone lsd old:continuity-cloud
+      - name: Copy
+        if: inputs.mode == 'copy'
+        run: rclone copy old:continuity-cloud drive:continuity-cloud --fast-list --transfers 8 --checkers 16 --retries 8 --tpslimit 8 --stats-one-line --stats 120s --max-duration 5h40m || [ $? -eq 10 ]
+      - name: Verify
+        if: inputs.mode == 'verify'
+        run: rclone check old:continuity-cloud drive:continuity-cloud --size-only --fast-list --one-way 2>&1 | tail -20
