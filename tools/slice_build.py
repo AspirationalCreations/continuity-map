@@ -172,9 +172,23 @@ def sql_file(name, V):
     return re.sub(r'\$\{(\w+)\}', sub, text)
 
 
+def typed(con, d):
+    """G2 (proving run 3): an area's empty files whose geometry reads as a BLOB (a parquet of no rows keeps no geo
+    metadata: a Nile cell at sea has no settlement), each read as its rows with the geometry typed: {path: SQL}."""
+    out = {}
+    for f in sorted(os.listdir(d)):
+        if not f.endswith('.parquet'): continue
+        q = "read_parquet('%s')" % os.path.join(d, f).replace('\\', '/')
+        cols = dict((r[0], r[1]) for r in con.execute('DESCRIBE SELECT * FROM ' + q).fetchall())
+        if cols.get('geometry') == 'BLOB': out[q] = '(SELECT * REPLACE (ST_GeomFromWKB(geometry) AS geometry) FROM %s)' % q
+    return out
+
+
 def run(con, name, V, quiet=False):
     t = time.time()
-    con.execute(sql_file(name, V))
+    sql = sql_file(name, V)
+    for q, r in V.get('_TYPED', {}).items(): sql = sql.replace(q, r)
+    con.execute(sql)
     if not quiet: print('  %-22s %6.1f s' % (name, time.time() - t), flush=True)
 
 
@@ -374,7 +388,7 @@ def street_numbers(con, A, d, data, V):
     if not os.path.exists(gf): raise SystemExit('%s: no house register (%s): run tools/gar_houses.py --region %s' % (rg, gf, rg))
     sf = os.path.join(d, 'settlements.parquet').replace('\\', '/')
     con.execute("""CREATE OR REPLACE TABLE gst AS SELECT id, name, %s AS town, coalesce(population, 0) AS pop, loc(geometry) AS pm
-                   FROM read_parquet('%s') WHERE name IS NOT NULL""" % (V['ST_TOWN'], sf))
+                   FROM %s WHERE name IS NOT NULL""" % (V['ST_TOWN'], V.get('_TYPED', {}).get("read_parquet('%s')" % sf, "read_parquet('%s')" % sf)))
     con.execute("""CREATE OR REPLACE TABLE grt AS
       SELECT r.id AS rid, (SELECT arg_min(st.town, (ST_Distance(st.pm, ST_Centroid(r.gm0)), st.id)) FROM gst st) AS town,
              ST_X(ST_StartPoint(r.gm0)) AS ax, ST_Y(ST_StartPoint(r.gm0)) AS ay, ST_X(ST_EndPoint(r.gm0)) AS bx, ST_Y(ST_EndPoint(r.gm0)) AS by
@@ -583,6 +597,7 @@ def derive(area, A, rel, data):
     V.update(ST_TOWN='town' if 'town' in sc else 'name', ST_CHAIN='chain' if 'chain' in sc else "''")
     af = os.path.join(d, 'addresses.parquet').replace('\\', '/')
     V['ADDRESSES'] = ("read_parquet('%s')" % af) if con.execute("SELECT count(*) FROM read_parquet('%s')" % af).fetchone()[0] else ADDRESSES_NONE
+    V['_TYPED'] = typed(con, d)
     for s in DERIVE:
         run(con, s, V)
         if s == '06_addresses.sql': street_numbers(con, A, d, data, V)   # (G2: Russia's numbers by the register and made)
