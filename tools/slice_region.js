@@ -203,7 +203,7 @@ function archive(rg, work, out, release) {
     const grp = JSON.parse(fs.readFileSync(path.join(gd, 'group.json'), 'utf8')), maxzoom = GROUPS[g].maxzoom;
     const ks = fs.readdirSync(gd).filter(k => /^\d+_\d+$/.test(k)).sort(), all = readTiles(path.join(gd, 'low.bin')), counts = {}, perZ = {};
     for (const k of ks) { readTiles(path.join(gd, k, 'tiles.bin')).forEach(t => all.push(t)); sum(counts, JSON.parse(fs.readFileSync(path.join(gd, k, 'counts.json'), 'utf8'))); }
-    all.forEach(t => { perZ[t.z] = (perZ[t.z] || 0) + 1; });
+    let big = null; all.forEach(t => { perZ[t.z] = (perZ[t.z] || 0) + 1; if (t.z === maxzoom && (!big || t.data.length > big.data.length)) big = t; });   /* (G2: the heaviest tile, what a phone decodes at once) */
     const id = rg + '_' + g, label = R.label + ' (' + GROUPS[g].label + ')', file = 'slice_' + id + '.pmtiles', bounds = grp.bounds.map(ST.R2);
     const center = [ST.R2((bounds[0] + bounds[2]) / 2), ST.R2((bounds[1] + bounds[3]) / 2), maxzoom - 1];
     const meta = {
@@ -224,7 +224,7 @@ function archive(rg, work, out, release) {
     const PI = {};
     eachLine(path.join(gd, 'search', 'settlements.ndjson'), l => { const s = JSON.parse(l); const i = man.places.length; if (PI[s.unit + '|' + s.name] == null) PI[s.unit + '|' + s.name] = i; if (PI[s.name] == null) PI[s.name] = i; man.places.push([s.name, s.subtype === 'locality' || s.subtype === 'localadmin' ? (s.class || 'village') : 'neighbourhood', ST.R2(s.lon), ST.R2(s.lat), k, s.chain || '']); });
     eachLine(path.join(gd, 'search', 'streets.ndjson'), l => { const s = JSON.parse(l); const pi = PI[s.unit + '|' + s.place] != null ? PI[s.unit + '|' + s.place] : PI[s.place]; man.streets.push([s.name, pi != null ? pi : -1, k, s.w, s.s, s.e, s.n, s.lo == null ? 0 : s.lo, s.hi == null ? 0 : s.hi]); });
-    console.log(id + ': ' + file + ' ' + (buf.length / 1e6).toFixed(1) + ' MB, ' + all.length + ' tiles ' + JSON.stringify(perZ) + ', ' + counts.seeds + ' seeds, ' + grp.units.length + ' units, ' + grp.km2 + ' km2, ' + grp.names.length + ' streets (' + Math.round((Date.now() - t0) / 1000) + ' s)');
+    console.log(id + ': ' + file + ' ' + (buf.length / 1e6).toFixed(1) + ' MB, ' + all.length + ' tiles ' + JSON.stringify(perZ) + ', ' + counts.seeds + ' seeds, ' + grp.units.length + ' units, ' + grp.km2 + ' km2, ' + grp.names.length + ' streets, largest tile ' + (big ? big.z + '/' + big.x + '/' + big.y + ' ' + Math.round(big.data.length / 1024) + ' KB raw' : '-') + ' (' + Math.round((Date.now() - t0) / 1000) + ' s)');
   }
   fs.writeFileSync(path.join(out, 'slice_' + rg + '.json'), JSON.stringify(man));
   console.log('slice_' + rg + '.json: ' + man.areas.length + ' archives, ' + man.places.length + ' places, ' + man.streets.length + ' streets');
