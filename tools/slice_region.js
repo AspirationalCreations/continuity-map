@@ -265,9 +265,15 @@ function archive(rg, work, out, release) {
   for (const g of Object.keys(GROUPS)) {
     const gd = path.join(work, g); if (!fs.existsSync(path.join(gd, 'group.json'))) continue;
     const grp = JSON.parse(fs.readFileSync(path.join(gd, 'group.json'), 'utf8')), maxzoom = GROUPS[g].maxzoom;
-    const ks = fs.readdirSync(gd).filter(k => /^\d+_\d+$/.test(k)).sort(), all = readTiles(path.join(gd, 'low.bin')), counts = {}, perZ = {};
-    for (const k of ks) { readTiles(path.join(gd, k, 'tiles.bin')).forEach(t => all.push(t)); sum(counts, JSON.parse(fs.readFileSync(path.join(gd, k, 'counts.json'), 'utf8'))); }
-    let big = null; all.forEach(t => { perZ[t.z] = (perZ[t.z] || 0) + 1; if (t.z === maxzoom && (!big || t.data.length > big.data.length)) big = t; });   /* (G2: the heaviest tile, what a phone decodes at once) */
+    /* (Sakha, 2026-12-12: each bucket's tiles compressed as they are read, the raw bytes freed bucket by bucket: holding
+       them all, then their compressed copies, then the file, starved a runner of memory) */
+    const ks = fs.readdirSync(gd).filter(k => /^\d+_\d+$/.test(k)).sort(), all = [], counts = {}, perZ = {}, mb = () => Math.round(process.memoryUsage().rss / 1048576) + ' MB';
+    let big = null, raw = 0;
+    const take = f => readTiles(f).forEach(t => { perZ[t.z] = (perZ[t.z] || 0) + 1; raw += t.data.length; if (t.z === maxzoom && (!big || t.data.length > big.len)) big = { z: t.z, x: t.x, y: t.y, len: t.data.length };   /* (G2: the heaviest tile, what a phone decodes at once) */
+      all.push({ z: t.z, x: t.x, y: t.y, data: W.packTile(t.data, ST.BROTLI) }); });
+    take(path.join(gd, 'low.bin'));
+    ks.forEach((k, i) => { take(path.join(gd, k, 'tiles.bin')); sum(counts, JSON.parse(fs.readFileSync(path.join(gd, k, 'counts.json'), 'utf8'))); if ((i + 1) % 2000 === 0) console.log('  ' + g + ': ' + (i + 1) + '/' + ks.length + ' buckets packed, ' + (raw / 1e6).toFixed(0) + ' MB raw, rss ' + mb()); });
+    console.log('  ' + g + ': ' + all.length + ' tiles, ' + (raw / 1e6).toFixed(0) + ' MB raw, rss ' + mb());
     const id = rg + '_' + g, label = R.label + ' (' + GROUPS[g].label + ')', file = 'slice_' + id + '.pmtiles', bounds = grp.bounds.map(ST.R2);
     const center = [ST.R2((bounds[0] + bounds[2]) / 2), ST.R2((bounds[1] + bounds[3]) / 2), maxzoom - 1];
     const meta = {
@@ -279,7 +285,7 @@ function archive(rg, work, out, release) {
       bounds, center,
       cw: { area: id, label, style: R.style, country: R.country, region: R.region, seedFormat: SF.VERSION, release, streets: grp.names, counts: Object.assign({ units: grp.units.length, km2: grp.km2, streets: grp.names.length, gers: false }, counts) }
     };
-    const t0 = Date.now(), buf = W.pmtiles(all, meta, { brotli: ST.BROTLI });
+    const t0 = Date.now(), buf = W.pmtiles(all, meta, { brotli: ST.BROTLI, packed: true });
     fs.writeFileSync(path.join(out, file), buf);
     const k = man.areas.length, outline = [];
     eachLine(path.join(gd, 'search', 'outlines.ndjson'), l => { const og = ST.geo(JSON.parse(l).geom); if (!og) return; (og.type === 'Polygon' ? [og.coordinates] : og.coordinates).forEach(pl => outline.push(pl.map(r => r.map(c => [Math.round(c[0] * 1e4) / 1e4, Math.round(c[1] * 1e4) / 1e4])))); });
@@ -288,7 +294,7 @@ function archive(rg, work, out, release) {
     const PI = {};
     eachLine(path.join(gd, 'search', 'settlements.ndjson'), l => { const s = JSON.parse(l); const i = man.places.length; if (PI[s.unit + '|' + s.name] == null) PI[s.unit + '|' + s.name] = i; if (PI[s.name] == null) PI[s.name] = i; man.places.push([s.name, s.subtype === 'locality' || s.subtype === 'localadmin' ? (s.class || 'village') : 'neighbourhood', ST.R2(s.lon), ST.R2(s.lat), k, s.chain || '']); });
     eachLine(path.join(gd, 'search', 'streets.ndjson'), l => { const s = JSON.parse(l); const pi = PI[s.unit + '|' + s.place] != null ? PI[s.unit + '|' + s.place] : PI[s.place]; man.streets.push([s.name, pi != null ? pi : -1, k, s.w, s.s, s.e, s.n, s.lo == null ? 0 : s.lo, s.hi == null ? 0 : s.hi]); });
-    console.log(id + ': ' + file + ' ' + (buf.length / 1e6).toFixed(1) + ' MB, ' + all.length + ' tiles ' + JSON.stringify(perZ) + ', ' + counts.seeds + ' seeds, ' + grp.units.length + ' units, ' + grp.km2 + ' km2, ' + grp.names.length + ' streets, largest tile ' + (big ? big.z + '/' + big.x + '/' + big.y + ' ' + Math.round(big.data.length / 1024) + ' KB raw' : '-') + ' (' + Math.round((Date.now() - t0) / 1000) + ' s)');
+    console.log(id + ': ' + file + ' ' + (buf.length / 1e6).toFixed(1) + ' MB, ' + all.length + ' tiles ' + JSON.stringify(perZ) + ', ' + counts.seeds + ' seeds, ' + grp.units.length + ' units, ' + grp.km2 + ' km2, ' + grp.names.length + ' streets, largest tile ' + (big ? big.z + '/' + big.x + '/' + big.y + ' ' + Math.round(big.len / 1024) + ' KB raw' : '-') + ' (' + Math.round((Date.now() - t0) / 1000) + ' s)');
   }
   fs.writeFileSync(path.join(out, 'slice_' + rg + '.json'), JSON.stringify(man));
   console.log('slice_' + rg + '.json: ' + man.areas.length + ' archives, ' + man.places.length + ' places, ' + man.streets.length + ' streets');

@@ -1,0 +1,87 @@
+# The world base (G3; notes/A_g3.md in the game's repository): the globe's water, waterways and main roads to zoom 9,
+# one zoom-4 tile at a time (tools/world_base.py reads only its box from Overture's bucket, tools/world_base.js
+# tiles it), 16 shards; each tile's tiles.bin and low.ndjson go to Drive continuity-cloud/base/<release>/<z_x_y>/
+# (tiles already there are skipped: a rerun resumes); then one job merges them into world_base.pmtiles
+# (continuity-cloud/archives/<release>/world/). Manual only; read-only token; the Drive secret reaches only rclone.
+name: World base
+on:
+  workflow_dispatch:
+    inputs:
+      release: { description: 'Overture release', required: true, default: '2026-11-18.0' }
+      tiles: { description: 'Only these zoom-4 tiles (z/x/y, comma-separated; empty: all 256)', required: false, default: '' }
+      merge: { description: 'Merge the archive after the tiles', type: boolean, default: true }
+permissions:
+  contents: read
+concurrency:
+  group: base-${{ inputs.release }}
+  cancel-in-progress: false
+jobs:
+  tiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    env:
+      DEST: drive:continuity-cloud/base/${{ inputs.release }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with: { persist-credentials: false }
+      - name: Tools
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_OWN }}
+        run: |
+          sudo apt-get install -y -qq rclone > /dev/null
+          mkdir -p ~/.config/rclone && umask 077 && printf '%s\n' "$RCLONE_CONF" | tr -d '\r' | sed '1s/^\xEF\xBB\xBF//' > ~/.config/rclone/rclone.conf
+          pip install -q duckdb==2.0.1
+          sudo mkdir -p /mnt/cw && sudo chown "$USER" /mnt/cw
+          rclone lsf "$DEST" --dirs-only 2>/dev/null | tr -d / > /mnt/cw/done.txt || true
+          echo "tiles already on Drive: $(wc -l < /mnt/cw/done.txt)"
+      - name: The tiles
+        env:
+          ONLY: ${{ inputs.tiles }}
+          REL: ${{ inputs.release }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          if [ -n "$ONLY" ]; then echo "$ONLY" | tr ',' '\n'; else python3 tools/world_base.py --list; fi > /mnt/cw/all.txt
+          i=0
+          while read -r t; do
+            [ -n "$t" ] || continue
+            k=$(echo "$t" | tr / _)
+            if [ $((i % 16)) -eq "$SHARD" ] && ! grep -qx "$k" /mnt/cw/done.txt; then
+              echo "::group::$t"
+              D=/mnt/cw/b/$k
+              python3 tools/world_base.py --tile "$t" --out "$D" --release "$REL"
+              node --max-old-space-size=12000 tools/world_base.js --in "$D"
+              rclone copy "$D" "$DEST/$k" --exclude base.ndjson --stats-one-line
+              rm -rf "$D"
+              echo "::endgroup::"
+            fi
+            i=$((i + 1))
+          done < /mnt/cw/all.txt
+  merge:
+    needs: tiles
+    if: ${{ inputs.merge }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      SRC: drive:continuity-cloud/base/${{ inputs.release }}
+      DEST: drive:continuity-cloud/archives/${{ inputs.release }}/world
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with: { persist-credentials: false }
+      - name: rclone and the tiles
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_OWN }}
+        run: |
+          sudo apt-get install -y -qq rclone > /dev/null
+          mkdir -p ~/.config/rclone && umask 077 && printf '%s\n' "$RCLONE_CONF" | tr -d '\r' | sed '1s/^\xEF\xBB\xBF//' > ~/.config/rclone/rclone.conf
+          sudo mkdir -p /mnt/cw && sudo chown "$USER" /mnt/cw
+          rclone copy "$SRC" /mnt/cw/b --transfers 16 --stats-one-line --stats 60s
+          du -sh /mnt/cw/b; ls /mnt/cw/b | wc -l
+      - name: The archive
+        run: |
+          mkdir -p /mnt/cw/out
+          node --max-old-space-size=12000 tools/world_base.js --merge /mnt/cw/out/world_base.pmtiles /mnt/cw/b/*
+          rclone copy /mnt/cw/out "$DEST" --stats-one-line
