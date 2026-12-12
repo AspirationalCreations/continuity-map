@@ -236,7 +236,16 @@ def stac_index(con, rel, data):
     f = os.path.join(data, rel, 'collections.parquet')
     if not os.path.exists(f):
         os.makedirs(os.path.dirname(f), exist_ok=True)
-        con.execute("COPY (SELECT collection, assets.aws.alternate.s3.href AS href, bbox FROM read_parquet('%s')) TO '%s' (FORMAT parquet)" % (STAC % rel, f))
+        # (G2: twenty shards at once draw HTTP 429 from the STAC host: tried again after a wait, spread by a random part)
+        import random
+        for tries in range(8):
+            try:
+                con.execute("COPY (SELECT collection, assets.aws.alternate.s3.href AS href, bbox FROM read_parquet('%s')) TO '%s' (FORMAT parquet)" % (STAC % rel, f + '.part'))
+                os.replace(f + '.part', f); break
+            except Exception as x:
+                if tries == 7 or '429' not in str(x) and '503' not in str(x): raise
+                w = 15 * (tries + 1) + random.uniform(0, 30)
+                print('  STAC index: %s, again in %d s' % (str(x).split('\n')[0][:120], w), flush=True); time.sleep(w)
     return f
 
 

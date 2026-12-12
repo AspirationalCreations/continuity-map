@@ -121,7 +121,7 @@ jobs:
           rclone copy drive:continuity-cloud/ghsl/R2023A /mnt/cw/data/ghsl/R2023A --include-from /mnt/cw/ghsl.txt && echo "GHSL tiles from Drive: $(ls /mnt/cw/data/ghsl/R2023A | wc -l) of $(wc -l < /mnt/cw/ghsl.txt)"
 
       - name: The shard's cells
-        run: bash tools/map_repo/run_cells.sh "${{ inputs.region }}" "${{ inputs.release }}" ${{ matrix.shard }} 20 /mnt/cw/data /mnt/cw/out /mnt/cw/done.txt
+        run: sleep $(( ${{ matrix.shard }} * 3 )) && bash tools/map_repo/run_cells.sh "${{ inputs.region }}" "${{ inputs.release }}" ${{ matrix.shard }} 20 /mnt/cw/data /mnt/cw/out /mnt/cw/done.txt
 
       - name: Results to Drive
         id: drive_up
