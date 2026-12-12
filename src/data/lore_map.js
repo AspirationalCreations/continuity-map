@@ -10,8 +10,10 @@
      build   the lore's buildings: { name, parts: [{ foot: [[lon, lat], …], h, h0, colour }] }, drawn as landmarks
     skyline districts where the lore's 2035 raised more towers than today's: [{ name, area: [[lon, lat], …], core: [lon,
             lat], r (m: the core's reach), share (of the area's raisable seeds: post-1976, not houses, at least minA m²),
-            minA, floors: [low, high] (at the core; half the extra at the reach) }]: the worker raises those seeds, by
-            their hash, into towers with setbacks (the real towers, kept footprints, are never touched)
+            minA, floors: [low, high] (at the core; half the extra at the reach), towers (the share of the real towers of
+            16-45 floors rebuilt taller, at least half again, from inside their footprints), keep: [[lon, lat, m, what]]
+            (iconic lower buildings left as they are) }]: the worker raises those seeds, by their hash, into towers with
+            setbacks (a pre-1976 row house never; a real tower over 45 floors never)
    ACCESSORS: .entries() (those on) · .hidden() → [GERS ids] · .hiddenParts() → [short ids] (parts carry their building's
    short id, shortId(g)) · .table() → { clear: [[[x, y], …]], sky: [{ area, core, r, share, minA, f0, f1 }] in world units (0..1) } for the worker · .geojson() → the
    built parts as a FeatureCollection (props: render_height, render_min_height, colour, name)
@@ -47,12 +49,14 @@
     { id: 'nyc_skyline_2035', label: 'New York\'s 2035 skyline', on: true, status: 'provisional',
       why: 'The creator, 2026-12-12 (provisional): the skyline more impressive than today\'s. Switch off for today\'s heights.',
       skyline: [
-        { name: 'Midtown', area: [[-73.9990, 40.7530], [-73.9745, 40.7428], [-73.9605, 40.7610], [-73.9850, 40.7712]], core: [-73.9805, 40.7560], r: 1500, share: 0.30, minA: 250, floors: [40, 115] },
-        { name: 'Financial District', area: [[-74.0170, 40.7030], [-74.0110, 40.7005], [-74.0040, 40.7040], [-73.9990, 40.7085], [-74.0050, 40.7150], [-74.0105, 40.7170], [-74.0160, 40.7140]], core: [-74.0090, 40.7075], r: 900, share: 0.30, minA: 250, floors: [40, 105] },
-        { name: 'Hudson Yards', area: [[-74.0085, 40.7500], [-74.0015, 40.7470], [-73.9945, 40.7560], [-74.0020, 40.7600]], core: [-74.0010, 40.7535], r: 600, share: 0.40, minA: 250, floors: [45, 110] },
-        { name: 'Jersey City', area: [[-74.0445, 40.7110], [-74.0310, 40.7110], [-74.0290, 40.7300], [-74.0420, 40.7310]], core: [-74.0350, 40.7190], r: 900, share: 0.25, minA: 250, floors: [35, 85] },
-        { name: 'Long Island City', area: [[-73.9590, 40.7400], [-73.9395, 40.7400], [-73.9360, 40.7525], [-73.9520, 40.7565]], core: [-73.9440, 40.7475], r: 700, share: 0.25, minA: 250, floors: [35, 80] },
-        { name: 'Downtown Brooklyn', area: [[-73.9935, 40.6865], [-73.9775, 40.6845], [-73.9765, 40.6965], [-73.9905, 40.6985]], core: [-73.9840, 40.6915], r: 700, share: 0.25, minA: 250, floors: [35, 85] }
+        { name: 'Midtown', keep: [[-73.9897, 40.7411, 60, 'the Flatiron'], [-73.9727, 40.7594, 50, 'Lever House'], [-73.9722, 40.7583, 60, 'the Seagram'],
+            [-73.9735, 40.7614, 50, '550 Madison'], [-73.9788, 40.7590, 230, 'Rockefeller Center'], [-73.9680, 40.7489, 120, 'the United Nations'],
+            [-73.9772, 40.7527, 120, 'Grand Central and the Chrysler'], [-73.9857, 40.7484, 60, 'the Empire State']], area: [[-73.9990, 40.7530], [-73.9745, 40.7428], [-73.9605, 40.7610], [-73.9850, 40.7712]], core: [-73.9805, 40.7560], r: 1500, share: 0.30, minA: 250, floors: [40, 115], towers: 0.5 },
+        { name: 'Financial District', area: [[-74.0170, 40.7030], [-74.0110, 40.7005], [-74.0040, 40.7040], [-73.9990, 40.7085], [-74.0050, 40.7150], [-74.0105, 40.7170], [-74.0160, 40.7140]], core: [-74.0090, 40.7075], r: 900, share: 0.30, minA: 250, floors: [40, 105], towers: 0.45 },
+        { name: 'Hudson Yards', area: [[-74.0085, 40.7500], [-74.0015, 40.7470], [-73.9945, 40.7560], [-74.0020, 40.7600]], core: [-74.0010, 40.7535], r: 600, share: 0.40, minA: 250, floors: [45, 110], towers: 0.6 },
+        { name: 'Jersey City', area: [[-74.0445, 40.7110], [-74.0310, 40.7110], [-74.0290, 40.7300], [-74.0420, 40.7310]], core: [-74.0350, 40.7190], r: 900, share: 0.25, minA: 250, floors: [35, 85], towers: 0.5 },
+        { name: 'Long Island City', area: [[-73.9590, 40.7400], [-73.9395, 40.7400], [-73.9360, 40.7525], [-73.9520, 40.7565]], core: [-73.9440, 40.7475], r: 700, share: 0.25, minA: 250, floors: [35, 80], towers: 0.5 },
+        { name: 'Downtown Brooklyn', area: [[-73.9935, 40.6865], [-73.9775, 40.6845], [-73.9765, 40.6965], [-73.9905, 40.6985]], core: [-73.9840, 40.6915], r: 700, share: 0.25, minA: 250, floors: [35, 85], towers: 0.5 }
       ] }
   ];
 
@@ -74,7 +78,8 @@
       (e.clear || []).forEach(function (pl) { clear.push(pl.map(world)); });
       (e.skyline || []).forEach(function (d) {
         var c = world(d.core), mpw = 40075016.686 * Math.cos(d.core[1] * Math.PI / 180);   /* (meters a world unit at the core) */
-        sky.push({ area: d.area.map(world), core: c, r: d.r / mpw, share: d.share, minA: d.minA, f0: d.floors[0], f1: d.floors[1] });
+        sky.push({ area: d.area.map(world), core: c, r: d.r / mpw, share: d.share, minA: d.minA, f0: d.floors[0], f1: d.floors[1], towers: d.towers || 0,
+          keep: (d.keep || []).map(function (k) { var w = world(k); return [w[0], w[1], k[2] / mpw]; }) });
       });
     });
     return { clear: clear, sky: sky };
