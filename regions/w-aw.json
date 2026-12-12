@@ -1,0 +1,36 @@
+{
+ "region": "w-aw",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Aruba",
+  "country": "AW",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_7_39_58",
+   "name": "cell 7/39/58",
+   "cell": [
+    7,
+    39,
+    58
+   ],
+   "box": [
+    -70.3125,
+    13.9234039,
+    -67.5,
+    16.6361919
+   ],
+   "lon": -68.90625,
+   "lat": 15.2797978880605,
+   "km2": 90733.6,
+   "region": "",
+   "est_buildings": 123405,
+   "est_segments": 10633
+  }
+ ]
+}

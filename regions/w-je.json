@@ -1,0 +1,36 @@
+{
+ "region": "w-je",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Jersey",
+  "country": "JE",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_8_126_87",
+   "name": "cell 8/126/87",
+   "cell": [
+    8,
+    126,
+    87
+   ],
+   "box": [
+    -2.8125,
+    48.9224993,
+    -1.40625,
+    49.8379825
+   ],
+   "lon": -2.109375,
+   "lat": 49.380240858421544,
+   "km2": 10385.5,
+   "region": "",
+   "est_buildings": 302274,
+   "est_segments": 110678
+  }
+ ]
+}

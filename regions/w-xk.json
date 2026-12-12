@@ -1,0 +1,36 @@
+{
+ "region": "w-xk",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Kosovo",
+  "country": "XK",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_8_142_94",
+   "name": "cell 8/142/94",
+   "cell": [
+    8,
+    142,
+    94
+   ],
+   "box": [
+    19.6875,
+    42.0329743,
+    21.09375,
+    43.0688878
+   ],
+   "lon": 20.390625,
+   "lat": 42.550931053305504,
+   "km2": 13281.7,
+   "region": "",
+   "est_buildings": 615301,
+   "est_segments": 140064
+  }
+ ]
+}

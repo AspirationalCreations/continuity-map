@@ -1,0 +1,36 @@
+{
+ "region": "w-im",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Isle of Man",
+  "country": "IM",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_8_124_82",
+   "name": "cell 8/124/82",
+   "cell": [
+    8,
+    124,
+    82
+   ],
+   "box": [
+    -5.625,
+    53.330873,
+    -4.21875,
+    54.162434
+   ],
+   "lon": -4.921875,
+   "lat": 53.74665347554243,
+   "km2": 8575.1,
+   "region": "",
+   "est_buildings": 45491,
+   "est_segments": 21174
+  }
+ ]
+}

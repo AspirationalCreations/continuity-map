@@ -106,8 +106,13 @@ def cell_units(rg, R, rel, data):
 def region_units(rg, rel, data):
     """The region's units, listed once (regions/<region>.json): division id, name, region code, a point inside, km2;
     a US unit's FIPS code from the Census Bureau's county list (for TIGER). A region by cells (G2): cell_units."""
-    R = REGIONS[rg]; f = os.path.join(data, rel, 'regions', rg + '.json')
-    if os.path.exists(f): return json.load(open(f))
+    f = os.path.join(data, rel, 'regions', rg + '.json')
+    if os.path.exists(f):
+        j = json.load(open(f))
+        # (G2: an Earth pack's or the Earth's list carries its own REGIONS entry, tools/earth_packs.py)
+        if j.get('meta') and rg not in REGIONS: REGIONS[rg] = j['meta']
+        return j
+    R = REGIONS[rg]
     if R.get('cells'):
         units = cell_units(rg, R, rel, data)
         os.makedirs(os.path.dirname(f), exist_ok=True)
@@ -627,7 +632,8 @@ def run_region(a):
     extract.json exists is derived only; a unit that fails is logged (regions/<region>.log) and the run goes on.
     With --themes (S6: --themes settlements), every unit has those files fetched again and is derived again; a unit
     done so is marked (refresh_<themes>.done) and skipped by a rerun."""
-    if a.region not in REGIONS: raise SystemExit('unknown region ' + a.region)
+    if a.region not in REGIONS and not os.path.exists(os.path.join(a.data, a.release, 'regions', a.region + '.json')):
+        raise SystemExit('unknown region ' + a.region)
     t0 = time.time(); AR = region_areas(a.region, a.release, a.data); ids = list(AR)
     if a.only: ids = [x for x in a.only.split(',') if x in AR]
     if a.limit: ids = ids[:a.limit]

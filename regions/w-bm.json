@@ -1,0 +1,57 @@
+{
+ "region": "w-bm",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Bermuda",
+  "country": "BM",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_6_20_26",
+   "name": "cell 6/20/26",
+   "cell": [
+    6,
+    20,
+    26
+   ],
+   "box": [
+    -67.5,
+    27.0591258,
+    -61.875,
+    31.9521622
+   ],
+   "lon": -64.6875,
+   "lat": 29.50564401119951,
+   "km2": 295817.4,
+   "region": "",
+   "est_buildings": 11965,
+   "est_segments": 2413
+  },
+  {
+   "id": "w_6_20_25",
+   "name": "cell 6/20/25",
+   "cell": [
+    6,
+    20,
+    25
+   ],
+   "box": [
+    -67.5,
+    31.9521622,
+    -61.875,
+    36.5978891
+   ],
+   "lon": -64.6875,
+   "lat": 34.27502568554759,
+   "km2": 266878.9,
+   "region": "",
+   "est_buildings": 1073,
+   "est_segments": 218
+  }
+ ]
+}

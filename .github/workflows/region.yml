@@ -28,9 +28,10 @@ jobs:
           sudo mkdir -p /mnt/cw && sudo chown "$USER" /mnt/cw
           D=/mnt/cw/data/${{ inputs.release }}; mkdir -p "$D/regions"
           cp regions/${{ inputs.region }}.json "$D/regions/"
-          # (only this region's cells: their ids share the region's prefix, e.g. nv_)
-          P=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['units'][0]['id'].split('_')[0])" "$D/regions/${{ inputs.region }}.json")
-          rclone copy "$SRC" "$D" --include "${P}_*/**" --exclude '*.parquet' --transfers 16 --stats-one-line --stats 60s
+          # (only this region's cells, by the list: an Earth pack's cells are world cells, w_..., shared by all packs;
+          #  the exclude first: rclone takes the first rule a path matches)
+          python3 -c "import json,sys; print('\n'.join(u['id'] + '/**' for u in json.load(open(sys.argv[1]))['units']))" "$D/regions/${{ inputs.region }}.json" > /mnt/cw/cells.txt
+          rclone copy "$SRC" "$D" --exclude '*.parquet' --include-from /mnt/cw/cells.txt --transfers 16 --stats-one-line --stats 60s
           du -sh "$D"; df -h /mnt | tail -1; node --version
       - name: The archives
         run: node --max-old-space-size=12000 tools/slice_region.js --region ${{ inputs.region }} --data /mnt/cw/data/${{ inputs.release }} --work /mnt/cw/work --out /mnt/cw/archives

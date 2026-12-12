@@ -1,0 +1,36 @@
+{
+ "region": "w-tv",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Tuvalu",
+  "country": "TV",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_6_63_33",
+   "name": "cell 6/63/33",
+   "cell": [
+    6,
+    63,
+    33
+   ],
+   "box": [
+    174.375,
+    -11.1784019,
+    180.0,
+    -5.6159858
+   ],
+   "lon": 177.1875,
+   "lat": -8.397193846433558,
+   "km2": 381402.5,
+   "region": "",
+   "est_buildings": 30204,
+   "est_segments": 10044
+  }
+ ]
+}

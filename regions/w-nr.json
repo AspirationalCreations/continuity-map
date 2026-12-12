@@ -1,0 +1,57 @@
+{
+ "region": "w-nr",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Nauru",
+  "country": "NR",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_6_61_31",
+   "name": "cell 6/61/31",
+   "cell": [
+    6,
+    61,
+    31
+   ],
+   "box": [
+    163.125,
+    0.0,
+    168.75,
+    5.6159858
+   ],
+   "lon": 165.9375,
+   "lat": 2.807992909577667,
+   "km2": 388706.7,
+   "region": "",
+   "est_buildings": 3180,
+   "est_segments": 1494
+  },
+  {
+   "id": "w_6_61_32",
+   "name": "cell 6/61/32",
+   "cell": [
+    6,
+    61,
+    32
+   ],
+   "box": [
+    163.125,
+    -5.6159858,
+    168.75,
+    0.0
+   ],
+   "lon": 165.9375,
+   "lat": -2.807992909577667,
+   "km2": 388706.7,
+   "region": "",
+   "est_buildings": 22390,
+   "est_segments": 8405
+  }
+ ]
+}

@@ -1,0 +1,57 @@
+{
+ "region": "w-mv",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Maldives",
+  "country": "MV",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_6_45_31",
+   "name": "cell 6/45/31",
+   "cell": [
+    6,
+    45,
+    31
+   ],
+   "box": [
+    73.125,
+    0.0,
+    78.75,
+    5.6159858
+   ],
+   "lon": 75.9375,
+   "lat": 2.807992909577667,
+   "km2": 388706.7,
+   "region": "",
+   "est_buildings": 16662,
+   "est_segments": 17162
+  },
+  {
+   "id": "w_6_44_31",
+   "name": "cell 6/44/31",
+   "cell": [
+    6,
+    44,
+    31
+   ],
+   "box": [
+    67.5,
+    0.0,
+    73.125,
+    5.6159858
+   ],
+   "lon": 70.3125,
+   "lat": 2.807992909577667,
+   "km2": 388706.7,
+   "region": "",
+   "est_buildings": 36623,
+   "est_segments": 18970
+  }
+ ]
+}

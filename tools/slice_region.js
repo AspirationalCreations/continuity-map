@@ -231,6 +231,9 @@ function archive(rg, work, out, release) {
 
 async function main() {
   const rg = ARG('region'), dir = ARG('data'), release = ARG('release') || path.basename(dir);
+  /* (G2: an Earth pack's list carries its own entry, tools/earth_packs.py) */
+  const lf = dir ? path.join(dir, 'regions', (rg || '') + '.json') : null;
+  if (rg && !REGIONS[rg] && lf && fs.existsSync(lf)) { const m = JSON.parse(fs.readFileSync(lf, 'utf8')).meta; if (m) REGIONS[rg] = { label: m.label, style: m.style, country: m.country, region: m.region }; }
   if (!REGIONS[rg] || !dir) throw new Error('usage: --region michigan|belgium --data <data>/<release>');
   const work = ARG('work') || path.join(dir, 'regions', rg + '_work'), out = ARG('out') || path.join(dir, 'archives'), t0 = Date.now();
   if (!fs.existsSync(path.join(work, 'bucketed.json'))) { console.log(rg + ': bucket'); bucket(rg, dir, work); }

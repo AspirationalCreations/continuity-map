@@ -1,0 +1,36 @@
+{
+ "region": "w-ws",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Samoa",
+  "country": "WS",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_6_1_34",
+   "name": "cell 6/1/34",
+   "cell": [
+    6,
+    1,
+    34
+   ],
+   "box": [
+    -174.375,
+    -16.6361919,
+    -168.75,
+    -11.1784019
+   ],
+   "lon": -171.5625,
+   "lat": -13.907296876054719,
+   "km2": 367330.3,
+   "region": "",
+   "est_buildings": 62585,
+   "est_segments": 695
+  }
+ ]
+}

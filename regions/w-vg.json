@@ -1,0 +1,57 @@
+{
+ "region": "w-vg",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "British Virgin Is.",
+  "country": "VG",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_7_41_56",
+   "name": "cell 7/41/56",
+   "cell": [
+    7,
+    41,
+    56
+   ],
+   "box": [
+    -64.6875,
+    19.3111434,
+    -61.875,
+    21.9430455
+   ],
+   "lon": -63.28125,
+   "lat": 20.62709444425141,
+   "km2": 85451.3,
+   "region": "",
+   "est_buildings": 1555,
+   "est_segments": 3
+  },
+  {
+   "id": "w_6_20_27",
+   "name": "cell 6/20/27",
+   "cell": [
+    6,
+    20,
+    27
+   ],
+   "box": [
+    -67.5,
+    21.9430455,
+    -61.875,
+    27.0591258
+   ],
+   "lon": -64.6875,
+   "lat": 24.501085658906113,
+   "km2": 323161.4,
+   "region": "",
+   "est_buildings": 12511,
+   "est_segments": 2523
+  }
+ ]
+}

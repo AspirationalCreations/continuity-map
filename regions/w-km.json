@@ -1,0 +1,36 @@
+{
+ "region": "w-km",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Comoros",
+  "country": "KM",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_7_79_68",
+   "name": "cell 7/79/68",
+   "cell": [
+    7,
+    79,
+    68
+   ],
+   "box": [
+    42.1875,
+    -13.9234039,
+    45.0,
+    -11.1784019
+   ],
+   "lon": 43.59375,
+   "lat": -12.550902885717562,
+   "km2": 92880.2,
+   "region": "",
+   "est_buildings": 175032,
+   "est_segments": 16367
+  }
+ ]
+}

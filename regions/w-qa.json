@@ -1,0 +1,36 @@
+{
+ "region": "w-qa",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Qatar",
+  "country": "QA",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_7_82_54",
+   "name": "cell 7/82/54",
+   "cell": [
+    7,
+    82,
+    54
+   ],
+   "box": [
+    50.625,
+    24.5271348,
+    53.4375,
+    27.0591258
+   ],
+   "lon": 52.03125,
+   "lat": 25.79313030348593,
+   "km2": 79139.4,
+   "region": "",
+   "est_buildings": 539274,
+   "est_segments": 234435
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "region": "w-mk",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "North Macedonia",
+  "country": "MK",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_8_143_95",
+   "name": "cell 8/143/95",
+   "cell": [
+    8,
+    143,
+    95
+   ],
+   "box": [
+    21.09375,
+    40.9798981,
+    22.5,
+    42.0329743
+   ],
+   "lon": 21.796875,
+   "lat": 41.50643620103076,
+   "km2": 13722.9,
+   "region": "",
+   "est_buildings": 388580,
+   "est_segments": 72023
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "region": "w-vc",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "St. Vin. and Gren.",
+  "country": "VC",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_7_42_59",
+   "name": "cell 7/42/59",
+   "cell": [
+    7,
+    42,
+    59
+   ],
+   "box": [
+    -61.875,
+    11.1784019,
+    -59.0625,
+    13.9234039
+   ],
+   "lon": -60.46875,
+   "lat": 12.550902885717562,
+   "km2": 92880.2,
+   "region": "",
+   "est_buildings": 415482,
+   "est_segments": 62751
+  }
+ ]
+}

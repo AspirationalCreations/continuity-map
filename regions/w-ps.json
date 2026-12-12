@@ -1,0 +1,36 @@
+{
+ "region": "w-ps",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Palestine",
+  "country": "PS",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_9_306_207",
+   "name": "cell 9/306/207",
+   "cell": [
+    9,
+    306,
+    207
+   ],
+   "box": [
+    35.15625,
+    31.9521622,
+    35.859375,
+    32.5468132
+   ],
+   "lon": 35.5078125,
+   "lat": 32.24948770577006,
+   "km2": 4368.8,
+   "region": "",
+   "est_buildings": 400594,
+   "est_segments": 111861
+  }
+ ]
+}

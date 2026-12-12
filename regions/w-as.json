@@ -1,0 +1,36 @@
+{
+ "region": "w-as",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "American Samoa",
+  "country": "AS",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_6_2_34",
+   "name": "cell 6/2/34",
+   "cell": [
+    6,
+    2,
+    34
+   ],
+   "box": [
+    -168.75,
+    -16.6361919,
+    -163.125,
+    -11.1784019
+   ],
+   "lon": -165.9375,
+   "lat": -13.907296876054719,
+   "km2": 367330.3,
+   "region": "",
+   "est_buildings": 7080,
+   "est_segments": 695
+  }
+ ]
+}

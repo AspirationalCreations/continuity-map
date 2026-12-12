@@ -1,0 +1,36 @@
+{
+ "region": "w-gm",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Gambia",
+  "country": "GM",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_8_116_118",
+   "name": "cell 8/116/118",
+   "cell": [
+    8,
+    116,
+    118
+   ],
+   "box": [
+    -16.875,
+    12.5545635,
+    -15.46875,
+    13.9234039
+   ],
+   "lon": -16.171875,
+   "lat": 13.2389837131585,
+   "km2": 23095.8,
+   "region": "",
+   "est_buildings": 946413,
+   "est_segments": 118433
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "region": "w-am",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Armenia",
+  "country": "AM",
+  "region": null,
+  "subtype": "cell",
+  "style": "su",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_8_159_96",
+   "name": "cell 8/159/96",
+   "cell": [
+    8,
+    159,
+    96
+   ],
+   "box": [
+    43.59375,
+    39.9097362,
+    45.0,
+    40.9798981
+   ],
+   "lon": 44.296875,
+   "lat": 40.444817152078656,
+   "km2": 14169.2,
+   "region": "",
+   "est_buildings": 684935,
+   "est_segments": 99462
+  }
+ ]
+}

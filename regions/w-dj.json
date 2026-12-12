@@ -1,0 +1,36 @@
+{
+ "region": "w-dj",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Djibouti",
+  "country": "DJ",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_8_158_119",
+   "name": "cell 8/158/119",
+   "cell": [
+    8,
+    158,
+    119
+   ],
+   "box": [
+    42.1875,
+    11.1784019,
+    43.59375,
+    12.5545635
+   ],
+   "lon": 42.890625,
+   "lat": 11.86648270115272,
+   "km2": 23341.1,
+   "region": "",
+   "est_buildings": 169660,
+   "est_segments": 15327
+  }
+ ]
+}

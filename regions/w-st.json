@@ -1,0 +1,57 @@
+{
+ "region": "w-st",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "S\u00e3o Tom\u00e9 and Principe",
+  "country": "ST",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_7_66_63",
+   "name": "cell 7/66/63",
+   "cell": [
+    7,
+    66,
+    63
+   ],
+   "box": [
+    5.625,
+    0.0,
+    8.4375,
+    2.8113712
+   ],
+   "lon": 7.03125,
+   "lat": 1.4056855966655648,
+   "km2": 97379.5,
+   "region": "",
+   "est_buildings": 160217,
+   "est_segments": 15600
+  },
+  {
+   "id": "w_6_32_32",
+   "name": "cell 6/32/32",
+   "cell": [
+    6,
+    32,
+    32
+   ],
+   "box": [
+    0.0,
+    -5.6159858,
+    5.625,
+    0.0
+   ],
+   "lon": 2.8125,
+   "lat": -2.807992909577667,
+   "km2": 388706.7,
+   "region": "",
+   "est_buildings": 49,
+   "est_segments": 148
+  }
+ ]
+}

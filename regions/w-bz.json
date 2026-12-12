@@ -1,0 +1,36 @@
+{
+ "region": "w-bz",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Belize",
+  "country": "BZ",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_7_32_57",
+   "name": "cell 7/32/57",
+   "cell": [
+    7,
+    32,
+    57
+   ],
+   "box": [
+    -90.0,
+    16.6361919,
+    -87.1875,
+    19.3111434
+   ],
+   "lon": -88.59375,
+   "lat": 17.97366761673115,
+   "km2": 88243.5,
+   "region": "",
+   "est_buildings": 610396,
+   "est_segments": 105322
+  }
+ ]
+}

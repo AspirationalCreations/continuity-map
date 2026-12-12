@@ -1,0 +1,1854 @@
+{
+ "release": "2026-11-18.0",
+ "pack": 30000000,
+ "packs": [
+  {
+   "id": "w-ae",
+   "label": "United Arab Emirates",
+   "country": "AE",
+   "cells": 2,
+   "buildings": 1167148
+  },
+  {
+   "id": "w-af",
+   "label": "Afghanistan",
+   "country": "AF",
+   "cells": 25,
+   "buildings": 9322327
+  },
+  {
+   "id": "w-ag",
+   "label": "Antigua and Barb.",
+   "country": "AG",
+   "cells": 1,
+   "buildings": 31413
+  },
+  {
+   "id": "w-al",
+   "label": "Albania",
+   "country": "AL",
+   "cells": 3,
+   "buildings": 1188619
+  },
+  {
+   "id": "w-am",
+   "label": "Armenia",
+   "country": "AM",
+   "cells": 1,
+   "buildings": 684935
+  },
+  {
+   "id": "w-ao",
+   "label": "Angola",
+   "country": "AO",
+   "cells": 38,
+   "buildings": 11512334
+  },
+  {
+   "id": "w-aq",
+   "label": "Antarctica",
+   "country": "AQ",
+   "cells": 479,
+   "buildings": 217245
+  },
+  {
+   "id": "w-ar",
+   "label": "Argentina",
+   "country": "AR",
+   "cells": 75,
+   "buildings": 25505246
+  },
+  {
+   "id": "w-as",
+   "label": "American Samoa",
+   "country": "AS",
+   "cells": 1,
+   "buildings": 7080
+  },
+  {
+   "id": "w-at",
+   "label": "Austria",
+   "country": "AT",
+   "cells": 12,
+   "buildings": 5724072
+  },
+  {
+   "id": "w-au",
+   "label": "Ashmore and Cartier Is.",
+   "country": "AU",
+   "cells": 101,
+   "buildings": 13381180
+  },
+  {
+   "id": "w-aw",
+   "label": "Aruba",
+   "country": "AW",
+   "cells": 1,
+   "buildings": 123405
+  },
+  {
+   "id": "w-ax",
+   "label": "\u00c5land",
+   "country": "AX",
+   "cells": 1,
+   "buildings": 98389
+  },
+  {
+   "id": "w-az",
+   "label": "Azerbaijan",
+   "country": "AZ",
+   "cells": 7,
+   "buildings": 2697012
+  },
+  {
+   "id": "w-ba",
+   "label": "Bosnia and Herz.",
+   "country": "BA",
+   "cells": 4,
+   "buildings": 2609775
+  },
+  {
+   "id": "w-bb",
+   "label": "Barbados",
+   "country": "BB",
+   "cells": 3,
+   "buildings": 3743
+  },
+  {
+   "id": "w-bd-1",
+   "label": "Bangladesh (part 1 of 2)",
+   "country": "BD",
+   "cells": 45,
+   "buildings": 19560581
+  },
+  {
+   "id": "w-bd-2",
+   "label": "Bangladesh (part 2 of 2)",
+   "country": "BD",
+   "cells": 47,
+   "buildings": 18379534
+  },
+  {
+   "id": "w-be",
+   "label": "Belgium",
+   "country": "BE",
+   "cells": 20,
+   "buildings": 8831473
+  },
+  {
+   "id": "w-bf",
+   "label": "Burkina Faso",
+   "country": "BF",
+   "cells": 32,
+   "buildings": 12857195
+  },
+  {
+   "id": "w-bg",
+   "label": "Bulgaria",
+   "country": "BG",
+   "cells": 11,
+   "buildings": 5326836
+  },
+  {
+   "id": "w-bi",
+   "label": "Burundi",
+   "country": "BI",
+   "cells": 4,
+   "buildings": 2244847
+  },
+  {
+   "id": "w-bj",
+   "label": "Benin",
+   "country": "BJ",
+   "cells": 15,
+   "buildings": 5626809
+  },
+  {
+   "id": "w-bm",
+   "label": "Bermuda",
+   "country": "BM",
+   "cells": 2,
+   "buildings": 13038
+  },
+  {
+   "id": "w-bo",
+   "label": "Bolivia",
+   "country": "BO",
+   "cells": 19,
+   "buildings": 7728038
+  },
+  {
+   "id": "w-br-1",
+   "label": "Brazil (part 1 of 4)",
+   "country": "BR",
+   "cells": 83,
+   "buildings": 27514929
+  },
+  {
+   "id": "w-br-2",
+   "label": "Brazil (part 2 of 4)",
+   "country": "BR",
+   "cells": 72,
+   "buildings": 27587229
+  },
+  {
+   "id": "w-br-3",
+   "label": "Brazil (part 3 of 4)",
+   "country": "BR",
+   "cells": 67,
+   "buildings": 27266274
+  },
+  {
+   "id": "w-br-4",
+   "label": "Brazil (part 4 of 4)",
+   "country": "BR",
+   "cells": 61,
+   "buildings": 27158031
+  },
+  {
+   "id": "w-bs",
+   "label": "Bahamas",
+   "country": "BS",
+   "cells": 3,
+   "buildings": 739788
+  },
+  {
+   "id": "w-bt",
+   "label": "Bhutan",
+   "country": "BT",
+   "cells": 2,
+   "buildings": 865781
+  },
+  {
+   "id": "w-bw",
+   "label": "Botswana",
+   "country": "BW",
+   "cells": 6,
+   "buildings": 1824685
+  },
+  {
+   "id": "w-by",
+   "label": "Belarus",
+   "country": "BY",
+   "cells": 17,
+   "buildings": 6895416
+  },
+  {
+   "id": "w-bz",
+   "label": "Belize",
+   "country": "BZ",
+   "cells": 1,
+   "buildings": 610396
+  },
+  {
+   "id": "w-ca",
+   "label": "Canada",
+   "country": "CA",
+   "cells": 212,
+   "buildings": 14855610
+  },
+  {
+   "id": "w-cd",
+   "label": "Dem. Rep. Congo",
+   "country": "CD",
+   "cells": 69,
+   "buildings": 24705228
+  },
+  {
+   "id": "w-cf",
+   "label": "Central African Rep.",
+   "country": "CF",
+   "cells": 7,
+   "buildings": 2761300
+  },
+  {
+   "id": "w-cg",
+   "label": "Congo",
+   "country": "CG",
+   "cells": 9,
+   "buildings": 2040586
+  },
+  {
+   "id": "w-ch",
+   "label": "Switzerland",
+   "country": "CH",
+   "cells": 7,
+   "buildings": 3373631
+  },
+  {
+   "id": "w-ci",
+   "label": "C\u00f4te d'Ivoire",
+   "country": "CI",
+   "cells": 20,
+   "buildings": 9236506
+  },
+  {
+   "id": "w-ck",
+   "label": "Cook Is.",
+   "country": "CK",
+   "cells": 4,
+   "buildings": 11735
+  },
+  {
+   "id": "w-cl",
+   "label": "Chile",
+   "country": "CL",
+   "cells": 42,
+   "buildings": 10329723
+  },
+  {
+   "id": "w-cm",
+   "label": "Cameroon",
+   "country": "CM",
+   "cells": 22,
+   "buildings": 8979339
+  },
+  {
+   "id": "w-cn-1",
+   "label": "China (part 1 of 8)",
+   "country": "CN",
+   "cells": 61,
+   "buildings": 26725186
+  },
+  {
+   "id": "w-cn-2",
+   "label": "China (part 2 of 8)",
+   "country": "CN",
+   "cells": 58,
+   "buildings": 26308858
+  },
+  {
+   "id": "w-cn-3",
+   "label": "China (part 3 of 8)",
+   "country": "CN",
+   "cells": 50,
+   "buildings": 26273385
+  },
+  {
+   "id": "w-cn-4",
+   "label": "China (part 4 of 8)",
+   "country": "CN",
+   "cells": 47,
+   "buildings": 26417837
+  },
+  {
+   "id": "w-cn-5",
+   "label": "China (part 5 of 8)",
+   "country": "CN",
+   "cells": 62,
+   "buildings": 26315666
+  },
+  {
+   "id": "w-cn-6",
+   "label": "China (part 6 of 8)",
+   "country": "CN",
+   "cells": 60,
+   "buildings": 26708117
+  },
+  {
+   "id": "w-cn-7",
+   "label": "China (part 7 of 8)",
+   "country": "CN",
+   "cells": 69,
+   "buildings": 26074008
+  },
+  {
+   "id": "w-cn-8",
+   "label": "China (part 8 of 8)",
+   "country": "CN",
+   "cells": 75,
+   "buildings": 26215445
+  },
+  {
+   "id": "w-co",
+   "label": "Colombia",
+   "country": "CO",
+   "cells": 47,
+   "buildings": 14450908
+  },
+  {
+   "id": "w-cr",
+   "label": "Costa Rica",
+   "country": "CR",
+   "cells": 7,
+   "buildings": 2475342
+  },
+  {
+   "id": "w-cu",
+   "label": "Cuba",
+   "country": "CU",
+   "cells": 9,
+   "buildings": 3839361
+  },
+  {
+   "id": "w-cv",
+   "label": "Cabo Verde",
+   "country": "CV",
+   "cells": 5,
+   "buildings": 195920
+  },
+  {
+   "id": "w-cw",
+   "label": "Cura\u00e7ao",
+   "country": "CW",
+   "cells": 1,
+   "buildings": 414998
+  },
+  {
+   "id": "w-cy",
+   "label": "Cyprus",
+   "country": "CY",
+   "cells": 3,
+   "buildings": 900519
+  },
+  {
+   "id": "w-cyn",
+   "label": "N. Cyprus",
+   "country": "CYN",
+   "cells": 1,
+   "buildings": 100048
+  },
+  {
+   "id": "w-cz",
+   "label": "Czechia",
+   "country": "CZ",
+   "cells": 11,
+   "buildings": 6349816
+  },
+  {
+   "id": "w-de-1",
+   "label": "Germany (part 1 of 2)",
+   "country": "DE",
+   "cells": 59,
+   "buildings": 23243578
+  },
+  {
+   "id": "w-de-2",
+   "label": "Germany (part 2 of 2)",
+   "country": "DE",
+   "cells": 54,
+   "buildings": 23130196
+  },
+  {
+   "id": "w-dj",
+   "label": "Djibouti",
+   "country": "DJ",
+   "cells": 1,
+   "buildings": 169660
+  },
+  {
+   "id": "w-dk",
+   "label": "Denmark",
+   "country": "DK",
+   "cells": 12,
+   "buildings": 4376078
+  },
+  {
+   "id": "w-do",
+   "label": "Dominican Rep.",
+   "country": "DO",
+   "cells": 11,
+   "buildings": 3776807
+  },
+  {
+   "id": "w-dz",
+   "label": "Algeria",
+   "country": "DZ",
+   "cells": 34,
+   "buildings": 12589921
+  },
+  {
+   "id": "w-ec",
+   "label": "Ecuador",
+   "country": "EC",
+   "cells": 25,
+   "buildings": 7051064
+  },
+  {
+   "id": "w-ee",
+   "label": "Estonia",
+   "country": "EE",
+   "cells": 4,
+   "buildings": 1740496
+  },
+  {
+   "id": "w-eg",
+   "label": "Egypt",
+   "country": "EG",
+   "cells": 51,
+   "buildings": 14813784
+  },
+  {
+   "id": "w-eh",
+   "label": "W. Sahara",
+   "country": "EH",
+   "cells": 1,
+   "buildings": 68394
+  },
+  {
+   "id": "w-er",
+   "label": "Eritrea",
+   "country": "ER",
+   "cells": 7,
+   "buildings": 1813417
+  },
+  {
+   "id": "w-es",
+   "label": "Spain",
+   "country": "ES",
+   "cells": 56,
+   "buildings": 19207784
+  },
+  {
+   "id": "w-et-1",
+   "label": "Ethiopia (part 1 of 2)",
+   "country": "ET",
+   "cells": 47,
+   "buildings": 17815521
+  },
+  {
+   "id": "w-et-2",
+   "label": "Ethiopia (part 2 of 2)",
+   "country": "ET",
+   "cells": 41,
+   "buildings": 16398415
+  },
+  {
+   "id": "w-fi",
+   "label": "Finland",
+   "country": "FI",
+   "cells": 13,
+   "buildings": 5629318
+  },
+  {
+   "id": "w-fj",
+   "label": "Fiji",
+   "country": "FJ",
+   "cells": 3,
+   "buildings": 256872
+  },
+  {
+   "id": "w-fk",
+   "label": "Falkland Is.",
+   "country": "FK",
+   "cells": 6,
+   "buildings": 110221
+  },
+  {
+   "id": "w-fm",
+   "label": "Micronesia",
+   "country": "FM",
+   "cells": 8,
+   "buildings": 83277
+  },
+  {
+   "id": "w-fo",
+   "label": "Faeroe Is.",
+   "country": "FO",
+   "cells": 3,
+   "buildings": 217742
+  },
+  {
+   "id": "w-fr-1",
+   "label": "France (part 1 of 2)",
+   "country": "FR",
+   "cells": 76,
+   "buildings": 28004131
+  },
+  {
+   "id": "w-fr-2",
+   "label": "France (part 2 of 2)",
+   "country": "FR",
+   "cells": 68,
+   "buildings": 26995083
+  },
+  {
+   "id": "w-ga",
+   "label": "Gabon",
+   "country": "GA",
+   "cells": 3,
+   "buildings": 674416
+  },
+  {
+   "id": "w-gb",
+   "label": "United Kingdom",
+   "country": "GB",
+   "cells": 76,
+   "buildings": 26168597
+  },
+  {
+   "id": "w-ge",
+   "label": "Georgia",
+   "country": "GE",
+   "cells": 5,
+   "buildings": 1438984
+  },
+  {
+   "id": "w-gh",
+   "label": "Ghana",
+   "country": "GH",
+   "cells": 37,
+   "buildings": 11561509
+  },
+  {
+   "id": "w-gl",
+   "label": "Greenland",
+   "country": "GL",
+   "cells": 133,
+   "buildings": 132830
+  },
+  {
+   "id": "w-gm",
+   "label": "Gambia",
+   "country": "GM",
+   "cells": 1,
+   "buildings": 946413
+  },
+  {
+   "id": "w-gn",
+   "label": "Guinea",
+   "country": "GN",
+   "cells": 12,
+   "buildings": 4863121
+  },
+  {
+   "id": "w-gq",
+   "label": "Eq. Guinea",
+   "country": "GQ",
+   "cells": 3,
+   "buildings": 1267199
+  },
+  {
+   "id": "w-gr",
+   "label": "Greece",
+   "country": "GR",
+   "cells": 20,
+   "buildings": 6006042
+  },
+  {
+   "id": "w-gs",
+   "label": "S. Geo. and the Is.",
+   "country": "GS",
+   "cells": 22,
+   "buildings": 6302
+  },
+  {
+   "id": "w-gt",
+   "label": "Guatemala",
+   "country": "GT",
+   "cells": 20,
+   "buildings": 8310702
+  },
+  {
+   "id": "w-gu",
+   "label": "Guam",
+   "country": "GU",
+   "cells": 2,
+   "buildings": 27589
+  },
+  {
+   "id": "w-gw",
+   "label": "Guinea-Bissau",
+   "country": "GW",
+   "cells": 3,
+   "buildings": 477268
+  },
+  {
+   "id": "w-gy",
+   "label": "Guyana",
+   "country": "GY",
+   "cells": 3,
+   "buildings": 693094
+  },
+  {
+   "id": "w-hk",
+   "label": "Hong Kong",
+   "country": "HK",
+   "cells": 2,
+   "buildings": 320047
+  },
+  {
+   "id": "w-hm",
+   "label": "Heard I. and McDonald Is.",
+   "country": "HM",
+   "cells": 6,
+   "buildings": 2110
+  },
+  {
+   "id": "w-hn",
+   "label": "Honduras",
+   "country": "HN",
+   "cells": 12,
+   "buildings": 3625292
+  },
+  {
+   "id": "w-hr",
+   "label": "Croatia",
+   "country": "HR",
+   "cells": 6,
+   "buildings": 3369770
+  },
+  {
+   "id": "w-ht",
+   "label": "Haiti",
+   "country": "HT",
+   "cells": 7,
+   "buildings": 3889334
+  },
+  {
+   "id": "w-hu",
+   "label": "Hungary",
+   "country": "HU",
+   "cells": 11,
+   "buildings": 5681882
+  },
+  {
+   "id": "w-id-1",
+   "label": "Indonesia (part 1 of 4)",
+   "country": "ID",
+   "cells": 69,
+   "buildings": 26753097
+  },
+  {
+   "id": "w-id-2",
+   "label": "Indonesia (part 2 of 4)",
+   "country": "ID",
+   "cells": 71,
+   "buildings": 27056889
+  },
+  {
+   "id": "w-id-3",
+   "label": "Indonesia (part 3 of 4)",
+   "country": "ID",
+   "cells": 68,
+   "buildings": 26702527
+  },
+  {
+   "id": "w-id-4",
+   "label": "Indonesia (part 4 of 4)",
+   "country": "ID",
+   "cells": 76,
+   "buildings": 26126156
+  },
+  {
+   "id": "w-ie",
+   "label": "Ireland",
+   "country": "IE",
+   "cells": 12,
+   "buildings": 3405757
+  },
+  {
+   "id": "w-il",
+   "label": "Israel",
+   "country": "IL",
+   "cells": 3,
+   "buildings": 1825555
+  },
+  {
+   "id": "w-im",
+   "label": "Isle of Man",
+   "country": "IM",
+   "cells": 1,
+   "buildings": 45491
+  },
+  {
+   "id": "w-in-1",
+   "label": "India (part 1 of 13)",
+   "country": "IN",
+   "cells": 67,
+   "buildings": 29374575
+  },
+  {
+   "id": "w-in-2",
+   "label": "India (part 2 of 13)",
+   "country": "IN",
+   "cells": 69,
+   "buildings": 29101644
+  },
+  {
+   "id": "w-in-3",
+   "label": "India (part 3 of 13)",
+   "country": "IN",
+   "cells": 66,
+   "buildings": 29147075
+  },
+  {
+   "id": "w-in-4",
+   "label": "India (part 4 of 13)",
+   "country": "IN",
+   "cells": 73,
+   "buildings": 29204250
+  },
+  {
+   "id": "w-in-5",
+   "label": "India (part 5 of 13)",
+   "country": "IN",
+   "cells": 59,
+   "buildings": 29248655
+  },
+  {
+   "id": "w-in-6",
+   "label": "India (part 6 of 13)",
+   "country": "IN",
+   "cells": 68,
+   "buildings": 28840799
+  },
+  {
+   "id": "w-in-7",
+   "label": "India (part 7 of 13)",
+   "country": "IN",
+   "cells": 64,
+   "buildings": 29734643
+  },
+  {
+   "id": "w-in-8",
+   "label": "India (part 8 of 13)",
+   "country": "IN",
+   "cells": 69,
+   "buildings": 28955748
+  },
+  {
+   "id": "w-in-9",
+   "label": "India (part 9 of 13)",
+   "country": "IN",
+   "cells": 52,
+   "buildings": 28899349
+  },
+  {
+   "id": "w-in-10",
+   "label": "India (part 10 of 13)",
+   "country": "IN",
+   "cells": 68,
+   "buildings": 29140053
+  },
+  {
+   "id": "w-in-11",
+   "label": "India (part 11 of 13)",
+   "country": "IN",
+   "cells": 69,
+   "buildings": 29373226
+  },
+  {
+   "id": "w-in-12",
+   "label": "India (part 12 of 13)",
+   "country": "IN",
+   "cells": 67,
+   "buildings": 29044761
+  },
+  {
+   "id": "w-in-13",
+   "label": "India (part 13 of 13)",
+   "country": "IN",
+   "cells": 68,
+   "buildings": 28870537
+  },
+  {
+   "id": "w-io",
+   "label": "Br. Indian Ocean Ter.",
+   "country": "IO",
+   "cells": 4,
+   "buildings": 22586
+  },
+  {
+   "id": "w-iq",
+   "label": "Iraq",
+   "country": "IQ",
+   "cells": 23,
+   "buildings": 6645743
+  },
+  {
+   "id": "w-ir",
+   "label": "Iran",
+   "country": "IR",
+   "cells": 37,
+   "buildings": 12800383
+  },
+  {
+   "id": "w-is",
+   "label": "Iceland",
+   "country": "IS",
+   "cells": 14,
+   "buildings": 122798
+  },
+  {
+   "id": "w-it",
+   "label": "Italy",
+   "country": "IT",
+   "cells": 49,
+   "buildings": 22168389
+  },
+  {
+   "id": "w-je",
+   "label": "Jersey",
+   "country": "JE",
+   "cells": 1,
+   "buildings": 302274
+  },
+  {
+   "id": "w-jm",
+   "label": "Jamaica",
+   "country": "JM",
+   "cells": 4,
+   "buildings": 1453872
+  },
+  {
+   "id": "w-jo",
+   "label": "Jordan",
+   "country": "JO",
+   "cells": 3,
+   "buildings": 1021222
+  },
+  {
+   "id": "w-jp-1",
+   "label": "Japan (part 1 of 2)",
+   "country": "JP",
+   "cells": 78,
+   "buildings": 27265616
+  },
+  {
+   "id": "w-jp-2",
+   "label": "Japan (part 2 of 2)",
+   "country": "JP",
+   "cells": 83,
+   "buildings": 26995220
+  },
+  {
+   "id": "w-kas",
+   "label": "Siachen Glacier",
+   "country": "KAS",
+   "cells": 1,
+   "buildings": 145581
+  },
+  {
+   "id": "w-ke",
+   "label": "Kenya",
+   "country": "KE",
+   "cells": 65,
+   "buildings": 26189497
+  },
+  {
+   "id": "w-kg",
+   "label": "Kyrgyzstan",
+   "country": "KG",
+   "cells": 7,
+   "buildings": 3045855
+  },
+  {
+   "id": "w-kh",
+   "label": "Cambodia",
+   "country": "KH",
+   "cells": 24,
+   "buildings": 8204959
+  },
+  {
+   "id": "w-ki",
+   "label": "Kiribati",
+   "country": "KI",
+   "cells": 23,
+   "buildings": 72209
+  },
+  {
+   "id": "w-km",
+   "label": "Comoros",
+   "country": "KM",
+   "cells": 1,
+   "buildings": 175032
+  },
+  {
+   "id": "w-kp",
+   "label": "North Korea",
+   "country": "KP",
+   "cells": 5,
+   "buildings": 1303317
+  },
+  {
+   "id": "w-kr",
+   "label": "South Korea",
+   "country": "KR",
+   "cells": 14,
+   "buildings": 3674383
+  },
+  {
+   "id": "w-ky",
+   "label": "Cayman Is.",
+   "country": "KY",
+   "cells": 1,
+   "buildings": 309577
+  },
+  {
+   "id": "w-kz",
+   "label": "Kazakhstan",
+   "country": "KZ",
+   "cells": 30,
+   "buildings": 8217919
+  },
+  {
+   "id": "w-la",
+   "label": "Laos",
+   "country": "LA",
+   "cells": 15,
+   "buildings": 6153455
+  },
+  {
+   "id": "w-lb",
+   "label": "Lebanon",
+   "country": "LB",
+   "cells": 4,
+   "buildings": 1087538
+  },
+  {
+   "id": "w-lk",
+   "label": "Sri Lanka",
+   "country": "LK",
+   "cells": 25,
+   "buildings": 8567704
+  },
+  {
+   "id": "w-lr",
+   "label": "Liberia",
+   "country": "LR",
+   "cells": 5,
+   "buildings": 1904649
+  },
+  {
+   "id": "w-ls",
+   "label": "Lesotho",
+   "country": "LS",
+   "cells": 1,
+   "buildings": 818744
+  },
+  {
+   "id": "w-lt",
+   "label": "Lithuania",
+   "country": "LT",
+   "cells": 7,
+   "buildings": 2017442
+  },
+  {
+   "id": "w-lu",
+   "label": "Luxembourg",
+   "country": "LU",
+   "cells": 2,
+   "buildings": 471453
+  },
+  {
+   "id": "w-lv",
+   "label": "Latvia",
+   "country": "LV",
+   "cells": 3,
+   "buildings": 1335075
+  },
+  {
+   "id": "w-ly",
+   "label": "Libya",
+   "country": "LY",
+   "cells": 12,
+   "buildings": 3083463
+  },
+  {
+   "id": "w-ma",
+   "label": "Morocco",
+   "country": "MA",
+   "cells": 10,
+   "buildings": 4753233
+  },
+  {
+   "id": "w-md",
+   "label": "Moldova",
+   "country": "MD",
+   "cells": 2,
+   "buildings": 1399705
+  },
+  {
+   "id": "w-mg",
+   "label": "Madagascar",
+   "country": "MG",
+   "cells": 43,
+   "buildings": 11920841
+  },
+  {
+   "id": "w-mh",
+   "label": "Marshall Is.",
+   "country": "MH",
+   "cells": 5,
+   "buildings": 51997
+  },
+  {
+   "id": "w-mk",
+   "label": "North Macedonia",
+   "country": "MK",
+   "cells": 1,
+   "buildings": 388580
+  },
+  {
+   "id": "w-ml",
+   "label": "Mali",
+   "country": "ML",
+   "cells": 19,
+   "buildings": 8248403
+  },
+  {
+   "id": "w-mm",
+   "label": "Myanmar",
+   "country": "MM",
+   "cells": 42,
+   "buildings": 14749914
+  },
+  {
+   "id": "w-mn",
+   "label": "Mongolia",
+   "country": "MN",
+   "cells": 10,
+   "buildings": 1115450
+  },
+  {
+   "id": "w-mp",
+   "label": "N. Mariana Is.",
+   "country": "MP",
+   "cells": 5,
+   "buildings": 35097
+  },
+  {
+   "id": "w-mr",
+   "label": "Mauritania",
+   "country": "MR",
+   "cells": 7,
+   "buildings": 2224339
+  },
+  {
+   "id": "w-mt",
+   "label": "Malta",
+   "country": "MT",
+   "cells": 1,
+   "buildings": 97274
+  },
+  {
+   "id": "w-mu",
+   "label": "Mauritius",
+   "country": "MU",
+   "cells": 4,
+   "buildings": 407286
+  },
+  {
+   "id": "w-mv",
+   "label": "Maldives",
+   "country": "MV",
+   "cells": 2,
+   "buildings": 53285
+  },
+  {
+   "id": "w-mw",
+   "label": "Malawi",
+   "country": "MW",
+   "cells": 19,
+   "buildings": 9059548
+  },
+  {
+   "id": "w-mx-1",
+   "label": "Mexico (part 1 of 3)",
+   "country": "MX",
+   "cells": 69,
+   "buildings": 21669519
+  },
+  {
+   "id": "w-mx-2",
+   "label": "Mexico (part 2 of 3)",
+   "country": "MX",
+   "cells": 50,
+   "buildings": 22079616
+  },
+  {
+   "id": "w-mx-3",
+   "label": "Mexico (part 3 of 3)",
+   "country": "MX",
+   "cells": 66,
+   "buildings": 21138641
+  },
+  {
+   "id": "w-my",
+   "label": "Malaysia",
+   "country": "MY",
+   "cells": 32,
+   "buildings": 8425649
+  },
+  {
+   "id": "w-mz",
+   "label": "Mozambique",
+   "country": "MZ",
+   "cells": 58,
+   "buildings": 20566807
+  },
+  {
+   "id": "w-na",
+   "label": "Namibia",
+   "country": "NA",
+   "cells": 13,
+   "buildings": 3110405
+  },
+  {
+   "id": "w-nc",
+   "label": "New Caledonia",
+   "country": "NC",
+   "cells": 4,
+   "buildings": 118497
+  },
+  {
+   "id": "w-ne",
+   "label": "Niger",
+   "country": "NE",
+   "cells": 24,
+   "buildings": 8211812
+  },
+  {
+   "id": "w-nf",
+   "label": "Norfolk Island",
+   "country": "NF",
+   "cells": 2,
+   "buildings": 11430
+  },
+  {
+   "id": "w-ng-1",
+   "label": "Nigeria (part 1 of 2)",
+   "country": "NG",
+   "cells": 77,
+   "buildings": 29662928
+  },
+  {
+   "id": "w-ng-2",
+   "label": "Nigeria (part 2 of 2)",
+   "country": "NG",
+   "cells": 64,
+   "buildings": 28734798
+  },
+  {
+   "id": "w-ni",
+   "label": "Nicaragua",
+   "country": "NI",
+   "cells": 7,
+   "buildings": 2821521
+  },
+  {
+   "id": "w-nl",
+   "label": "Netherlands",
+   "country": "NL",
+   "cells": 28,
+   "buildings": 12039466
+  },
+  {
+   "id": "w-no",
+   "label": "Norway",
+   "country": "NO",
+   "cells": 66,
+   "buildings": 4776472
+  },
+  {
+   "id": "w-np",
+   "label": "Nepal",
+   "country": "NP",
+   "cells": 30,
+   "buildings": 13100162
+  },
+  {
+   "id": "w-nr",
+   "label": "Nauru",
+   "country": "NR",
+   "cells": 2,
+   "buildings": 25570
+  },
+  {
+   "id": "w-nu",
+   "label": "Niue",
+   "country": "NU",
+   "cells": 3,
+   "buildings": 25938
+  },
+  {
+   "id": "w-nz",
+   "label": "New Zealand",
+   "country": "NZ",
+   "cells": 33,
+   "buildings": 3577850
+  },
+  {
+   "id": "w-om",
+   "label": "Oman",
+   "country": "OM",
+   "cells": 2,
+   "buildings": 188232
+  },
+  {
+   "id": "w-pa",
+   "label": "Panama",
+   "country": "PA",
+   "cells": 4,
+   "buildings": 1894806
+  },
+  {
+   "id": "w-pe",
+   "label": "Peru",
+   "country": "PE",
+   "cells": 50,
+   "buildings": 17161782
+  },
+  {
+   "id": "w-pf",
+   "label": "Fr. Polynesia",
+   "country": "PF",
+   "cells": 17,
+   "buildings": 54917
+  },
+  {
+   "id": "w-pg",
+   "label": "Papua New Guinea",
+   "country": "PG",
+   "cells": 9,
+   "buildings": 839838
+  },
+  {
+   "id": "w-ph-1",
+   "label": "Philippines (part 1 of 2)",
+   "country": "PH",
+   "cells": 43,
+   "buildings": 16202007
+  },
+  {
+   "id": "w-ph-2",
+   "label": "Philippines (part 2 of 2)",
+   "country": "PH",
+   "cells": 57,
+   "buildings": 16167989
+  },
+  {
+   "id": "w-pk-1",
+   "label": "Pakistan (part 1 of 2)",
+   "country": "PK",
+   "cells": 67,
+   "buildings": 27277542
+  },
+  {
+   "id": "w-pk-2",
+   "label": "Pakistan (part 2 of 2)",
+   "country": "PK",
+   "cells": 51,
+   "buildings": 26177619
+  },
+  {
+   "id": "w-pl",
+   "label": "Poland",
+   "country": "PL",
+   "cells": 47,
+   "buildings": 22751217
+  },
+  {
+   "id": "w-pn",
+   "label": "Pitcairn Is.",
+   "country": "PN",
+   "cells": 6,
+   "buildings": 2441
+  },
+  {
+   "id": "w-pr",
+   "label": "Puerto Rico",
+   "country": "PR",
+   "cells": 6,
+   "buildings": 1977981
+  },
+  {
+   "id": "w-ps",
+   "label": "Palestine",
+   "country": "PS",
+   "cells": 1,
+   "buildings": 400594
+  },
+  {
+   "id": "w-pt",
+   "label": "Portugal",
+   "country": "PT",
+   "cells": 21,
+   "buildings": 6736337
+  },
+  {
+   "id": "w-pw",
+   "label": "Palau",
+   "country": "PW",
+   "cells": 3,
+   "buildings": 96280
+  },
+  {
+   "id": "w-py",
+   "label": "Paraguay",
+   "country": "PY",
+   "cells": 13,
+   "buildings": 3514277
+  },
+  {
+   "id": "w-qa",
+   "label": "Qatar",
+   "country": "QA",
+   "cells": 1,
+   "buildings": 539274
+  },
+  {
+   "id": "w-ro",
+   "label": "Romania",
+   "country": "RO",
+   "cells": 22,
+   "buildings": 12130916
+  },
+  {
+   "id": "w-rs",
+   "label": "Serbia",
+   "country": "RS",
+   "cells": 10,
+   "buildings": 5467707
+  },
+  {
+   "id": "w-ru-1",
+   "label": "Russia (part 1 of 3)",
+   "country": "RU",
+   "cells": 346,
+   "buildings": 23349610
+  },
+  {
+   "id": "w-ru-2",
+   "label": "Russia (part 2 of 3)",
+   "country": "RU",
+   "cells": 52,
+   "buildings": 23052593
+  },
+  {
+   "id": "w-ru-3",
+   "label": "Russia (part 3 of 3)",
+   "country": "RU",
+   "cells": 58,
+   "buildings": 22708883
+  },
+  {
+   "id": "w-rw",
+   "label": "Rwanda",
+   "country": "RW",
+   "cells": 13,
+   "buildings": 5596862
+  },
+  {
+   "id": "w-sa",
+   "label": "Saudi Arabia",
+   "country": "SA",
+   "cells": 21,
+   "buildings": 7496720
+  },
+  {
+   "id": "w-sb",
+   "label": "Solomon Is.",
+   "country": "SB",
+   "cells": 6,
+   "buildings": 304646
+  },
+  {
+   "id": "w-sc",
+   "label": "Seychelles",
+   "country": "SC",
+   "cells": 4,
+   "buildings": 76313
+  },
+  {
+   "id": "w-sd",
+   "label": "Sudan",
+   "country": "SD",
+   "cells": 59,
+   "buildings": 22795688
+  },
+  {
+   "id": "w-se",
+   "label": "Sweden",
+   "country": "SE",
+   "cells": 21,
+   "buildings": 8109532
+  },
+  {
+   "id": "w-sh",
+   "label": "Saint Helena",
+   "country": "SH",
+   "cells": 6,
+   "buildings": 62067
+  },
+  {
+   "id": "w-si",
+   "label": "Slovenia",
+   "country": "SI",
+   "cells": 2,
+   "buildings": 787217
+  },
+  {
+   "id": "w-sk",
+   "label": "Slovakia",
+   "country": "SK",
+   "cells": 10,
+   "buildings": 4204372
+  },
+  {
+   "id": "w-sl",
+   "label": "Sierra Leone",
+   "country": "SL",
+   "cells": 4,
+   "buildings": 1264067
+  },
+  {
+   "id": "w-sn",
+   "label": "Senegal",
+   "country": "SN",
+   "cells": 11,
+   "buildings": 4884033
+  },
+  {
+   "id": "w-so",
+   "label": "Somalia",
+   "country": "SO",
+   "cells": 11,
+   "buildings": 2222521
+  },
+  {
+   "id": "w-sol",
+   "label": "Somaliland",
+   "country": "SOL",
+   "cells": 4,
+   "buildings": 1010856
+  },
+  {
+   "id": "w-sr",
+   "label": "Suriname",
+   "country": "SR",
+   "cells": 1,
+   "buildings": 261879
+  },
+  {
+   "id": "w-ss",
+   "label": "S. Sudan",
+   "country": "SS",
+   "cells": 16,
+   "buildings": 5463880
+  },
+  {
+   "id": "w-st",
+   "label": "S\u00e3o Tom\u00e9 and Principe",
+   "country": "ST",
+   "cells": 2,
+   "buildings": 160266
+  },
+  {
+   "id": "w-sv",
+   "label": "El Salvador",
+   "country": "SV",
+   "cells": 6,
+   "buildings": 2334585
+  },
+  {
+   "id": "w-sx",
+   "label": "Sint Maarten",
+   "country": "SX",
+   "cells": 1,
+   "buildings": 158356
+  },
+  {
+   "id": "w-sy",
+   "label": "Syria",
+   "country": "SY",
+   "cells": 12,
+   "buildings": 4315527
+  },
+  {
+   "id": "w-sz",
+   "label": "eSwatini",
+   "country": "SZ",
+   "cells": 4,
+   "buildings": 1310822
+  },
+  {
+   "id": "w-tc",
+   "label": "Turks and Caicos Is.",
+   "country": "TC",
+   "cells": 3,
+   "buildings": 24234
+  },
+  {
+   "id": "w-td",
+   "label": "Chad",
+   "country": "TD",
+   "cells": 17,
+   "buildings": 4754081
+  },
+  {
+   "id": "w-tf",
+   "label": "Fr. S. Antarctic Lands",
+   "country": "TF",
+   "cells": 18,
+   "buildings": 7575
+  },
+  {
+   "id": "w-tg",
+   "label": "Togo",
+   "country": "TG",
+   "cells": 6,
+   "buildings": 3716992
+  },
+  {
+   "id": "w-th-1",
+   "label": "Thailand (part 1 of 2)",
+   "country": "TH",
+   "cells": 49,
+   "buildings": 20133975
+  },
+  {
+   "id": "w-th-2",
+   "label": "Thailand (part 2 of 2)",
+   "country": "TH",
+   "cells": 43,
+   "buildings": 20110341
+  },
+  {
+   "id": "w-tj",
+   "label": "Tajikistan",
+   "country": "TJ",
+   "cells": 10,
+   "buildings": 3520243
+  },
+  {
+   "id": "w-tl",
+   "label": "Timor-Leste",
+   "country": "TL",
+   "cells": 2,
+   "buildings": 397041
+  },
+  {
+   "id": "w-tm",
+   "label": "Turkmenistan",
+   "country": "TM",
+   "cells": 6,
+   "buildings": 1935079
+  },
+  {
+   "id": "w-tn",
+   "label": "Tunisia",
+   "country": "TN",
+   "cells": 8,
+   "buildings": 4800442
+  },
+  {
+   "id": "w-to",
+   "label": "Tonga",
+   "country": "TO",
+   "cells": 2,
+   "buildings": 6497
+  },
+  {
+   "id": "w-tr",
+   "label": "Turkey",
+   "country": "TR",
+   "cells": 55,
+   "buildings": 21834484
+  },
+  {
+   "id": "w-tv",
+   "label": "Tuvalu",
+   "country": "TV",
+   "cells": 1,
+   "buildings": 30204
+  },
+  {
+   "id": "w-tw",
+   "label": "Taiwan",
+   "country": "TW",
+   "cells": 7,
+   "buildings": 2217101
+  },
+  {
+   "id": "w-tz",
+   "label": "Tanzania",
+   "country": "TZ",
+   "cells": 69,
+   "buildings": 28606902
+  },
+  {
+   "id": "w-ua",
+   "label": "Ukraine",
+   "country": "UA",
+   "cells": 56,
+   "buildings": 26723852
+  },
+  {
+   "id": "w-ug",
+   "label": "Uganda",
+   "country": "UG",
+   "cells": 43,
+   "buildings": 21209878
+  },
+  {
+   "id": "w-us-1",
+   "label": "United States of America (part 1 of 6)",
+   "country": "US",
+   "cells": 136,
+   "buildings": 26574409
+  },
+  {
+   "id": "w-us-2",
+   "label": "United States of America (part 2 of 6)",
+   "country": "US",
+   "cells": 82,
+   "buildings": 26306249
+  },
+  {
+   "id": "w-us-3",
+   "label": "United States of America (part 3 of 6)",
+   "country": "US",
+   "cells": 66,
+   "buildings": 25382209
+  },
+  {
+   "id": "w-us-4",
+   "label": "United States of America (part 4 of 6)",
+   "country": "US",
+   "cells": 61,
+   "buildings": 25851271
+  },
+  {
+   "id": "w-us-5",
+   "label": "United States of America (part 5 of 6)",
+   "country": "US",
+   "cells": 61,
+   "buildings": 26212918
+  },
+  {
+   "id": "w-us-6",
+   "label": "United States of America (part 6 of 6)",
+   "country": "US",
+   "cells": 67,
+   "buildings": 25760731
+  },
+  {
+   "id": "w-uy",
+   "label": "Uruguay",
+   "country": "UY",
+   "cells": 7,
+   "buildings": 3404114
+  },
+  {
+   "id": "w-uz",
+   "label": "Uzbekistan",
+   "country": "UZ",
+   "cells": 13,
+   "buildings": 5915208
+  },
+  {
+   "id": "w-vc",
+   "label": "St. Vin. and Gren.",
+   "country": "VC",
+   "cells": 1,
+   "buildings": 415482
+  },
+  {
+   "id": "w-ve",
+   "label": "Venezuela",
+   "country": "VE",
+   "cells": 31,
+   "buildings": 12192638
+  },
+  {
+   "id": "w-vg",
+   "label": "British Virgin Is.",
+   "country": "VG",
+   "cells": 2,
+   "buildings": 14066
+  },
+  {
+   "id": "w-vi",
+   "label": "U.S. Virgin Is.",
+   "country": "VI",
+   "cells": 1,
+   "buildings": 42721
+  },
+  {
+   "id": "w-vn-1",
+   "label": "Vietnam (part 1 of 2)",
+   "country": "VN",
+   "cells": 60,
+   "buildings": 23583784
+  },
+  {
+   "id": "w-vn-2",
+   "label": "Vietnam (part 2 of 2)",
+   "country": "VN",
+   "cells": 61,
+   "buildings": 22427702
+  },
+  {
+   "id": "w-vu",
+   "label": "Vanuatu",
+   "country": "VU",
+   "cells": 3,
+   "buildings": 185546
+  },
+  {
+   "id": "w-wf",
+   "label": "Wallis and Futuna Is.",
+   "country": "WF",
+   "cells": 1,
+   "buildings": 28238
+  },
+  {
+   "id": "w-ws",
+   "label": "Samoa",
+   "country": "WS",
+   "cells": 1,
+   "buildings": 62585
+  },
+  {
+   "id": "w-xk",
+   "label": "Kosovo",
+   "country": "XK",
+   "cells": 1,
+   "buildings": 615301
+  },
+  {
+   "id": "w-xx",
+   "label": "XX",
+   "country": "XX",
+   "cells": 428,
+   "buildings": 617883
+  },
+  {
+   "id": "w-ye",
+   "label": "Yemen",
+   "country": "YE",
+   "cells": 15,
+   "buildings": 4649706
+  },
+  {
+   "id": "w-za-1",
+   "label": "South Africa (part 1 of 2)",
+   "country": "ZA",
+   "cells": 42,
+   "buildings": 17111852
+  },
+  {
+   "id": "w-za-2",
+   "label": "South Africa (part 2 of 2)",
+   "country": "ZA",
+   "cells": 65,
+   "buildings": 17110930
+  },
+  {
+   "id": "w-zm",
+   "label": "Zambia",
+   "country": "ZM",
+   "cells": 26,
+   "buildings": 9743840
+  },
+  {
+   "id": "w-zw",
+   "label": "Zimbabwe",
+   "country": "ZW",
+   "cells": 22,
+   "buildings": 9027373
+  }
+ ]
+}

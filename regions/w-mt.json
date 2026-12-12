@@ -1,0 +1,36 @@
+{
+ "region": "w-mt",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Malta",
+  "country": "MT",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_7_69_50",
+   "name": "cell 7/69/50",
+   "cell": [
+    7,
+    69,
+    50
+   ],
+   "box": [
+    14.0625,
+    34.3071439,
+    16.875,
+    36.5978891
+   ],
+   "lon": 15.46875,
+   "lat": 35.452516494679124,
+   "km2": 64874.4,
+   "region": "",
+   "est_buildings": 97274,
+   "est_segments": 51521
+  }
+ ]
+}

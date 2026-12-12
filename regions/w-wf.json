@@ -1,0 +1,36 @@
+{
+ "region": "w-wf",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Wallis and Futuna Is.",
+  "country": "WF",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_6_0_34",
+   "name": "cell 6/0/34",
+   "cell": [
+    6,
+    0,
+    34
+   ],
+   "box": [
+    -180.0,
+    -16.6361919,
+    -174.375,
+    -11.1784019
+   ],
+   "lon": -177.1875,
+   "lat": -13.907296876054719,
+   "km2": 367330.3,
+   "region": "",
+   "est_buildings": 28238,
+   "est_segments": 695
+  }
+ ]
+}

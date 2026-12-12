@@ -1,0 +1,36 @@
+{
+ "region": "w-ls",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Lesotho",
+  "country": "LS",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_8_148_149",
+   "name": "cell 8/148/149",
+   "cell": [
+    8,
+    148,
+    149
+   ],
+   "box": [
+    28.125,
+    -29.5352296,
+    29.53125,
+    -28.3043807
+   ],
+   "lon": 28.828125,
+   "lat": -28.919805122955616,
+   "km2": 18708.3,
+   "region": "",
+   "est_buildings": 818744,
+   "est_segments": 68403
+  }
+ ]
+}

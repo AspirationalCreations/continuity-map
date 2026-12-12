@@ -1,0 +1,36 @@
+{
+ "region": "w-sx",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Sint Maarten",
+  "country": "SX",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_7_41_57",
+   "name": "cell 7/41/57",
+   "cell": [
+    7,
+    41,
+    57
+   ],
+   "box": [
+    -64.6875,
+    16.6361919,
+    -61.875,
+    19.3111434
+   ],
+   "lon": -63.28125,
+   "lat": 17.97366761673115,
+   "km2": 88243.5,
+   "region": "",
+   "est_buildings": 158356,
+   "est_segments": 41678
+  }
+ ]
+}

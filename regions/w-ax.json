@@ -1,0 +1,36 @@
+{
+ "region": "w-ax",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "\u00c5land",
+  "country": "AX",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_7_71_37",
+   "name": "cell 7/71/37",
+   "cell": [
+    7,
+    71,
+    37
+   ],
+   "box": [
+    19.6875,
+    58.8137417,
+    22.5,
+    60.2398112
+   ],
+   "lon": 21.09375,
+   "lat": 59.52677644285337,
+   "km2": 25246.2,
+   "region": "",
+   "est_buildings": 98389,
+   "est_segments": 54031
+  }
+ ]
+}

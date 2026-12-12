@@ -1,0 +1,36 @@
+{
+ "region": "w-kas",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Siachen Glacier",
+  "country": "KAS",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_7_91_50",
+   "name": "cell 7/91/50",
+   "cell": [
+    7,
+    91,
+    50
+   ],
+   "box": [
+    75.9375,
+    34.3071439,
+    78.75,
+    36.5978891
+   ],
+   "lon": 77.34375,
+   "lat": 35.452516494679124,
+   "km2": 64874.4,
+   "region": "",
+   "est_buildings": 145581,
+   "est_segments": 6362
+  }
+ ]
+}

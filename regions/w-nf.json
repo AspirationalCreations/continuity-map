@@ -1,0 +1,57 @@
+{
+ "region": "w-nf",
+ "release": "2026-11-18.0",
+ "meta": {
+  "label": "Norfolk Island",
+  "country": "NF",
+  "region": null,
+  "subtype": "cell",
+  "style": "generic",
+  "prefix": "w",
+  "cells": 30000000
+ },
+ "units": [
+  {
+   "id": "w_6_61_37",
+   "name": "cell 6/61/37",
+   "cell": [
+    6,
+    61,
+    37
+   ],
+   "box": [
+    163.125,
+    -31.9521622,
+    168.75,
+    -27.0591258
+   ],
+   "lon": 165.9375,
+   "lat": -29.50564401119951,
+   "km2": 295817.4,
+   "region": "",
+   "est_buildings": 7400,
+   "est_segments": 8203
+  },
+  {
+   "id": "w_6_61_38",
+   "name": "cell 6/61/38",
+   "cell": [
+    6,
+    61,
+    38
+   ],
+   "box": [
+    163.125,
+    -36.5978891,
+    168.75,
+    -31.9521622
+   ],
+   "lon": 165.9375,
+   "lat": -34.27502568554759,
+   "km2": 266878.9,
+   "region": "",
+   "est_buildings": 4030,
+   "est_segments": 5682
+  }
+ ]
+}
