@@ -27,7 +27,7 @@ Needs: python3 with duckdb (2.x; the spatial and httpfs extensions install on fi
 anonymously (an empty S3 secret: the machine's own AWS keys, if any, are not for this bucket).
 """
 import shutil
-import argparse, json, math, os, re, subprocess, sys, time
+import argparse, collections, json, math, os, re, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SQL = os.path.join(ROOT, 'tools', 'slice')
@@ -57,15 +57,16 @@ REGIONS = {
     'benelux':  dict(label='Belgium and the Netherlands', country='BE', region=None, subtype='cell', style='be', prefix='bx',
                      box=(2.5, 49.45, 7.25, 53.6), cells=1000000),
     # G2 proving run 2: a Soviet region (large blocks, few named streets, Cyrillic names); the box is the oblast's;
-    # osm: its Geofabrik extract, whose house numbers tools/osm_addresses.py adds (Overture has none in Russia)
+    # osm: its Geofabrik extract, whose house numbers tools/osm_addresses.py adds (Overture has none in Russia); gar: its
+    # subject's code in Russia's house register (tools/gar_houses.py: each street's numbers, for the buildings OSM leaves)
     'novosibirsk': dict(label='Novosibirsk Oblast', country='RU', region='RU-NVS', subtype='cell', style='su', prefix='nv',
-                        box=(75.05, 53.25, 85.15, 57.25), cells=1000000, osm='russia/siberian-fed-district'),
+                        box=(75.05, 53.25, 85.15, 57.25), cells=1000000, osm='russia/siberian-fed-district', gar='54'),
     # G2 proving run 3: the dense and the sparse end. The Nile delta (Cairo to the sea: Overture's machine-traced
     # footprints, villages wall to wall) and the Sakha Republic (3 M km2, a few hundred thousand buildings)
     'nile':     dict(label='The Nile Delta', country='EG', region=None, subtype='cell', style='generic', prefix='nd',
                      box=(29.7, 29.8, 32.4, 31.65), cells=1000000),
     'sakha':    dict(label='Sakha Republic', country='RU', region='RU-SA', subtype='cell', style='su', prefix='sa',
-                     box=(105.5, 55.4, 162.9, 77.2), cells=1000000, osm='russia/far-eastern-fed-district'),
+                     box=(105.5, 55.4, 162.9, 77.2), cells=1000000, osm='russia/far-eastern-fed-district', gar='14'),
 }
 ADDRESSES_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS number, NULL::VARCHAR AS street, NULL::VARCHAR AS src, "
                   "NULL::VARCHAR AS lic, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)")
@@ -327,6 +328,164 @@ def osm_addresses(A, d, data, bbox, B):
     return dict(points=n, date=meta.get('date'), source=meta.get('source'))
 
 
+SPLIT_M = 400   # (m: a street's seeds farther apart than this, with none between, are two streets)
+PLACE_KM = 30   # (a register place's settlement point within this of a street's middle: Novosibirsk's own streets reach ~25 km)
+RU_TYPES = set('''улица ул переулок пер проспект пр пр-кт просп площадь пл бульвар б-р бул шоссе ш проезд пр-д тупик туп
+набережная наб микрорайон мкр квартал кв-л кв тракт аллея ал линия лн тер территория снт днт тсн дорога дор спуск сп заезд
+разъезд въезд километр км парк сквер село деревня поселок пос'''.split())
+
+
+def street_key(s):
+    """A street's name for matching the register's to the map's: lower case, ё as е, its type words dropped ('улица',
+    'пер.'), the rest sorted ('Береговая 1-я' = '1-я Береговая')."""
+    if not s: return ''
+    w = re.sub(r'[^\w\-]+', ' ', s.lower().replace('ё', 'е')).split()
+    return ' '.join(sorted(x.strip('-') for x in w if x.strip('-') and x.strip('.-') not in RU_TYPES))
+
+
+def street_numbers(con, A, d, data, V):
+    """G2 (after proving run 2): the numbers of a region whose own addresses are sparse (REGIONS[r]['gar']: Russia),
+    after stage 06 and before stage 07, for the seeds stage 06 left without one but near a named road.
+    A street is a road name in a town (the settlement nearest to the road's middle, as stage 08's search rows), split
+    where its seeds part by more than SPLIT_M. A street's seeds are put in order along it (the main axis of their centers), oriented by their known numbers where
+    two or more differ, else from the end nearer the town's point (a Russian street is numbered from the center);
+    each seed's side is its nearest road's side, turned to the street's direction; a side's parity by its known
+    numbers, else odd on the left. Known numbers (an address point inside the footprint) stay and bound the rest.
+    (1) A street in the house register (tools/gar_houses.py: of the register's places with a street of that name, the
+        one with a settlement of its name nearest, within PLACE_KM, if one district alone has the street there): the
+        register's numbers of the side's parity that no known number has, between each two known numbers, are spread
+        over the unnumbered seeds there in order; with fewer numbers than seeds the largest seeds take them (sheds and
+        garages have none). how 'gar'. (2) Any other named street: stage 06's interpolated number where it found one;
+        else numbers made, between two known numbers evenly, past the last one by 2 a seed, from 1 or 2 on a street
+        with none. how 'gen'. The same input gives the same numbers."""
+    rg = A.get('unit_of'); R = REGIONS.get(rg or '', {})
+    if 'gar' not in R: return {}
+    gf = os.path.join(data, 'osm', rg + '_gar.parquet').replace('\\', '/')
+    if not os.path.exists(gf): raise SystemExit('%s: no house register (%s): run tools/gar_houses.py --region %s' % (rg, gf, rg))
+    sf = os.path.join(d, 'settlements.parquet').replace('\\', '/')
+    con.execute("""CREATE OR REPLACE TABLE gst AS SELECT id, name, %s AS town, coalesce(population, 0) AS pop, loc(geometry) AS pm
+                   FROM read_parquet('%s') WHERE name IS NOT NULL""" % (V['ST_TOWN'], sf))
+    con.execute("""CREATE OR REPLACE TABLE grt AS
+      SELECT r.id AS rid, (SELECT arg_min(st.town, (ST_Distance(st.pm, ST_Centroid(r.gm0)), st.id)) FROM gst st) AS town,
+             ST_X(ST_StartPoint(r.gm0)) AS ax, ST_Y(ST_StartPoint(r.gm0)) AS ay, ST_X(ST_EndPoint(r.gm0)) AS bx, ST_Y(ST_EndPoint(r.gm0)) AS by
+      FROM rd r WHERE r.id IN (SELECT rid FROM sroad)""")
+    towns = {t: (x, y) for t, x, y in con.execute("""SELECT town, ST_X(arg_max(pm, (pop, id))), ST_Y(arg_max(pm, (pop, id)))
+                                                     FROM gst WHERE name = town GROUP BY town""").fetchall()}
+    rows = con.execute("""SELECT s.id, ST_X(s.cm), ST_Y(s.cm), s.area, r.name, r.side, t.town, t.ax, t.ay, t.bx, t.by, n.n, n.how, n.street
+      FROM seeds0 s JOIN sroad r USING (id) JOIN grt t USING (rid) JOIN snum n USING (id) ORDER BY t.town, r.name, s.id""").fetchall()
+    # the register's streets by (place, street): its numbers, the districts that have it; a place's points: the
+    # settlements of its name in the area (Overture's names; a street's own town is often a city district or a rural
+    # council, the register's a town or a village)
+    pkey = lambda s: (s or '').lower().replace('ё', 'е').strip()
+    reg = collections.defaultdict(set); dist = collections.defaultdict(set); cand = collections.defaultdict(set)
+    for district, place, street, n in con.execute("""SELECT district, place, street, n FROM read_parquet('%s')
+            WHERE place IS NOT NULL AND street IS NOT NULL AND n > 0""" % gf).fetchall():
+        k = (pkey(place), street_key(street)); reg[k].add(n); dist[k].add(district); cand[k[1]].add(k[0])
+    pts = collections.defaultdict(list)
+    for name, x, y in con.execute("SELECT name, ST_X(pm), ST_Y(pm) FROM gst ORDER BY id").fetchall(): pts[pkey(name)].append((x, y))
+    streets = collections.defaultdict(list)
+    for r in rows:
+        k = (r[6] or '', street_key(r[4]))
+        # (a seed numbered by an address of another street, a corner's, is that street's: not this one's)
+        if k[1] and not (r[12] == 'in' and street_key(r[13]) != k[1]): streets[k].append(r)
+    # a name's seeds in one town split where they part by more than SPLIT_M (two villages' Центральная, a street's
+    # namesake across the city): grid cells of SPLIT_M joined to their 8 neighbors
+    split = {}
+    for k in sorted(streets):
+        cell = collections.defaultdict(list)
+        for r in streets[k]: cell[(math.floor(r[1] / SPLIT_M), math.floor(r[2] / SPLIT_M))].append(r)
+        up = {c: c for c in cell}
+        def root(c):
+            while up[c] != c: up[c] = up[up[c]]; c = up[c]
+            return c
+        for (cx, cy) in sorted(cell):
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    o = (cx + dx, cy + dy)
+                    if o in cell: a, b = root((cx, cy)), root(o); up[max(a, b)] = min(a, b)
+        parts = collections.defaultdict(list)
+        for c in sorted(cell): parts[root(c)].extend(cell[c])
+        for j, rt in enumerate(sorted(parts)): split[k + (j,)] = parts[rt]
+    streets = split
+
+    def register(k, S):
+        """The register's street for a map street: of the places that have a street of its name, the nearest (by a
+        settlement point of the place's name, within PLACE_KM), when one district alone has it there."""
+        mx = sum(r[1] for r in S) / len(S); my = sum(r[2] for r in S) / len(S); best = None
+        for pk in sorted(cand.get(k[1], ())):
+            for x, y in pts.get(pk, ()):
+                dd = math.hypot(x - mx, y - my)
+                if dd <= PLACE_KM * 1000 and (best is None or dd < best[0]): best = (dd, pk)
+        if best is None: return None
+        g = (best[1], k[1])   # (k: town, street, part)
+        return sorted(reg[g]) if len(dist[g]) == 1 else None
+
+    def place(R2, C):
+        """C's numbers over the seeds R2 (in order): spread evenly; with fewer numbers, the largest seeds take them."""
+        if len(C) >= len(R2): return [(r[0], C[min(len(C) - 1, int((i + 0.5) * len(C) / len(R2)))]) for i, r in enumerate(R2)]
+        big = set(x[0] for x in sorted(R2, key=lambda r: (-r[3], r[0]))[:len(C)])
+        it = iter(C)
+        return [(r[0], next(it) if r[0] in big else None) for r in R2]
+
+    out, c = [], collections.Counter()
+    for k in sorted(streets):
+        S = streets[k]
+        gar = register(k, S)
+        c['streets_register' if gar else 'streets_made'] += 1
+        known = (lambda r: r[12] == 'in') if gar else (lambda r: r[12] is not None)
+        # the street's axis: the main direction of its seeds' centers
+        mx = sum(r[1] for r in S) / len(S); my = sum(r[2] for r in S) / len(S)
+        sxx = sum((r[1] - mx) ** 2 for r in S); syy = sum((r[2] - my) ** 2 for r in S); sxy = sum((r[1] - mx) * (r[2] - my) for r in S)
+        th = 0.5 * math.atan2(2 * sxy, sxx - syy); ux, uy = math.cos(th), math.sin(th)
+        p = {r[0]: (r[1] - mx) * ux + (r[2] - my) * uy for r in S}
+        kn = [(p[r[0]], r[11]) for r in S if known(r)]
+        if len({n for _, n in kn}) >= 2:
+            m = sum(q for q, _ in kn) / len(kn); flip = sum((q - m) * n for q, n in kn) < 0
+        else:
+            tp = towns.get(k[0]); lo_end, hi_end = min(p.values()), max(p.values())
+            if tp: q = (tp[0] - mx) * ux + (tp[1] - my) * uy; flip = abs(q - hi_end) < abs(q - lo_end)
+            else: flip = False
+        if flip: ux, uy = -ux, -uy; p = {i: -v for i, v in p.items()}
+        sides = {1: [], -1: []}
+        for r in S:
+            sd = r[5] * (1 if (r[9] - r[7]) * ux + (r[10] - r[8]) * uy >= 0 else -1)
+            if sd: sides[sd].append(r)
+        par = {}
+        for sd, L in sides.items():
+            ks = [r[11] % 2 for r in L if known(r)]
+            if ks and max(ks.count(0), ks.count(1)) >= 0.7 * len(ks): par[sd] = 1 if ks.count(1) > ks.count(0) else 0
+        if len(par) == 1: sd = next(iter(par)); par[-sd] = 1 - par[sd]
+        elif len(par) == 0 or par[1] == par[-1]: par = {1: 1, -1: 0}
+        used = {r[11] for r in S if known(r)}
+        for sd, L in sides.items():
+            L.sort(key=lambda r: (p[r[0]], r[0]))
+            runs, cur, lo = [], [], 0
+            for r in L:
+                if known(r):
+                    if r[11] > lo: runs.append((lo, r[11], cur)); cur, lo = [], r[11]
+                else: cur.append(r)
+            runs.append((lo, None, cur))
+            for lo, hi, R2 in runs:
+                if not R2: continue
+                if gar: C = [n for n in gar if n % 2 == par[sd] and n > lo and (hi is None or n < hi) and n not in used]
+                else:
+                    s0 = lo + 1 if (lo + 1) % 2 == par[sd] else lo + 2
+                    C = list(range(s0, hi, 2)) if hi is not None else [s0 + 2 * i for i in range(len(R2))]
+                for i, n in place(R2, C): out.append((i, n, ('gar' if gar else 'gen') if n else None))
+    f = os.path.join(d, 'numbers_made.csv')
+    with open(f, 'w', encoding='utf-8') as o:
+        o.write('id,n,how\n')
+        for i, n, h in sorted(out): o.write('%s,%s,%s\n' % (i, '' if n is None else n, h or ''))
+    con.execute("""CREATE OR REPLACE TABLE gmade AS SELECT * FROM read_csv('%s', header = true,
+                   columns = {'id': 'VARCHAR', 'n': 'INTEGER', 'how': 'VARCHAR'})""" % f.replace('\\', '/'))
+    os.remove(f)
+    con.execute("UPDATE snum SET n = g.n, how = g.how FROM gmade g WHERE snum.id = g.id")
+    c['seeds_number_register'] = sum(1 for x in out if x[2] == 'gar'); c['seeds_number_made'] = sum(1 for x in out if x[2] == 'gen')
+    c['register_streets'] = len(reg)
+    con.execute("CREATE OR REPLACE TABLE counts AS SELECT *, %s FROM counts" % ', '.join('%d AS %s' % (v, k) for k, v in sorted(c.items())))
+    return dict(c)
+
+
 def ghsl(d, data, bbox, B):
     """B3 (0.8.4): the European Commission JRC's Global Human Settlement Layer, built-up surface (GHS-BUILT-S R2023A),
     for 1975 and 2020 at 3 arc-seconds (about 90 by 65 m at Detroit's latitude): each cell's built-up square meters.
@@ -414,7 +573,9 @@ def derive(area, A, rel, data):
     V.update(ST_TOWN='town' if 'town' in sc else 'name', ST_CHAIN='chain' if 'chain' in sc else "''")
     af = os.path.join(d, 'addresses.parquet').replace('\\', '/')
     V['ADDRESSES'] = ("read_parquet('%s')" % af) if con.execute("SELECT count(*) FROM read_parquet('%s')" % af).fetchone()[0] else ADDRESSES_NONE
-    for s in DERIVE: run(con, s, V)
+    for s in DERIVE:
+        run(con, s, V)
+        if s == '06_addresses.sql': street_numbers(con, A, d, data, V)   # (G2: Russia's numbers by the register and made)
     counts = json.loads(con.execute("SELECT to_json(c) FROM counts c").fetchone()[0])
     counts['seconds'] = round(time.time() - t0, 1)
     json.dump(counts, open(os.path.join(d, 'derive.json'), 'w'), indent=1)

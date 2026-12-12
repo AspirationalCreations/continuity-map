@@ -20,7 +20,7 @@ theme's columns, so stage 02 adds its points to a cell's addresses.parquet and s
 Same bytes on a rerun from the same extract (the order and every choice are fixed); a new extract is a new date in
 the json. Needs osmium-tool and python3 with duckdb (2.x, spatial). Data: OpenStreetMap contributors, ODbL-1.0.
 """
-import argparse, importlib.util, json, os, subprocess, sys, time, urllib.request
+import argparse, importlib.util, json, os, shutil, subprocess, sys, time, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GEOFABRIK = 'https://download.geofabrik.de/%s-latest.osm.pbf'
@@ -40,12 +40,17 @@ def sh(*cmd):
 def fetch(url, f):
     if os.path.exists(f): return
     os.makedirs(os.path.dirname(f), exist_ok=True); t = time.time()
-    req = urllib.request.Request(url, headers={'User-Agent': 'continuity-map-pipeline'})
-    with urllib.request.urlopen(req, timeout=600) as r, open(f + '.part', 'wb') as o:
-        while True:
-            b = r.read(1 << 22)
-            if not b: break
-            o.write(b)
+    if shutil.which('curl'):
+        # (curl tries the host's IPv4 and IPv6 addresses both and resumes: a runner without an IPv6 route failed in urllib)
+        subprocess.run(['curl', '-fsSL', '--retry', '6', '--retry-all-errors', '--retry-delay', '10', '--connect-timeout', '30',
+                        '-C', '-', '-A', 'continuity-map-pipeline', '-o', f + '.part', url], check=True)
+    else:
+        req = urllib.request.Request(url, headers={'User-Agent': 'continuity-map-pipeline'})
+        with urllib.request.urlopen(req, timeout=600) as r, open(f + '.part', 'wb') as o:
+            while True:
+                b = r.read(1 << 22)
+                if not b: break
+                o.write(b)
     os.replace(f + '.part', f)
     print('  fetched %s: %.0f MB in %.0f s' % (url, os.path.getsize(f) / 1e6, time.time() - t), flush=True)
 
