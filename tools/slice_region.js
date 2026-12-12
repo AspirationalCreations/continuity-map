@@ -32,7 +32,9 @@ const REGIONS = {
   michigan: { label: 'Michigan', style: 'us', country: 'US', region: 'US-MI' },
   belgium: { label: 'Belgium', style: 'be', country: 'BE', region: 'BE' },
   benelux: { label: 'Belgium and the Netherlands', style: 'be', country: 'BE', region: 'BE' },   /* (G2: by cells; one look for both, a code a tile later) */
-  novosibirsk: { label: 'Novosibirsk Oblast', style: 'su', country: 'RU', region: 'RU-NVS' }   /* (G2 proving run 2) */
+  novosibirsk: { label: 'Novosibirsk Oblast', style: 'su', country: 'RU', region: 'RU-NVS' },   /* (G2 proving run 2) */
+  nile: { label: 'The Nile Delta', style: 'generic', country: 'EG', region: null },   /* (G2 proving run 3: dense) */
+  sakha: { label: 'Sakha Republic', style: 'su', country: 'RU', region: 'RU-SA' }   /* (G2 proving run 3: sparse) */
 };
 const GROUPS = { z14: { maxzoom: 14, label: 'cities' }, z13: { maxzoom: 13, label: 'countryside' } };
 

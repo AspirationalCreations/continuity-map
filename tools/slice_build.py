@@ -60,6 +60,12 @@ REGIONS = {
     # osm: its Geofabrik extract, whose house numbers tools/osm_addresses.py adds (Overture has none in Russia)
     'novosibirsk': dict(label='Novosibirsk Oblast', country='RU', region='RU-NVS', subtype='cell', style='su', prefix='nv',
                         box=(75.05, 53.25, 85.15, 57.25), cells=1000000, osm='russia/siberian-fed-district'),
+    # G2 proving run 3: the dense and the sparse end. The Nile delta (Cairo to the sea: Overture's machine-traced
+    # footprints, villages wall to wall) and the Sakha Republic (3 M km2, a few hundred thousand buildings)
+    'nile':     dict(label='The Nile Delta', country='EG', region=None, subtype='cell', style='generic', prefix='nd',
+                     box=(29.7, 29.8, 32.4, 31.65), cells=1000000),
+    'sakha':    dict(label='Sakha Republic', country='RU', region='RU-SA', subtype='cell', style='su', prefix='sa',
+                     box=(105.5, 55.4, 162.9, 77.2), cells=1000000, osm='russia/far-eastern-fed-district'),
 }
 ADDRESSES_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS number, NULL::VARCHAR AS street, NULL::VARCHAR AS src, "
                   "NULL::VARCHAR AS lic, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)")
