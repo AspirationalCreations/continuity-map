@@ -1,13 +1,14 @@
-# Files to Drive from a temporary release (2026-12-12): a session that has no Drive sign-in does its work where it
-# runs, uploads the results as the assets of a release tagged stash-…, and dispatches this; the assets are copied to
-# drive:continuity-cloud/<dest>/ (parts named <file>.partNN are joined first), then the session deletes the release.
-# Manual only; read-only token; the RCLONE_CONF secret reaches only the rclone step; dest is checked (letters, digits,
-# . _ - / only, no ..), so nothing lands outside continuity-cloud/.
+# Files to Drive from a temporary commit (2026-12-12): a session that has no Drive sign-in does its work where it
+# runs, commits the results to stash/<tag>/ on its own claude/… branch (files over 90 MB in parts <file>.partNN), and
+# dispatches this; the folder is copied to drive:continuity-cloud/<dest>/ (the parts joined first), then the session
+# resets its branch (tools/drive_stash.sh). Manual only; read-only token; the RCLONE_CONF secret reaches only the
+# rclone step; ref, dir and dest are checked, so nothing lands outside continuity-cloud/.
 name: Stash to Drive
 on:
   workflow_dispatch:
     inputs:
-      tag: { description: 'Release tag (stash-...)', required: true }
+      ref: { description: 'The branch holding the files (claude/...)', required: true }
+      dir: { description: 'Their folder on it (stash/...)', required: true }
       dest: { description: 'Folder under continuity-cloud/ (e.g. archives/2026-11-18.0/rome)', required: true }
 permissions:
   contents: read
@@ -16,21 +17,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      TAG: ${{ inputs.tag }}
+      REF: ${{ inputs.ref }}
+      DIR: ${{ inputs.dir }}
       DEST: ${{ inputs.dest }}
     steps:
       - name: Check the inputs
         run: |
-          [[ "$TAG" =~ ^stash-[A-Za-z0-9._-]+$ ]] || { echo "bad tag"; exit 1; }
+          [[ "$REF" =~ ^claude/[A-Za-z0-9._-]+$ ]] || { echo "bad ref"; exit 1; }
+          [[ "$DIR" =~ ^stash/[A-Za-z0-9._-]+$ ]] || { echo "bad dir"; exit 1; }
           [[ "$DEST" =~ ^[A-Za-z0-9._/-]+$ && "$DEST" != *..* && "$DEST" != /* ]] || { echo "bad dest"; exit 1; }
-      - name: The release's assets
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with: { ref: '${{ inputs.ref }}', persist-credentials: false, sparse-checkout: '${{ inputs.dir }}', path: src }
+      - name: The files
         run: |
-          sudo mkdir -p /mnt/cw/stash && sudo chown "$USER" /mnt/cw/stash && cd /mnt/cw/stash
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir .
+          sudo mkdir -p /mnt/cw && sudo chown "$USER" /mnt/cw && mv "src/$DIR" /mnt/cw/stash && cd /mnt/cw/stash
           for p in $(ls | grep -E '\.part[0-9]+$' | sed -E 's/\.part[0-9]+$//' | sort -u); do cat $(ls "$p".part* | sort) > "$p" && rm "$p".part*; done
-          ls -la; sha256sum * > /mnt/cw/SHA256SUMS; cat /mnt/cw/SHA256SUMS
+          ls -la; sha256sum * | tee /mnt/cw/SHA256SUMS
       - name: To Drive
         env:
           RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
