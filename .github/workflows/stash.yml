@@ -1,0 +1,41 @@
+# Files to Drive from a temporary release (2026-12-12): a session that has no Drive sign-in does its work where it
+# runs, uploads the results as the assets of a release tagged stash-…, and dispatches this; the assets are copied to
+# drive:continuity-cloud/<dest>/ (parts named <file>.partNN are joined first), then the session deletes the release.
+# Manual only; read-only token; the RCLONE_CONF secret reaches only the rclone step; dest is checked (letters, digits,
+# . _ - / only, no ..), so nothing lands outside continuity-cloud/.
+name: Stash to Drive
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: 'Release tag (stash-...)', required: true }
+      dest: { description: 'Folder under continuity-cloud/ (e.g. archives/2026-11-18.0/rome)', required: true }
+permissions:
+  contents: read
+jobs:
+  stash:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      TAG: ${{ inputs.tag }}
+      DEST: ${{ inputs.dest }}
+    steps:
+      - name: Check the inputs
+        run: |
+          [[ "$TAG" =~ ^stash-[A-Za-z0-9._-]+$ ]] || { echo "bad tag"; exit 1; }
+          [[ "$DEST" =~ ^[A-Za-z0-9._/-]+$ && "$DEST" != *..* && "$DEST" != /* ]] || { echo "bad dest"; exit 1; }
+      - name: The release's assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo mkdir -p /mnt/cw/stash && sudo chown "$USER" /mnt/cw/stash && cd /mnt/cw/stash
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir .
+          for p in $(ls | grep -E '\.part[0-9]+$' | sed -E 's/\.part[0-9]+$//' | sort -u); do cat $(ls "$p".part* | sort) > "$p" && rm "$p".part*; done
+          ls -la; sha256sum * > /mnt/cw/SHA256SUMS; cat /mnt/cw/SHA256SUMS
+      - name: To Drive
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          sudo apt-get install -y -qq rclone > /dev/null
+          mkdir -p ~/.config/rclone && umask 077 && printf '%s\n' "$RCLONE_CONF" | tr -d '\r' | sed '1s/^\xEF\xBB\xBF//' > ~/.config/rclone/rclone.conf
+          rclone copy /mnt/cw/stash "drive:continuity-cloud/$DEST" --transfers 4 --retries 6 --stats-one-line --stats 60s
+          rclone lsl "drive:continuity-cloud/$DEST" | tail -20
