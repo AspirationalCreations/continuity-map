@@ -67,6 +67,14 @@ REGIONS = {
                      box=(29.7, 29.8, 32.4, 31.65), cells=1000000),
     'sakha':    dict(label='Sakha (Yakutia)', country='RU', region='RU-SA', subtype='cell', style='su', prefix='sa',
                      box=(105.5, 55.4, 162.9, 77.2), cells=1000000, osm='russia/far-eastern-fed-district', gar='14'),
+    # The landmark cities (2026-12-12): New York State (the city's towers to the farms; the box takes edges of New
+    # Jersey, Pennsylvania, New England and Ontario), Washington DC with its inner suburbs, Rome (Roma Capitale)
+    'newyork':  dict(label='New York State', country='US', region='US-NY', subtype='cell', style='us', prefix='ny',
+                     box=(-79.77, 40.48, -71.85, 45.02), cells=1000000),
+    'dc':       dict(label='Washington, DC', country='US', region='US-DC', subtype='cell', style='us', prefix='dc',
+                     box=(-77.25, 38.78, -76.88, 39.02), cells=1000000),
+    'rome':     dict(label='Rome', country='IT', region=None, subtype='cell', style='generic', prefix='ro',
+                     box=(12.23, 41.65, 12.86, 42.10), cells=1000000),
 }
 ADDRESSES_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS number, NULL::VARCHAR AS street, NULL::VARCHAR AS src, "
                   "NULL::VARCHAR AS lic, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)")

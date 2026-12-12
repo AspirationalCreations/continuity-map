@@ -34,7 +34,10 @@ const REGIONS = {
   benelux: { label: 'Belgium and the Netherlands', style: 'be', country: 'BE', region: 'BE' },   /* (G2: by cells; one look for both, a code a tile later) */
   novosibirsk: { label: 'Novosibirsk Oblast', style: 'su', country: 'RU', region: 'RU-NVS' },   /* (G2 proving run 2) */
   nile: { label: 'The Nile Delta', style: 'generic', country: 'EG', region: null },   /* (G2 proving run 3: dense) */
-  sakha: { label: 'Sakha (Yakutia)', style: 'su', country: 'RU', region: 'RU-SA' }   /* (G2 proving run 3: sparse) */
+  sakha: { label: 'Sakha (Yakutia)', style: 'su', country: 'RU', region: 'RU-SA' },   /* (G2 proving run 3: sparse) */
+  newyork: { label: 'New York State', style: 'us', country: 'US', region: 'US-NY' },   /* (the landmark cities, 2026-12-12) */
+  dc: { label: 'Washington, DC', style: 'us', country: 'US', region: 'US-DC' },
+  rome: { label: 'Rome', style: 'generic', country: 'IT', region: null }
 };
 const GROUPS = { z14: { maxzoom: 14, label: 'cities' }, z13: { maxzoom: 13, label: 'countryside' } };
 
