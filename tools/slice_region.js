@@ -141,6 +141,14 @@ function bucket(rg, dir, work) {
     console.log('  bucket [' + (i + 1) + '/' + units.length + '] ' + u.id + ' (' + der.seeds + ' seeds)');
   });
   sink.flush();
+  /* (a unit dense enough to count as a city whose tiles none is (Washington, Cairo by the large-building rule): no city
+     archive; its search rows go to the countryside's) */
+  for (const g of Object.keys(GROUPS)) {
+    if (g === 'z13' || G[g].buckets.size) continue;
+    const sd = path.join(work, g, 'search');
+    if (fs.existsSync(sd)) for (const f of fs.readdirSync(sd)) { fs.mkdirSync(path.join(work, 'z13', 'search'), { recursive: true }); fs.appendFileSync(path.join(work, 'z13', 'search', f), fs.readFileSync(path.join(sd, f))); }
+    G[g].units.forEach(u => G.z13.units.add(u)); G[g].units.clear();
+  }
   const all = [180, 90, -180, -90];
   for (const g of Object.keys(G)) G[g].buckets.forEach(k => { const [x, y] = k.split('_').map(Number), b = tileBounds(BZ, x, y); all[0] = Math.min(all[0], b[0]); all[1] = Math.min(all[1], b[1]); all[2] = Math.max(all[2], b[2]); all[3] = Math.max(all[3], b[3]); });
   for (const g of Object.keys(G)) {
