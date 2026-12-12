@@ -37,7 +37,31 @@ const REGIONS = {
   sakha: { label: 'Sakha (Yakutia)', style: 'su', country: 'RU', region: 'RU-SA' },   /* (G2 proving run 3: sparse) */
   newyork: { label: 'New York State', style: 'us', country: 'US', region: 'US-NY' },   /* (the landmark cities, 2026-12-12) */
   dc: { label: 'Washington, DC', style: 'us', country: 'US', region: 'US-DC' },
-  rome: { label: 'Rome', style: 'generic', country: 'IT', region: null }
+  rome: { label: 'Rome', style: 'generic', country: 'IT', region: null },
+  /* G5's test areas (a look each; tools/slice_build.py's REGIONS) */
+  g5_concord: { label: 'Concord, Massachusetts', style: 'us', country: 'US', region: 'US-MA' },
+  g5_athens: { label: 'Athens, Georgia', style: 'us', country: 'US', region: 'US-GA' },
+  g5_paloalto: { label: 'Palo Alto, California', style: 'us', country: 'US', region: 'US-CA' },
+  g5_tucson: { label: 'Tucson, Arizona', style: 'us', country: 'US', region: 'US-AZ' },
+  g5_leeds: { label: 'Headingley, Leeds', style: 'generic', country: 'GB', region: null },
+  g5_vernon: { label: 'Vernon, Normandy', style: 'generic', country: 'FR', region: 'FR-NOR' },
+  g5_uppsala: { label: 'Uppsala', style: 'generic', country: 'SE', region: null },
+  g5_freiburg: { label: 'Freiburg', style: 'generic', country: 'DE', region: null },
+  g5_ibadan: { label: 'Ibadan', style: 'generic', country: 'NG', region: null },
+  g5_nairobi: { label: 'Nairobi', style: 'generic', country: 'KE', region: null },
+  g5_amman: { label: 'Amman', style: 'generic', country: 'JO', region: null },
+  g5_jaipur: { label: 'Jaipur', style: 'generic', country: 'IN', region: null },
+  g5_nerima: { label: 'Nerima, Tokyo', style: 'generic', country: 'JP', region: null },
+  g5_coyoacan: { label: 'Coyoacan, Mexico City', style: 'generic', country: 'MX', region: null },
+  g5_aix: { label: 'Aix-en-Provence', style: 'generic', country: 'FR', region: 'FR-PAC' },
+  g5_paris: { label: 'Paris 15e', style: 'generic', country: 'FR', region: 'FR-IDF' },
+  g5_almaty: { label: 'Almaty', style: 'generic', country: 'KZ', region: null },
+  g5_harbin: { label: 'Harbin', style: 'generic', country: 'CN', region: 'CN-HL' },
+  g5_rabat: { label: 'Rabat', style: 'generic', country: 'MA', region: null },
+  g5_joburg: { label: 'Johannesburg', style: 'generic', country: 'ZA', region: null },
+  g5_hanoi: { label: 'Hanoi', style: 'generic', country: 'VN', region: null },
+  g5_melbourne: { label: 'Melbourne', style: 'generic', country: 'AU', region: null },
+  g5_iowacity: { label: 'Iowa City, Iowa', style: 'us', country: 'US', region: 'US-IA' }
 };
 const GROUPS = { z14: { maxzoom: 14, label: 'cities' }, z13: { maxzoom: 13, label: 'countryside' } };
 

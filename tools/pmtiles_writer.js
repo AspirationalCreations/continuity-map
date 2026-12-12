@@ -130,14 +130,15 @@ function directory(entries) {
 }
 /* gzip at level 9 with the header's OS byte (offset 9) always 3, Unix: zlib writes the building machine's own (10 on
    Windows), so an archive would differ by a byte a blob between machines (0.8.3: rebuilt byte for byte anywhere) */
-function gz(buf) { const z = zlib.gzipSync(buf, { level: 9 }); z[9] = 3; return z; }
+const own = o => o.buffer.byteLength > o.length + 64 ? Buffer.from(o) : o;   /* zlib's sync result is a view of a 16 KB chunk at least: a copy, so the many small tiles held in memory hold only themselves (Sakha's region job ran out of 16 GB, 2026-12-12) */
+function gz(buf) { const z = own(zlib.gzipSync(buf, { level: 9 })); z[9] = 3; return z; }
 /* (0.8.10, G1b) Brotli at its best (quality 11): ~10% under gzip 9 on the regions; the page reads it with
    src/vendor/brotli-dec.js. The window fitted to the tile (the smallest that holds it, 2^10 to 2^24): a decoder
    allocates its ring buffer by the window, so a 16 MB window cost 16 MB a tile decoded (test_slice's heap). The same
    bytes on every run (no timestamps in Brotli) */
 function br(buf) {
   let w = 10; while (w < 24 && (1 << w) - 16 < buf.length) w++;
-  return zlib.brotliCompressSync(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_LGWIN]: w, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length } });
+  return own(zlib.brotliCompressSync(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_LGWIN]: w, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length } }));
 }
 const ROOT_MAX = 16384 - 127, LEAF = 4096;
 /* tiles: [{ z, x, y, data (an uncompressed MVT Buffer) }]; meta: the metadata object (name, vector_layers, …) and the
