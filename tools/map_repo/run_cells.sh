@@ -28,6 +28,7 @@ for c in $CELLS; do
     for f in extract.json derive.json empty.json area.parquet; do [ -f "$d/$f" ] && cp "$d/$f" "$OUT/$RELEASE/$c/"; done
     # (the stage outputs gzipped, ~5x smaller on Drive: slice_region.js reads .ndjson.gz as .ndjson)
     [ -d "$d/out" ] && cp -r "$d/out" "$OUT/$RELEASE/$c/" && gzip -6 "$OUT/$RELEASE/$c/out/"*.ndjson
+    mkdir -p "$OUT/$RELEASE/_done" && : > "$OUT/$RELEASE/_done/$c"   # (cells.yml's list job reads these markers)
     echo "kept $c: $(du -sh "$OUT/$RELEASE/$c" | cut -f1)"
   else
     echo "FAILED $c (logged in regions/$REGION.log; retried on the next run)"; FAILED=$((FAILED + 1))

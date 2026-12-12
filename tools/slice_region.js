@@ -219,7 +219,8 @@ function archive(rg, work, out, release) {
     fs.writeFileSync(path.join(out, file), buf);
     const k = man.areas.length, outline = [];
     eachLine(path.join(gd, 'search', 'outlines.ndjson'), l => { const og = ST.geo(JSON.parse(l).geom); if (!og) return; (og.type === 'Polygon' ? [og.coordinates] : og.coordinates).forEach(pl => outline.push(pl.map(r => r.map(c => [Math.round(c[0] * 1e4) / 1e4, Math.round(c[1] * 1e4) / 1e4])))); });
-    man.areas.push({ id, label, file, bytes: buf.length, bounds, center, minzoom: ST.MINZOOM, maxzoom, style: R.style, seeds: counts.seeds, tiles: all.length, outline, units: grp.units });
+    man.areas.push({ id, label, file, bytes: buf.length, bounds, center, minzoom: ST.MINZOOM, maxzoom, style: R.style, seeds: counts.seeds, tiles: all.length, outline, units: grp.units,
+      fmt: SF.VERSION, country: R.country, region: R.region || '' });   /* (G2: enough for a page to open the archive only when its view comes: no header read before) */
     const PI = {};
     eachLine(path.join(gd, 'search', 'settlements.ndjson'), l => { const s = JSON.parse(l); const i = man.places.length; if (PI[s.unit + '|' + s.name] == null) PI[s.unit + '|' + s.name] = i; if (PI[s.name] == null) PI[s.name] = i; man.places.push([s.name, s.subtype === 'locality' || s.subtype === 'localadmin' ? (s.class || 'village') : 'neighbourhood', ST.R2(s.lon), ST.R2(s.lat), k, s.chain || '']); });
     eachLine(path.join(gd, 'search', 'streets.ndjson'), l => { const s = JSON.parse(l); const pi = PI[s.unit + '|' + s.place] != null ? PI[s.unit + '|' + s.place] : PI[s.place]; man.streets.push([s.name, pi != null ? pi : -1, k, s.w, s.s, s.e, s.n, s.lo == null ? 0 : s.lo, s.hi == null ? 0 : s.hi]); });

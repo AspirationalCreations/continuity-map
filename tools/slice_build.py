@@ -614,6 +614,55 @@ def tiles(areas, rel, data):
     subprocess.run(cmd, check=True)
 
 
+def selftest():
+    """The numbering and the matching on a made street (tools/test_numbers.js runs it; DuckDB with its spatial
+    extension, no network data): street_key, norm() on Cyrillic, an empty file's typed geometry, street_numbers by the
+    register (a known number in the middle bounds the rest; odd on the left from the town) and made (no register)."""
+    import tempfile
+    T = tempfile.mkdtemp(prefix='cw_numbers_'); d = os.path.join(T, 'rel', 'cell'); os.makedirs(d); os.makedirs(os.path.join(T, 'osm'))
+    con = connect(False); fails = []
+    def ok(c, what):
+        print(('  ok   ' if c else '  FAIL ') + what, flush=True)
+        if not c: fails.append(what)
+    ok(street_key('улица Ленина') == street_key('Ленина ул.') == 'ленина' and street_key('Береговая 1-я') == street_key('1-я Береговая')
+       and street_key('проспект Карла Маркса') == street_key('Карла Маркса пр-кт'), 'street_key drops the type words and sorts the rest')
+    V = dict(KX=1, KY=1, LON0=0, LAT0=0, DIR=d, ST_TOWN='town')
+    run(con, '00_common.sql', V, quiet=True)
+    ok(con.execute("SELECT norm('улица Лёнина') = 'улица ленина', norm('Main St') = 'main street'").fetchone() == (True, True), "norm() keeps Cyrillic (ё as е), spells out St")
+    con.execute("COPY (SELECT 'x' AS id, 'n' AS name, 'x' AS town, 0 AS population, ST_Point(0, 0) AS geometry WHERE false) TO '%s/settlements.parquet' (FORMAT parquet)" % d)
+    ty = typed(con, d)
+    ok(len(ty) == 1 and con.execute('SELECT count(*) FROM %s' % list(ty.values())[0]).fetchone()[0] == 0, 'an empty file read with its geometry typed')
+    con.execute("COPY (SELECT 's1' AS id, 'Тестовск' AS name, 'Тестовск' AS town, 5000 AS population, ST_Point(-100, 0) AS geometry) TO '%s/settlements.parquet' (FORMAT parquet)" % d)
+    # two streets: Тестовая (in the register: odd 1-25, even 2-30) along y = 0, x 0-1000; Новая (not in it) along y = 500
+    reg = [('Тестовый р-н', 'Тестовск', 'Тестовая', n) for n in list(range(1, 26, 2)) + list(range(2, 31, 2))]
+    con.execute("CREATE TABLE gr (district VARCHAR, place VARCHAR, street VARCHAR, n INTEGER)")
+    con.executemany('INSERT INTO gr VALUES (?, ?, ?, ?)', reg)
+    con.execute("COPY gr TO '%s/osm/selftest_gar.parquet' (FORMAT parquet)" % T)
+    con.execute("CREATE TABLE rd AS SELECT * FROM (VALUES ('r1', 'улица Тестовая', ST_GeomFromText('LINESTRING (0 0, 1000 0)')), ('r2', 'Новая улица', ST_GeomFromText('LINESTRING (1000 500, 0 500)'))) t(id, name, gm0)")
+    rows = []
+    for k in range(10):
+        x = 50 + 100 * k
+        rows += [('a%02d' % k, x, 20, 'r1', 1), ('b%02d' % k, x, -20, 'r1', -1), ('c%02d' % k, x, 520, 'r2', -1)]
+    con.execute("CREATE TABLE seeds0 (id VARCHAR, cm GEOMETRY, area DOUBLE)")
+    con.executemany('INSERT INTO seeds0 VALUES (?, ST_Point(?, ?), 100)', [(i, x, y) for i, x, y, _, _ in rows])
+    con.execute("CREATE TABLE sroad (id VARCHAR, rid VARCHAR, name VARCHAR, t DOUBLE, side INTEGER)")
+    con.executemany("INSERT INTO sroad VALUES (?, ?, (SELECT name FROM rd WHERE id = ?), 0, ?)", [(i, r, r, sd) for i, x, y, r, sd in rows])
+    con.execute("CREATE TABLE snum AS SELECT s.id, CASE WHEN s.id = 'a04' THEN 9 END AS n, CASE WHEN s.id = 'a04' THEN 'in' END AS how, r.name AS street FROM sroad s JOIN rd r ON r.id = s.rid")
+    con.execute("CREATE TABLE counts AS SELECT 0 AS seeds")
+    REGIONS['selftest'] = dict(gar='--')
+    c = street_numbers(con, dict(unit_of='selftest'), d, T, V)
+    got = dict(con.execute('SELECT id, n FROM snum').fetchall()); how = dict(con.execute('SELECT id, how FROM snum').fetchall())
+    a = [got['a%02d' % k] for k in range(10)]; b = [got['b%02d' % k] for k in range(10)]; cc = [got['c%02d' % k] for k in range(10)]
+    ok(a[:4] == [1, 3, 5, 7] and a[4] == 9, 'the left side below the known 9: the register\'s 1, 3, 5, 7 %r' % a)
+    ok(all(x % 2 == 1 for x in a) and a == sorted(a) and len(set(a)) == 10 and max(a) <= 25, 'the left side odd, rising, from the register %r' % a)
+    ok(all(x % 2 == 0 for x in b) and b == sorted(b) and len(set(b)) == 10 and max(b) <= 30, 'the right side even, rising, from the register %r' % b)
+    ok(all(how['b%02d' % k] == 'gar' for k in range(10)) and how['a04'] == 'in', 'how: the register\'s, the known number kept')
+    ok(set(cc) == set(range(1, 20, 2)) and all(how['c%02d' % k] == 'gen' for k in range(10)), 'a street not in the register: made, 1-19 odd on its one side %r' % cc)
+    ok(c.get('streets_register') == 1 and c.get('streets_made') == 1, 'one street by the register, one made %r' % c)
+    del REGIONS['selftest']; shutil.rmtree(T, ignore_errors=True)
+    print('selftest: %d failed' % len(fails)); return not fails
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--stage', default='all')
@@ -625,7 +674,9 @@ def main():
     ap.add_argument('--limit', type=int, default=0, help='with --region: only the first N units')
     ap.add_argument('--only', default='', help='with --region: only these units (ids)')
     ap.add_argument('--min-free', type=float, default=15, help='with --region: stop when the system disk has fewer GB free')
+    ap.add_argument('--selftest', action='store_true', help='the numbering and matching on a made street (tools/test_numbers.js)')
     a = ap.parse_args()
+    if a.selftest: sys.exit(0 if selftest() else 1)
     global THEMES
     THEMES = [x for x in a.themes.split(',') if x]
     if a.region:

@@ -30,7 +30,39 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The cells already on Drive, listed once for the 20 shards (each listing Drive itself ran out its request quota):
+  # one flat folder _done/ of empty markers, one a cell (run_cells.sh writes them). A release without it yet (cells from
+  # before the markers) is listed once by rclone's batched listing and its markers written.
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DRIVE: ${{ secrets.RCLONE_CONF != '' }}
+      DEST: drive:continuity-cloud/overture/${{ inputs.release }}
+    outputs:
+      done: ${{ steps.done.outputs.done }}
+    steps:
+      - name: The cells done
+        id: done
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+        run: |
+          : > done.txt
+          if [ "$DRIVE" = true ] && [ "${{ inputs.redo }}" != true ]; then
+            sudo apt-get install -y -qq rclone > /dev/null
+            mkdir -p ~/.config/rclone && umask 077 && printf '%s\n' "$RCLONE_CONF" | tr -d '\r' | sed '1s/^\xEF\xBB\xBF//' > ~/.config/rclone/rclone.conf
+            rclone lsf "$DEST/_done" --files-only > done.txt 2>/dev/null || true
+            if [ ! -s done.txt ]; then
+              rclone lsf -R --fast-list --files-only --include '*/derive.json' --include '*/empty.json' "$DEST" | cut -d/ -f1 | sort -u > done.txt || true
+              mkdir -p m && while read -r c; do [ -n "$c" ] && : > "m/$c"; done < done.txt
+              [ -s done.txt ] && rclone copy m "$DEST/_done" --transfers 16 && echo "markers written for $(wc -l < done.txt) cells"
+            fi
+          fi
+          echo "$(wc -l < done.txt) cells already on Drive"
+          echo "done=$(tr '\n' ' ' < done.txt)" >> "$GITHUB_OUTPUT"
+
   cells:
+    needs: list
     runs-on: ubuntu-latest
     timeout-minutes: 355
     strategy:
@@ -58,6 +90,7 @@ jobs:
         if: env.DRIVE == 'true'
         env:
           RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+          DONE: ${{ needs.list.outputs.done }}
         run: |
           sudo apt-get install -y -qq rclone > /dev/null
           # A secret set from Windows PowerShell arrives with CRLF line ends (and maybe a BOM): strip both.
@@ -65,9 +98,8 @@ jobs:
           # Fail here, before the cells, if the remote is missing or Drive refuses (only remote names are printed).
           rclone listremotes | grep -qx 'drive:' || { echo "no remote named drive in RCLONE_CONF; remotes: $(rclone listremotes | tr '\n' ' ')"; exit 1; }
           rclone mkdir "$DEST" || { rclone version | head -1; head -c 12 ~/.config/rclone/rclone.conf | od -c | head -2; awk -F= '{ printf "%s (%d chars)\n", $1, length($0) - length($1) }' ~/.config/rclone/rclone.conf; exit 1; }   # structure only, never values
-          rclone lsf -R --files-only --include '*/derive.json' --include '*/empty.json' "$DEST" | cut -d/ -f1 | sort -u > /mnt/cw/done.txt
+          printf '%s' "$DONE" | tr ' ' '\n' | sed '/^$/d' > /mnt/cw/done.txt   # (the list job's, below: none when redo)
           echo "$(wc -l < /mnt/cw/done.txt) cells already on Drive"
-          if [ "${{ inputs.redo }}" = true ]; then : > /mnt/cw/done.txt; echo "redo: every cell again"; fi
           # (a region with OpenStreetMap house numbers: osm.yml put them on Drive; slice_build.py reads <data>/osm/)
           mkdir -p /mnt/cw/data/osm   # (a region without OSM numbers has none on Drive: an empty folder)
           rclone copy drive:continuity-cloud/osm /mnt/cw/data/osm --include '${{ inputs.region }}.*' --include '${{ inputs.region }}_gar.*' && ls -la /mnt/cw/data/osm
