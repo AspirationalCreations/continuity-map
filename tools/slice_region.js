@@ -27,7 +27,7 @@ const URBAN = 300, BZ = 10, LOWZ = 9;
    of CITY_POP people or more (a disc of CITY_DENSITY people a km2 around its point), a zoom-10 tile is a city when its
    large buildings (BIG_M2 or more) are at least BIG a km2 and BIG_SHARE of its seeds. Measured (A_g2.md): Novosibirsk's
    districts 6.7-18.5 large a km2, 5.8-12% of seeds; Benelux's suburbs under URBAN mostly 3.5-5% (they stay countryside) */
-const CITY_POP = 100000, CITY_DENSITY = 3000, BIG_M2 = 600, BIG = 6, BIG_SHARE = 0.05;
+const CITY_POP = 100000, CITY_DENSITY = 3000, BIG_M2 = 600, BIG = 6, BIG_SHARE = 0.05, CORE = 1000, CORE_Z = 13;
 const REGIONS = {
   michigan: { label: 'Michigan', style: 'us', country: 'US', region: 'US-MI' },
   belgium: { label: 'Belgium', style: 'be', country: 'BE', region: 'BE' },
@@ -89,7 +89,8 @@ class Sink {   /* buffered appends to many files */
 
 /* the group of a bucket (G2, after the cells: a unit is no longer a place, a cell may be a town and its farmland):
    each zoom-10 tile is a city (max zoom 14) when its own seeds are more than URBAN a km2 of the tile, or it lies in a
-   large locality's reach (CITY_POP) with many large buildings (BIG, BIG_SHARE), else countryside */
+   large locality's reach (CITY_POP) with many large buildings (BIG, BIG_SHARE), or holds a compact core (a zoom-13 tile
+   of more than CORE seeds a km2), else countryside */
 function bucketKm2(k) {
   const [x, y] = k.split('_').map(Number), b = tileBounds(BZ, x, y), R = 6371.0088, rad = Math.PI / 180;
   return R * R * (b[2] - b[0]) * rad * Math.abs(Math.sin(b[3] * rad) - Math.sin(b[1] * rad));
@@ -98,8 +99,12 @@ function bucket(rg, dir, work) {
   const units = JSON.parse(fs.readFileSync(path.join(dir, 'regions', rg + '.json'), 'utf8')).units.filter(u => fs.existsSync(path.join(dir, u.id, 'derive.json')));
   fs.rmSync(work, { recursive: true, force: true }); fs.mkdirSync(work, { recursive: true });
   /* pass 1: the seeds of each bucket (its own, no margin) */
-  const own = {}, big2 = {}, n = Math.pow(2, BZ);
-  units.forEach(u => eachLine(path.join(dir, u.id, 'out', 'seeds.ndjson'), l => { const s = JSON.parse(l), k = tileX(s.lon, BZ) + '_' + tileY(s.lat, BZ); own[k] = (own[k] || 0) + 1; if (s.area >= BIG_M2) big2[k] = (big2[k] || 0) + 1; }));
+  const own = {}, big2 = {}, c13 = {}, n = Math.pow(2, BZ);
+  units.forEach(u => eachLine(path.join(dir, u.id, 'out', 'seeds.ndjson'), l => { const s = JSON.parse(l), k = tileX(s.lon, BZ) + '_' + tileY(s.lat, BZ); own[k] = (own[k] || 0) + 1; if (s.area >= BIG_M2) big2[k] = (big2[k] || 0) + 1; const k13 = tileX(s.lon, CORE_Z) + '_' + tileY(s.lat, CORE_Z); c13[k13] = (c13[k13] || 0) + 1; }));
+  /* (a compact core: a zoom-13 tile of more than CORE seeds a km2 makes its bucket a city, the zoom-10 mean however low:
+     Washington's 274 a km2 hid a core of 1359, whose zoom-13 tile was 327 KB raw) */
+  const coreOf = {}; for (const k13 of Object.keys(c13)) { const [x, y] = k13.split('_').map(Number), f = Math.pow(2, CORE_Z - BZ), b = tileBounds(CORE_Z, x, y), R = 6371.0088, rad = Math.PI / 180;
+    const km2 = R * R * (b[2] - b[0]) * rad * Math.abs(Math.sin(b[3] * rad) - Math.sin(b[1] * rad)), k = Math.floor(x / f) + '_' + Math.floor(y / f); if (c13[k13] / km2 > CORE) coreOf[k] = true; }
   const big = new Map();
   units.forEach(u => eachLine(path.join(dir, u.id, 'out', 'settlements.ndjson'), l => {
     const s = JSON.parse(l);
@@ -116,7 +121,8 @@ function bucket(rg, dir, work) {
   }
   console.log('  ' + big.size + ' localities of ' + CITY_POP + ' or more: ' + town.size + ' zoom-10 tiles in their reach');
   const massive = k => town.has(k) && (big2[k] || 0) / bucketKm2(k) >= BIG && (big2[k] || 0) >= BIG_SHARE * (own[k] || 0);
-  const gOf = k => (own[k] || 0) / bucketKm2(k) > URBAN || massive(k) ? 'z14' : 'z13';
+  const gOf = k => (own[k] || 0) / bucketKm2(k) > URBAN || massive(k) || coreOf[k] ? 'z14' : 'z13';
+  console.log('  ' + Object.keys(coreOf).filter(k => (own[k] || 0) / bucketKm2(k) <= URBAN && !massive(k)).length + ' cities by a compact core (a zoom-13 tile over ' + CORE + ' a km2)');
   console.log('  ' + [...town].filter(k => massive(k) && (own[k] || 0) / bucketKm2(k) <= URBAN).length + ' of them cities by their large buildings');
   const sink = new Sink(), G = {};
   for (const g of Object.keys(GROUPS)) G[g] = { names: new Set(), buckets: new Set(), km2: 0, units: new Set(), seeds: 0, sources: new Set(), tiger: 0, ghsl: 0 };
