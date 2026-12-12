@@ -8,8 +8,12 @@
              the lore rebuilds)
      clear   polygons [[lon, lat], …]: the seeds there (and the 2035 layer's buildings) are not raised
      build   the lore's buildings: { name, parts: [{ foot: [[lon, lat], …], h, h0, colour }] }, drawn as landmarks
+    skyline districts where the lore's 2035 raised more towers than today's: [{ name, area: [[lon, lat], …], core: [lon,
+            lat], r (m: the core's reach), share (of the area's raisable seeds: post-1976, not houses, at least minA m²),
+            minA, floors: [low, high] (at the core; half the extra at the reach) }]: the worker raises those seeds, by
+            their hash, into towers with setbacks (the real towers, kept footprints, are never touched)
    ACCESSORS: .entries() (those on) · .hidden() → [GERS ids] · .hiddenParts() → [short ids] (parts carry their building's
-   short id, shortId(g)) · .table() → { clear: [[[x, y], …]] in world units (0..1) } for the worker · .geojson() → the
+   short id, shortId(g)) · .table() → { clear: [[[x, y], …]], sky: [{ area, core, r, share, minA, f0, f1 }] in world units (0..1) } for the worker · .geojson() → the
    built parts as a FeatureCollection (props: render_height, render_min_height, colour, name)
    · .shortId(g) → FNV-1a of the id in base 36 (tools/slice_tiles.js writes the same on each part as `b`)
    ===================================================================== */
@@ -37,6 +41,18 @@
           { foot: [[-74.013185, 40.7121641], [-74.0132084, 40.7121321], [-74.0131662, 40.7121143], [-74.0131428, 40.7121463]], h: 526, h0: 417, colour: '#d0d0d0' }] },
         { name: '2 World Trade Center (South Tower)', parts: [
           { foot: [[-74.0132262, 40.7114171], [-74.0135918, 40.7109195], [-74.0129348, 40.7106421], [-74.0125692, 40.7111397]], h: 415, h0: 0, colour: SKIN }] }
+      ] },
+    /* the skyline: the 2035 of this world built higher than ours (the creator, 2026-12-12: "even more impressive than it
+       is today"); the areas follow today's tall districts and the lots likely to have gone up first */
+    { id: 'nyc_skyline_2035', label: 'New York\'s 2035 skyline', on: true, status: 'provisional',
+      why: 'The creator, 2026-12-12 (provisional): the skyline more impressive than today\'s. Switch off for today\'s heights.',
+      skyline: [
+        { name: 'Midtown', area: [[-73.9990, 40.7530], [-73.9745, 40.7428], [-73.9605, 40.7610], [-73.9850, 40.7712]], core: [-73.9805, 40.7560], r: 1500, share: 0.30, minA: 250, floors: [40, 115] },
+        { name: 'Financial District', area: [[-74.0170, 40.7030], [-74.0110, 40.7005], [-74.0040, 40.7040], [-73.9990, 40.7085], [-74.0050, 40.7150], [-74.0105, 40.7170], [-74.0160, 40.7140]], core: [-74.0090, 40.7075], r: 900, share: 0.30, minA: 250, floors: [40, 105] },
+        { name: 'Hudson Yards', area: [[-74.0085, 40.7500], [-74.0015, 40.7470], [-73.9945, 40.7560], [-74.0020, 40.7600]], core: [-74.0010, 40.7535], r: 600, share: 0.40, minA: 250, floors: [45, 110] },
+        { name: 'Jersey City', area: [[-74.0445, 40.7110], [-74.0310, 40.7110], [-74.0290, 40.7300], [-74.0420, 40.7310]], core: [-74.0350, 40.7190], r: 900, share: 0.25, minA: 250, floors: [35, 85] },
+        { name: 'Long Island City', area: [[-73.9590, 40.7400], [-73.9395, 40.7400], [-73.9360, 40.7525], [-73.9520, 40.7565]], core: [-73.9440, 40.7475], r: 700, share: 0.25, minA: 250, floors: [35, 80] },
+        { name: 'Downtown Brooklyn', area: [[-73.9935, 40.6865], [-73.9775, 40.6845], [-73.9765, 40.6965], [-73.9905, 40.6985]], core: [-73.9840, 40.6915], r: 700, share: 0.25, minA: 250, floors: [35, 85] }
       ] }
   ];
 
@@ -53,9 +69,15 @@
     return [(p[0] + 180) / 360, 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)];
   }
   L.table = function () {
-    var clear = [];
-    L.entries().forEach(function (e) { (e.clear || []).forEach(function (pl) { clear.push(pl.map(world)); }); });
-    return { clear: clear };
+    var clear = [], sky = [];
+    L.entries().forEach(function (e) {
+      (e.clear || []).forEach(function (pl) { clear.push(pl.map(world)); });
+      (e.skyline || []).forEach(function (d) {
+        var c = world(d.core), mpw = 40075016.686 * Math.cos(d.core[1] * Math.PI / 180);   /* (meters a world unit at the core) */
+        sky.push({ area: d.area.map(world), core: c, r: d.r / mpw, share: d.share, minA: d.minA, f0: d.floors[0], f1: d.floors[1] });
+      });
+    });
+    return { clear: clear, sky: sky };
   };
   L.geojson = function () {
     var f = [];
