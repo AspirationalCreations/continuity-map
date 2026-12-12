@@ -1,0 +1,72 @@
+# The world's land cover (G3; notes/A_g3.md in the game's repository): ESA WorldCover 2021's COGs (AWS Open Data,
+# read anonymously) into paletted PNG tiles by tools/world_cover.py, the top zoom in 16 shards (each a tar on Drive,
+# continuity-cloud/cover/<maxz>/shard_<i>.tar; a shard already there is skipped: a rerun resumes), then one job
+# makes the lower zooms and packs world_cover.pmtiles (tools/world_cover_pack.js) into
+# continuity-cloud/archives/cover/. Manual only; read-only token; the Drive secret reaches only rclone.
+name: Land cover
+on:
+  workflow_dispatch:
+    inputs:
+      maxz: { description: 'Top zoom (9: about 0.5 GB; 10: about 4x)', required: true, default: '9' }
+permissions:
+  contents: read
+concurrency:
+  group: cover-${{ inputs.maxz }}
+  cancel-in-progress: false
+jobs:
+  shards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    env:
+      DEST: drive:continuity-cloud/cover/${{ inputs.maxz }}
+      MAXZ: ${{ inputs.maxz }}
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with: { persist-credentials: false }
+      - name: Tools
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_OWN }}
+        run: |
+          sudo apt-get install -y -qq rclone > /dev/null
+          mkdir -p ~/.config/rclone && umask 077 && printf '%s\n' "$RCLONE_CONF" | tr -d '\r' | sed '1s/^\xEF\xBB\xBF//' > ~/.config/rclone/rclone.conf
+          pip install -q rasterio==1.5.2 numpy
+      - name: The shard
+        run: |
+          if rclone lsf "$DEST/shard_$SHARD.tar" 2>/dev/null | grep -q tar; then echo "shard $SHARD already on Drive"; exit 0; fi
+          sudo mkdir -p /mnt/cw && sudo chown "$USER" /mnt/cw
+          # (four processes a runner, each a quarter of this shard: the work is reading and resampling)
+          for j in 0 1 2 3; do python3 tools/world_cover.py --box=-180,-85,180,85 --out /mnt/cw/t --maxz "$MAXZ" --shard $((SHARD * 4 + j))/64 > /mnt/cw/log$j.txt 2>&1 & done
+          wait; tail -2 /mnt/cw/log*.txt
+          tar -C /mnt/cw -cf /mnt/cw/shard_$SHARD.tar t
+          ls -la /mnt/cw/shard_$SHARD.tar
+          rclone copy /mnt/cw/shard_$SHARD.tar "$DEST" --stats-one-line
+  pack:
+    needs: shards
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      SRC: drive:continuity-cloud/cover/${{ inputs.maxz }}
+      DEST: drive:continuity-cloud/archives/cover
+      MAXZ: ${{ inputs.maxz }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with: { persist-credentials: false }
+      - name: The archive
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_OWN }}
+        run: |
+          sudo apt-get install -y -qq rclone > /dev/null
+          mkdir -p ~/.config/rclone && umask 077 && printf '%s\n' "$RCLONE_CONF" | tr -d '\r' | sed '1s/^\xEF\xBB\xBF//' > ~/.config/rclone/rclone.conf
+          pip install -q rasterio==1.5.2 numpy
+          sudo mkdir -p /mnt/cw && sudo chown "$USER" /mnt/cw
+          rclone copy "$SRC" /mnt/cw/tars --include 'shard_*.tar' --stats-one-line
+          ls /mnt/cw/tars | wc -l
+          for f in /mnt/cw/tars/*.tar; do tar -C /mnt/cw -xf "$f"; done
+          python3 tools/world_cover.py --box=-180,-85,180,85 --out /mnt/cw/t --maxz "$MAXZ" --pyramid-only | tail -12
+          node --max-old-space-size=12000 tools/world_cover_pack.js /mnt/cw/t /mnt/cw/world_cover_z$MAXZ.pmtiles
+          rclone copy /mnt/cw/world_cover_z$MAXZ.pmtiles "$DEST" --stats-one-line
