@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One shard of a region's cells, on a GitHub runner (cells.yml): each cell extracted from Overture and derived
-# (tools/slice_build.py), its outputs kept (extract.json, derive.json or empty.json, area.parquet, out/) in
+# (tools/slice_build.py), its outputs kept (extract.json, derive.json or empty.json, area.parquet, out/*.ndjson.gz) in
 # OUT/<release>/<cell>/ and its raw downloads deleted. Cells listed in DONE (one id a line) are skipped. New cells stop
 # starting after BUDGET seconds, so the job ends inside GitHub's 6 hours. Shards are dealt by size (largest first),
 # so they take about the same time.
@@ -26,7 +26,8 @@ for c in $CELLS; do
   if [ -f "$d/derive.json" ] || [ -f "$d/empty.json" ]; then
     mkdir -p "$OUT/$RELEASE/$c"
     for f in extract.json derive.json empty.json area.parquet; do [ -f "$d/$f" ] && cp "$d/$f" "$OUT/$RELEASE/$c/"; done
-    [ -d "$d/out" ] && cp -r "$d/out" "$OUT/$RELEASE/$c/"
+    # (the stage outputs gzipped, ~5x smaller on Drive: slice_region.js reads .ndjson.gz as .ndjson)
+    [ -d "$d/out" ] && cp -r "$d/out" "$OUT/$RELEASE/$c/" && gzip -6 "$OUT/$RELEASE/$c/out/"*.ndjson
     echo "kept $c: $(du -sh "$OUT/$RELEASE/$c" | cut -f1)"
   else
     echo "FAILED $c (logged in regions/$REGION.log; retried on the next run)"; FAILED=$((FAILED + 1))

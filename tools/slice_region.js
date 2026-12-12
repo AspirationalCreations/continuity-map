@@ -19,7 +19,7 @@
                  to the page's map/slice.js), in --out (default <data>/archives: never the repository).
    ===================================================================== */
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), { StringDecoder } = require('string_decoder');
 const W = require('./pmtiles_writer.js'), ST = require('./slice_tiles.js'), SF = require('../src/data/seed_format.js');
 const ARG = k => { const i = process.argv.indexOf('--' + k); return i >= 0 ? process.argv[i + 1] : null; };
 const URBAN = 300, BZ = 10, LOWZ = 9;
@@ -40,14 +40,20 @@ const GROUPS = { z14: { maxzoom: 14, label: 'cities' }, z13: { maxzoom: 13, labe
 
 /* lines of an NDJSON file, one at a time (no whole file in memory) */
 function eachLine(f, fn) {
+  /* (G2: a cell's out/*.ndjson may be gzipped, .ndjson.gz, as the Earth run keeps them on Drive; the text decoded
+     across the chunks' edges: a letter of two or more bytes cut by an edge (Cyrillic) was spoiled before) */
+  if (!fs.existsSync(f) && fs.existsSync(f + '.gz')) f += '.gz';
   if (!fs.existsSync(f)) return;
-  const fd = fs.openSync(f, 'r'), buf = Buffer.alloc(1 << 22); let rest = '', n;
-  while ((n = fs.readSync(fd, buf, 0, buf.length, null)) > 0) {
-    const s = rest + buf.toString('utf8', 0, n), parts = s.split('\n'); rest = parts.pop();
-    for (const l of parts) if (l) fn(l);
+  const dec = new StringDecoder('utf8'); let rest = '';
+  const take = (b, n) => { const parts = (rest + dec.write(n == null ? b : b.subarray(0, n))).split('\n'); rest = parts.pop(); for (const l of parts) if (l) fn(l); };
+  if (f.endsWith('.gz')) { const b = zlib.gunzipSync(fs.readFileSync(f)); for (let i = 0; i < b.length; i += 1 << 22) take(b.subarray(i, i + (1 << 22))); }
+  else {
+    const fd = fs.openSync(f, 'r'), buf = Buffer.alloc(1 << 22); let n;
+    while ((n = fs.readSync(fd, buf, 0, buf.length, null)) > 0) take(buf, n);
+    fs.closeSync(fd);
   }
+  rest += dec.end();
   if (rest) fn(rest);
-  fs.closeSync(fd);
 }
 function bboxOf(g) {
   let x0 = 180, y0 = 90, x1 = -180, y1 = -90;
@@ -127,7 +133,7 @@ function bucket(rg, dir, work) {
     eachLine(path.join(out, 'settlements.ndjson'), l => { const s = JSON.parse(l); put('settlements', l, [s.lon, s.lat, s.lon, s.lat], true); sink.add(path.join(work, g0, 'search', 'settlements.ndjson'), JSON.stringify(Object.assign({ unit: u.id }, s))); });
     hit(g0);
     eachLine(path.join(out, 'streets.ndjson'), l => { const s = JSON.parse(l); Object.keys(G).forEach(g => G[g].names.add(s.name)); sink.add(path.join(work, g0, 'search', 'streets.ndjson'), JSON.stringify(Object.assign({ unit: u.id }, s))); });
-    const ol = path.join(out, 'outline.ndjson'); if (fs.existsSync(ol)) sink.add(path.join(work, g0, 'search', 'outlines.ndjson'), fs.readFileSync(ol, 'utf8').split('\n')[0]);
+    let ol = null; eachLine(path.join(out, 'outline.ndjson'), l => { if (ol == null) ol = l; }); if (ol != null) sink.add(path.join(work, g0, 'search', 'outlines.ndjson'), ol);
     console.log('  bucket [' + (i + 1) + '/' + units.length + '] ' + u.id + ' (' + der.seeds + ' seeds)');
   });
   sink.flush();

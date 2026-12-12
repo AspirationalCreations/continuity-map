@@ -212,7 +212,12 @@ def stac_index(con, rel, data):
 def files_for(con, index, coll, x0, y0, x1, y1):
     rows = con.execute("SELECT href FROM read_parquet('%s') WHERE collection = '%s' AND bbox.xmin <= %r AND bbox.xmax >= %r AND bbox.ymin <= %r AND bbox.ymax >= %r ORDER BY href"
                        % (index, coll, x1, x0, y1, y0)).fetchall()
-    if not rows: raise SystemExit('no %s file meets %r' % (coll, (x0, y0, x1, y1)))
+    if not rows:
+        # (G2, proving run 3: Overture has no address file near Egypt: the collection's first file, whose bbox
+        #  filter then reads no row, keeps the stage's columns typed; an area with no file at all is still an error)
+        rows = con.execute("SELECT href FROM read_parquet('%s') WHERE collection = '%s' ORDER BY href LIMIT 1" % (index, coll)).fetchall()
+        if not rows: raise SystemExit('no %s file in the release' % coll)
+        print('  (no %s file meets the area: none of its rows)' % coll, flush=True)
     return '[' + ', '.join("'%s'" % r[0] for r in rows) + ']'
 
 
