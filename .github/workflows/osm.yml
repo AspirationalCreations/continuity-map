@@ -24,7 +24,7 @@ jobs:
         with: { python-version: '3.12' }
       - name: osmium, DuckDB, rclone
         env:
-          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+          RCLONE_CONF: ${{ secrets.RCLONE_OWN }}
         run: |
           sudo apt-get install -y -qq osmium-tool rclone > /dev/null && osmium --version | head -1
           pip install --quiet duckdb==2.0.1

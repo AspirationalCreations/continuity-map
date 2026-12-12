@@ -1,6 +1,8 @@
-# One time (2026-12-12): Drive moves from rclone's shared Google client (secret RCLONE_CONF) to the creator's own
-# (secret RCLONE_OWN, scope drive.file). A drive.file sign-in sees only what it created, so continuity-cloud/ is copied
-# through the runner from the old sign-in to the new one (a new folder of the same name, owned by the new client).
+# Before publishing (CLAUDE.md, the cloud map pipeline): the creator's own sign-in (secret RCLONE_OWN, since 2026-12-12)
+# reaches the whole Drive (rclone authorize asks for scope drive). A narrow sign-in (scope drive.file, secret
+# RCLONE_NARROW: `rclone config create drive drive client_id=… client_secret=… scope=drive.file`, then
+# `rclone config show drive`) sees only what it created, so continuity-cloud/ is copied through the runner from the
+# current sign-in to the narrow one (a new folder of the same name); then the workflows move to RCLONE_NARROW.
 # mode: check (the new sign-in works; both folders' sizes), copy (the copy, resumable: files already there skipped),
 # verify (rclone check by size). Manual only; read-only token; the secrets reach only these steps.
 name: Drive migration
@@ -19,11 +21,11 @@ jobs:
     steps:
       - name: Both sign-ins
         env:
-          OLD: ${{ secrets.RCLONE_CONF }}
-          NEW: ${{ secrets.RCLONE_OWN }}
+          OLD: ${{ secrets.RCLONE_OWN }}
+          NEW: ${{ secrets.RCLONE_NARROW }}
         run: |
           [[ "$MODE" =~ ^(check|copy|verify)$ ]] || { echo "bad mode"; exit 1; }
-          [ -n "$NEW" ] || { echo "RCLONE_OWN is empty or missing"; exit 1; }
+          [ -n "$NEW" ] || { echo "RCLONE_NARROW is empty or missing"; exit 1; }
           sudo apt-get install -y -qq rclone > /dev/null
           rclone version | head -1
           mkdir -p ~/.config/rclone && umask 077

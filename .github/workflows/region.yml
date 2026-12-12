@@ -21,7 +21,7 @@ jobs:
         with: { persist-credentials: false }
       - name: rclone and the cells
         env:
-          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+          RCLONE_CONF: ${{ secrets.RCLONE_OWN }}
         run: |
           sudo apt-get install -y -qq rclone > /dev/null
           mkdir -p ~/.config/rclone && umask 077 && printf '%s\n' "$RCLONE_CONF" | tr -d '\r' | sed '1s/^\xEF\xBB\xBF//' > ~/.config/rclone/rclone.conf

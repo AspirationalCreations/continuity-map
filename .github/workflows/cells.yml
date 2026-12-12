@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      DRIVE: ${{ secrets.RCLONE_CONF != '' }}
+      DRIVE: ${{ secrets.RCLONE_OWN != '' }}
       DEST: drive:continuity-cloud/overture/${{ inputs.release }}
     outputs:
       done: ${{ steps.done.outputs.done }}
@@ -45,7 +45,7 @@ jobs:
       - name: The cells done
         id: done
         env:
-          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+          RCLONE_CONF: ${{ secrets.RCLONE_OWN }}
         run: |
           : > done.txt
           if [ "$DRIVE" = true ] && [ "${{ inputs.redo }}" != true ]; then
@@ -70,7 +70,7 @@ jobs:
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     env:
-      DRIVE: ${{ secrets.RCLONE_CONF != '' }}   # (true or false only: the value stays out of the environment)
+      DRIVE: ${{ secrets.RCLONE_OWN != '' }}   # (true or false only: the value stays out of the environment)
       DEST: drive:continuity-cloud/overture/${{ inputs.release }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
@@ -89,7 +89,7 @@ jobs:
       - name: rclone (Google Drive)
         if: env.DRIVE == 'true'
         env:
-          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+          RCLONE_CONF: ${{ secrets.RCLONE_OWN }}
           DONE: ${{ needs.list.outputs.done }}
         run: |
           sudo apt-get install -y -qq rclone > /dev/null
