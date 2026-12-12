@@ -1395,6 +1395,29 @@
     ['cai', 'قصر الأمير محمد', 31.23352, 30.04392, 'palace', 'stucco_w']
   ];
   /* @@end */
+  /* THE FACADES BY STYLE (data/vernacular.js WINDOWS: classical, gothic, byzantine, ottoman; the worker turns a part's
+     shape into a drum, a colonnade or a minaret): a look's windows ('tall', 'small') become its style's, and the hand
+     entries' by their id */
+  var FAC = {
+    classical: 'lime limez limeg limel opera portland portland_g portland_cu bath usgran usgran_g usmarble capitol trav madrid_w madrid_p dam_palace zwinger slott bru_stone ' +
+      'stucco_y stucco_w stucco_wr stucco_p stucco_g stucco_g2 stucco_r stucco_o stucco_b stucco_hf winter kremp bolshoi kazan isaac marble_p smolny bellas havana_cap phl_ch rio_tm ' +
+      'theatiner zsol salute cbs ceausescu wawel zamek pombal lis_stone diet greek sand_cu sand_sl stone_cu grey_cu elbe frauend ntheatre obecni sophia hel_cath edi_stone granite_sl',
+    gothic: 'gothic gothic_d koelndom neogothic_m bru_gp sxb_cath edi_dark ducale sev_cath mariacki',
+    byzantine: 'hagia sanmarco',
+    opus: 'byz',
+    ottoman: 'ottoman ottoman_p'
+  }, FACL = {};
+  Object.keys(FAC).forEach(function (f) { FAC[f].split(' ').forEach(function (k) { if (LOOK[k]) FACL[k] = f; }); });
+  var FACE = {
+    classical: 'vie_hofburg vie_neue_burg vie_khm vie_nhm vie_parlament vie_burgtheater vie_staatsoper vie_universitaet vie_musikverein vie_mak vie_boerse vie_albertina vie_karlskirche ' +
+      'vie_peterskirche vie_jesuitenkirche vie_schottenkirche lon_buckingham lon_stpauls lon_horse_guards lon_admiralty_arch lon_banqueting lon_somerset lon_national_gallery lon_st_martin ' +
+      'lon_treasury lon_fco lon_royal_exchange lon_bank lon_mansion_house ber_reichstag ber_dom ber_konzerthaus ber_franz_dom ber_deut_dom ber_humboldt ber_staatsoper ber_zeughaus ber_bode ' +
+      'ber_pergamon ber_alte_nationalgalerie ber_neues_museum ber_hedwig bud_palota bud_bazilika bud_sandor bud_akademia bud_vigado rom_laterano',
+    gothic: 'vie_stephansdom vie_rathaus vie_votivkirche vie_minoritenkirche vie_augustinerkirche vie_michaelerkirche lon_westminster lon_elizabeth lon_abbey lon_guildhall bud_orszaghaz bud_matyas ber_marienkirche',
+    byzantine: 'ist_kucuk_ayasofya'
+  }, FACI = {};
+  Object.keys(FACE).forEach(function (f) { FACE[f].split(' ').forEach(function (k) { FACI[k] = f; }); });
+  E.forEach(function (e) { if (FACI[e.id] && e.wall && /^(tall|small)$/.test(e.wall.win || 'tall')) e.wall.win = FACI[e.id]; });
   X.forEach(function (x) { E.push(fromX(x)); });
   /* THE CITIES' LANDMARK PALETTES: every kept landmark (a church, a palace, a ministry, a museum, a theater: the
      buildings the map keeps whole) within r m of a city's middle that no entry above names and whose map gives no
@@ -1463,7 +1486,7 @@
     if (L[5] === 'pyramidal') { roof.pitch = 52; roof.rise = 140; }
     for (var i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return { id: x[0] + '_' + h.toString(36), label: nm + ', ' + CITY[x[0]], at: [x[2], x[3]], r: 150, name: '^' + nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$',
-      cls: x[4], wall: { col: L[0], mat: L[1], win: L[2] }, roof: roof, gen: 1 };
+      cls: x[4], wall: { col: L[0], mat: L[1], win: FACL[x[5]] && /^(tall|small)$/.test(L[2]) ? FACL[x[5]] : L[2] }, roof: roof, gen: 1 };
   }
   D.AREAS = A;
   D.ENTRIES = E;
