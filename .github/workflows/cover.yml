@@ -34,16 +34,20 @@ jobs:
         run: |
           sudo apt-get install -y -qq rclone > /dev/null
           mkdir -p ~/.config/rclone && umask 077 && printf '%s\n' "$RCLONE_CONF" | tr -d '\r' | sed '1s/^\xEF\xBB\xBF//' > ~/.config/rclone/rclone.conf
-          pip install -q rasterio==1.5.2 numpy
+          pip install -q rasterio==1.5.2 numpy pillow==11.3.0
       - name: The shard
         run: |
-          if rclone lsf "$DEST/shard_$SHARD.tar" 2>/dev/null | grep -q tar; then echo "shard $SHARD already on Drive"; exit 0; fi
+          # (a shard on Drive is kept only at a real size: an empty one, from a run that failed, is made again)
+          sz=$(rclone lsf --format s "$DEST/shard_$SHARD.tar" 2>/dev/null || true)
+          if [ "${sz:-0}" -gt 1000000 ]; then echo "shard $SHARD already on Drive ($sz bytes)"; exit 0; fi
           sudo mkdir -p /mnt/cw && sudo chown "$USER" /mnt/cw
           # (the bucket's list fetched once, before the four processes share it)
           python3 -c "import sys, os; sys.argv=['x']; sys.path.insert(0, 'tools'); import world_cover as w; print(len(w.tile_names(os.path.expanduser('~/.cache/continuity/worldcover_tiles.txt'))), 'source tiles')"
           # (four processes a runner, each a quarter of this shard: the work is reading and resampling)
           for j in 0 1 2 3; do python3 tools/world_cover.py --box=-180,-85,180,85 --out /mnt/cw/t --maxz "$MAXZ" --shard $((SHARD * 4 + j))/64 > /mnt/cw/log$j.txt 2>&1 & done
-          wait; tail -n 2 /mnt/cw/log*.txt
+          fail=0; for j in 0 1 2 3; do wait -n || fail=1; done; tail -n 2 /mnt/cw/log*.txt
+          if [ $fail = 1 ] || grep -q Traceback /mnt/cw/log*.txt; then echo "a process failed"; exit 1; fi
+          [ -d /mnt/cw/t ] || { echo "no tiles"; exit 1; }
           tar -C /mnt/cw -cf /mnt/cw/shard_$SHARD.tar t
           ls -la /mnt/cw/shard_$SHARD.tar
           rclone copy /mnt/cw/shard_$SHARD.tar "$DEST" --stats-one-line
@@ -64,10 +68,11 @@ jobs:
         run: |
           sudo apt-get install -y -qq rclone > /dev/null
           mkdir -p ~/.config/rclone && umask 077 && printf '%s\n' "$RCLONE_CONF" | tr -d '\r' | sed '1s/^\xEF\xBB\xBF//' > ~/.config/rclone/rclone.conf
-          pip install -q rasterio==1.5.2 numpy
+          pip install -q rasterio==1.5.2 numpy pillow==11.3.0
           sudo mkdir -p /mnt/cw && sudo chown "$USER" /mnt/cw
           rclone copy "$SRC" /mnt/cw/tars --include 'shard_*.tar' --stats-one-line
           ls /mnt/cw/tars | wc -l
+          n=$(ls /mnt/cw/tars | wc -l); [ "$n" -ge 16 ] || { echo "only $n of 16 shards on Drive"; exit 1; }
           for f in /mnt/cw/tars/*.tar; do tar -C /mnt/cw -xf "$f"; done
           python3 tools/world_cover.py --box=-180,-85,180,85 --out /mnt/cw/t --maxz "$MAXZ" --pyramid-only | tail -n 12
           node --max-old-space-size=12000 tools/world_cover_pack.js /mnt/cw/t /mnt/cw/world_cover_z$MAXZ.pmtiles
