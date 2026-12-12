@@ -103,6 +103,22 @@ jobs:
           # (a region with OpenStreetMap house numbers: osm.yml put them on Drive; slice_build.py reads <data>/osm/)
           mkdir -p /mnt/cw/data/osm   # (a region without OSM numbers has none on Drive: an empty folder)
           rclone copy drive:continuity-cloud/osm /mnt/cw/data/osm --include '${{ inputs.region }}.*' --include '${{ inputs.region }}_gar.*' && ls -la /mnt/cw/data/osm
+          # (GHSL's tiles from our own copy on Drive first: the JRC's server answers 503 for hours at a time; the shard's
+          #  cells' tiles listed as slice_build.py's ghsl() names them; a tile missing there is fetched from the JRC)
+          python3 - regions/${{ inputs.region }}.json ${{ matrix.shard }} 20 /mnt/cw/done.txt > /mnt/cw/ghsl.txt <<'PY'
+          import json, os, sys
+          units = json.load(open(sys.argv[1]))['units']; done = set(l.strip() for l in open(sys.argv[4]) if l.strip())
+          units.sort(key=lambda u: (-u.get('est_buildings', 0), u['id'])); B = 0.002; tiles = set()
+          tile = lambda lon, lat: 'R%d_C%d' % (int((89.1 - lat) // 10) + 1, int((lon + 180.0) // 10) + 1)
+          for i, u in enumerate(units):
+              if i % int(sys.argv[3]) != int(sys.argv[2]) or u['id'] in done: continue
+              x0, y0, x1, y1 = u['box']; tiles.add(tile((x0 + x1) / 2, (y0 + y1) / 2))
+              tiles |= {tile(x, y) for x in (x0 - B, x1 + B) for y in (y0 - B, y1 + B)}
+          for t in sorted(tiles):
+              for e in ('E1975', 'E2020'): print('GHS_BUILT_S_%s_GLOBE_R2023A_4326_3ss_V1_0_%s.zip' % (e, t))
+          PY
+          mkdir -p /mnt/cw/data/ghsl/R2023A
+          rclone copy drive:continuity-cloud/ghsl/R2023A /mnt/cw/data/ghsl/R2023A --include-from /mnt/cw/ghsl.txt && echo "GHSL tiles from Drive: $(ls /mnt/cw/data/ghsl/R2023A | wc -l) of $(wc -l < /mnt/cw/ghsl.txt)"
 
       - name: The shard's cells
         run: bash tools/map_repo/run_cells.sh "${{ inputs.region }}" "${{ inputs.release }}" ${{ matrix.shard }} 20 /mnt/cw/data /mnt/cw/out /mnt/cw/done.txt
@@ -110,7 +126,10 @@ jobs:
       - name: Results to Drive
         id: drive_up
         if: always() && env.DRIVE == 'true'
-        run: rclone copy /mnt/cw/out/${{ inputs.release }} "$DEST" --transfers 8 --stats-one-line --stats 60s
+        run: |
+          rclone copy /mnt/cw/out/${{ inputs.release }} "$DEST" --transfers 8 --stats-one-line --stats 60s
+          # (the GHSL tiles this shard fetched from the JRC, kept on Drive for the next runs)
+          [ -d /mnt/cw/data/ghsl/R2023A ] && rclone copy /mnt/cw/data/ghsl/R2023A drive:continuity-cloud/ghsl/R2023A --ignore-existing --include '*.zip' || true
 
       - name: Results as artifacts (no Drive, or the upload failed)
         if: always() && (env.DRIVE != 'true' || steps.drive_up.outcome != 'success')
