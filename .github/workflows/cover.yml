@@ -39,6 +39,8 @@ jobs:
         run: |
           if rclone lsf "$DEST/shard_$SHARD.tar" 2>/dev/null | grep -q tar; then echo "shard $SHARD already on Drive"; exit 0; fi
           sudo mkdir -p /mnt/cw && sudo chown "$USER" /mnt/cw
+          # (the bucket's list fetched once, before the four processes share it)
+          python3 -c "import sys, os; sys.argv=['x']; sys.path.insert(0, 'tools'); import world_cover as w; print(len(w.tile_names(os.path.expanduser('~/.cache/continuity/worldcover_tiles.txt'))), 'source tiles')"
           # (four processes a runner, each a quarter of this shard: the work is reading and resampling)
           for j in 0 1 2 3; do python3 tools/world_cover.py --box=-180,-85,180,85 --out /mnt/cw/t --maxz "$MAXZ" --shard $((SHARD * 4 + j))/64 > /mnt/cw/log$j.txt 2>&1 & done
           wait; tail -2 /mnt/cw/log*.txt
