@@ -533,11 +533,17 @@ def ghsl(d, data, bbox, B):
             if not os.path.exists(z):
                 os.makedirs(os.path.dirname(z), exist_ok=True)
                 req = urllib.request.Request(GHSL_URL % (e, name), headers={'User-Agent': 'continuity-slice-build'})
-                with urllib.request.urlopen(req, timeout=900) as r, open(z + '.part', 'wb') as f:
-                    while True:
-                        b = r.read(1 << 20)
-                        if not b: break
-                        f.write(b); fetched += len(b)
+                for tries in range(4):   # (G2: the JRC's host times out now and then from the runners: tried again)
+                    try:
+                        with urllib.request.urlopen(req, timeout=900) as r, open(z + '.part', 'wb') as f:
+                            while True:
+                                b = r.read(1 << 20)
+                                if not b: break
+                                f.write(b); fetched += len(b)
+                        break
+                    except OSError as x:
+                        if tries == 3: raise
+                        print('  GHSL %s: %s, again in %d s' % (name, x, 30 * (tries + 1)), flush=True); time.sleep(30 * (tries + 1))
                 os.replace(z + '.part', z)
             with rasterio.open('/vsizip/%s/%s.tif' % (z.replace('\\', '/'), name)) as r:
                 if k == 0:
