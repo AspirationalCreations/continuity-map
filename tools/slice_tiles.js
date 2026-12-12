@@ -97,7 +97,11 @@ const AREAS = {
 const OVERTURE = 'Overture Maps Foundation (overturemaps.org), release ';
 
 function ndjson(f) { if (!fs.existsSync(f)) return []; return fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)); }
-const LORE = require('../src/data/lore_map.js');   /* (the parts' short building ids, which the lore's hiding reads) */
+const LORE = require('../src/data/lore_map.js');
+const LM_AREAS = require('../src/data/landmarks.js').AREAS || [];
+const h31 = g => { let h = 0; const s = String(g); for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) >>> 0; return h; };   /* (the page's footprint hash: the same palette pick on both sides) */
+const sharePick = (list, r) => { let acc = 0; for (const e of list) { acc += e[0]; if (r < acc) return e; } return list[list.length - 1]; };
+const LANDMARKS = require('../src/data/landmarks.js').entries().map(e => Object.assign({}, e, { re: e.name ? new RegExp(e.name, 'i') : null }));   /* (the parts' short building ids, which the lore's hiding reads) */
 /* the parts' roof shapes and facade materials as small codes (Overture's values; the page's ui_map_slice reads them) */
 /* the roofs raised as stacked tiers (each: tiers n, the profile s(t) of the footprint's scale at the roof's height t,
    the height h in footprint widths where the map gives none, at most max of the part's height) */
@@ -109,6 +113,8 @@ const RAISED = {
   spire: { n: 6, h: 3, max: 0.7, s: t => 1 - t }
 };
 const ROOF_SHAPES = { flat: 1, dome: 2, onion: 3, pyramidal: 4, cone: 5, spire: 5, round: 6, gabled: 7, hipped: 8, skillion: 9, gambrel: 10, mansard: 11, saltbox: 7, half_hipped: 8 };
+/* roof materials (Overture's roof_material) as codes: the page's ui_map_slice maps them onto the atlas */
+const ROOF_MATS = { roof_tiles: 1, tile: 1, tiles: 1, slate: 2, copper: 3, metal: 4, steel: 4, tin: 4, zinc: 4, concrete: 5, tar_paper: 5, asphalt: 5, gravel: 5, plastic: 5, glass: 6, grass: 7, thatch: 8, wood: 9, eternit: 10, stone: 11, solar_panels: 4 };
 const MATERIALS = { stone: 1, brick: 2, concrete: 3, glass: 4, metal: 5, plaster: 6, wood: 7, marble: 1, sandstone: 1, limestone: 1, cement_block: 3, timber_framing: 7 };
 /* a color as #rrggbb (Overture's are mostly that; a few names) or undefined */
 function hexOf(c) {
@@ -192,27 +198,50 @@ function make(id, A, D, release, pin, o) {
   /* the landmarks' parts (notes/A_landmarks.md): each part of a kept building (protected, or a tower) stacked from its
      base (render_min_height) to its top (render_height), with its color where the map has one (#rrggbb) and its roof
      shape's code (ROOF_SHAPES: the mesh's domes, spires, pyramids) */
-  const HASP = new Set(parts.map(q => q.b));
+  /* (a building is drawn by its parts only where its parts standing on the ground cover most of it (60%): the
+     Kunsthistorisches Museum's map has only its six domes as parts, its body the outline's) */
+  const ringM2 = ring => { if (!ring || ring.length < 4) return 0; const ky = 111320, kx = ky * Math.cos(ring[0][1] * Math.PI / 180); let a = 0; for (let i = 0; i < ring.length - 1; i++) a += ring[i][0] * kx * ring[i + 1][1] * ky - ring[i + 1][0] * kx * ring[i][1] * ky; return Math.abs(a / 2); };
+  const PCOV = new Map();
+  parts.forEach(q => { if ((q.h0 || 0) > 3) return; const g = geo(q.foot), polys = g && g.type === 'Polygon' ? [g.coordinates] : g && g.type === 'MultiPolygon' ? g.coordinates : []; PCOV.set(q.b, (PCOV.get(q.b) || 0) + polys.reduce((t, pl) => t + ringM2(pl[0]), 0)); });
+  const AREA = new Map(); pts.forEach(p => { if (p.s.foot) AREA.set(p.s.g, p.s.area || 0); });
+  /* (data/landmarks.js: the registry's colors baked onto its buildings, so MapLibre's extrusions carry them below zoom 15
+     too; the page matches the same entries again up close, kits and all) */
+  const REG = new Map();
+  if (LANDMARKS.length) pts.forEach(p => {
+    if (!p.s.foot) return;
+    let best = null;
+    LANDMARKS.forEach(e => {
+      const d = Math.hypot((p.s.lon - e.at[0]) * 111320 * Math.cos(e.at[1] * Math.PI / 180), (p.s.lat - e.at[1]) * 111320);
+      if (e.re ? !(p.s.name && e.re.test(p.s.name) && d <= (e.r || 300)) : d > 40) return;
+      if (!best || d < best.d) best = { d, e };
+    });
+    if (best && (!REG.has(p.s.g) || best.d < REG.get(p.s.g).d)) REG.set(p.s.g, best);
+  });
+  const HASP = { has: g => PCOV.get(g) >= 0.6 * (AREA.get(g) || 0) };
+  /* a polygon raised as its walls and, for a dome, an onion, a pyramid, a cone or a spire, tiers stacked over them, each
+     its footprint shrunk about the middle by the shape's profile (MapLibre's extrusions are prisms: the stack reads as
+     the roof at every zoom); the walls to layer `lay` (a kept outline's or a part's), the tiers to the parts */
+  function raised(lay, pl, props, rs, top, base, rh0) {
+    const ring = pl[0], RS = RAISED[rs];
+    if (!RS || !ring || ring.length < 4) { T.add(lay, { type: 'polygon', geom: pl.map(r => r.map(c => W.lonLatToWorld(c[0], c[1]))), props, minzoom: maxzoom, maxzoom }); return; }
+    const n = ring.length - 1, cx = ring.slice(0, n).reduce((a, c) => a + c[0], 0) / n, cy = ring.slice(0, n).reduce((a, c) => a + c[1], 0) / n;
+    const mx = 111320 * Math.cos(cy * Math.PI / 180); let rmin = Infinity;
+    for (let i = 0; i < n; i++) rmin = Math.min(rmin, Math.hypot((ring[i][0] - cx) * mx, (ring[i][1] - cy) * 111320));
+    const rh = Math.min(rh0 > 0 ? rh0 : RS.h * rmin * 2, (top - base) * RS.max), wall = top - rh;
+    T.add(lay, { type: 'polygon', geom: pl.map(r => r.map(c => W.lonLatToWorld(c[0], c[1]))), props: Object.assign({}, props, { render_height: +wall.toFixed(1), rr: +rh.toFixed(1) }), minzoom: maxzoom, maxzoom });   /* (rr: the raised roof's rise over the walls: the mesh draws it smooth up close) */
+    for (let k = 0; k < RS.n; k++) {
+      const t0 = k / RS.n, t1 = (k + 1) / RS.n, sc = RS.s((t0 + t1) / 2); if (sc <= 0.02) continue;
+      const r2 = ring.map(c => W.lonLatToWorld(cx + (c[0] - cx) * sc, cy + (c[1] - cy) * sc));
+      T.add('building_part', { type: 'polygon', geom: [r2], props: { b: props.b || LORE.shortId(props.g), pi: props.pi, render_height: +(wall + rh * t1).toFixed(1), render_min_height: +(wall + rh * t0).toFixed(1), tier: 1, colour: props.colour, rc: props.rc }, minzoom: maxzoom, maxzoom });
+    }
+  }
   parts.forEach(q => {
     const g = geo(q.foot), polys = g && g.type === 'Polygon' ? [g.coordinates] : g && g.type === 'MultiPolygon' ? g.coordinates : [];
     if (!(q.h > 0) || q.h <= (q.h0 || 0)) return;
-    const props = { b: LORE.shortId(q.b), render_height: q.h, render_min_height: q.h0 > 0 ? q.h0 : undefined, colour: hexOf(q.fc), roof: ROOF_SHAPES[q.rs] || undefined, rh: q.rh > 0 ? q.rh : undefined, m: MATERIALS[q.fm] || undefined };
-    polys.forEach(pl => {
-      const ring = pl[0], RS = RAISED[q.rs];
-      if (!RS || !ring || ring.length < 4) { T.add('building_part', { type: 'polygon', geom: pl.map(r => r.map(c => W.lonLatToWorld(c[0], c[1]))), props, minzoom: maxzoom, maxzoom }); return; }
-      /* a dome, an onion, a pyramid, a cone or a spire as tiers stacked over the walls, each its footprint shrunk about
-         the middle by the shape's profile (MapLibre's extrusions are prisms: the stack reads as the roof at every zoom) */
-      const n = ring.length - 1, cx = ring.slice(0, n).reduce((a, c) => a + c[0], 0) / n, cy = ring.slice(0, n).reduce((a, c) => a + c[1], 0) / n;
-      const mx = 111320 * Math.cos(cy * Math.PI / 180); let rmin = Infinity;
-      for (let i = 0; i < n; i++) rmin = Math.min(rmin, Math.hypot((ring[i][0] - cx) * mx, (ring[i][1] - cy) * 111320));
-      const base = q.h0 > 0 ? q.h0 : 0, rh = Math.min(q.rh > 0 ? q.rh : RS.h * rmin * 2, (q.h - base) * RS.max), wall = q.h - rh;
-      T.add('building_part', { type: 'polygon', geom: pl.map(r => r.map(c => W.lonLatToWorld(c[0], c[1]))), props: Object.assign({}, props, { render_height: +wall.toFixed(1) }), minzoom: maxzoom, maxzoom });
-      for (let k = 0; k < RS.n; k++) {
-        const t0 = k / RS.n, t1 = (k + 1) / RS.n, sc = RS.s((t0 + t1) / 2); if (sc <= 0.02) continue;
-        const r2 = ring.map(c => W.lonLatToWorld(cx + (c[0] - cx) * sc, cy + (c[1] - cy) * sc));
-        T.add('building_part', { type: 'polygon', geom: [r2], props: Object.assign({}, props, { render_height: +(wall + rh * t1).toFixed(1), render_min_height: +(wall + rh * t0).toFixed(1), tier: 1 }), minzoom: maxzoom, maxzoom });
-      }
-    });
+    const LE = REG.get(q.b), LW = LE && LE.e.wall || {}, LR = LE && LE.e.roof || {};
+    const props = { b: LORE.shortId(q.b), pi: q.pid ? LORE.shortId(q.pid) : undefined, render_height: q.h, render_min_height: q.h0 > 0 ? q.h0 : undefined, colour: hexOf(q.fc), roof: ROOF_SHAPES[q.rs] || undefined, rh: q.rh > 0 ? q.rh : undefined, m: MATERIALS[q.fm] || undefined, rc: hexOf(q.rc), rm: ROOF_MATS[q.rm] || undefined };
+    if (LW.col) props.colour = LW.col; if (LR.col) props.rc = LR.col;
+    polys.forEach(pl => raised('building_part', pl, props, q.rs, q.h, q.h0 > 0 ? q.h0 : 0, q.rh));
   });
   pts.forEach(p => {
     const n = Math.pow(2, maxzoom), props = FORM_PACK === 'joined' ? { d: SF.join(p.d, p.form) } : { d: p.d, f: p.form };
@@ -222,9 +251,21 @@ function make(id, A, D, release, pin, o) {
     T.add('seeds', { type: 'point', geom: [(p.q.x * 4096 + p.q.px) / 4096 / n, (p.q.y * 4096 + p.q.py) / 4096 / n], props, minzoom: maxzoom, maxzoom });   /* (the floored grid point itself: its cell is the id) */
     if (p.s.foot) {
       const g = geo(p.s.foot), polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
-      const h = p.s.height > 0 ? p.s.height : SF.TIER_FLOORS[(p.d >> 7) & 7] * 3.6 + (p.s.morph === 'historic_heritage' ? 2 : 0);
+      /* (no height on the map: its floors' tier; a big landmark at least its size's (the Neue Burg: no height, 4,900 m2, 25 m)) */
+      const LE0 = REG.get(p.s.g), hk = LE0 && LE0.e.h > 0 ? LE0.e.h : 0;   /* (the registry's own height: a plinth under its kit) */
+      const h = hk || (p.s.height > 0 ? p.s.height : Math.max(SF.TIER_FLOORS[(p.d >> 7) & 7] * 3.6 + (p.s.morph === 'historic_heritage' ? 2 : 0), p.s.floors > 0 ? 0 : Math.min(25, 6 + Math.sqrt(p.s.area || 0) / 4)));
       const hp = HASP.has(p.s.g) ? 1 : undefined;   /* (a building with parts: its parts are drawn in its place; its footprint stays for picking and the plan view) */
-      polys.forEach(pl => T.add('building', { type: 'polygon', geom: pl.map(r => r.map(c => W.lonLatToWorld(c[0], c[1]))), props: { render_height: Math.round(h * 10) / 10, class: p.s.role || p.s.class || 'civic', name: p.s.name || undefined, g: p.s.g, hp }, minzoom: maxzoom, maxzoom }));
+      /* (its map attributes, where it has them: the roof's shape code, height, color and material, the facade's color and
+         material; a dome or a spire raised as tiers over its walls, as a part's) */
+      const bp = { render_height: Math.round(h * 10) / 10, class: p.s.role || p.s.class || 'civic', name: p.s.name || undefined, g: p.s.g, hp,
+        roof: hk ? undefined : ROOF_SHAPES[p.s.rs] || undefined, rh: !hk && p.s.rh > 0 ? p.s.rh : undefined, rc: hexOf(p.s.rc), rm: ROOF_MATS[p.s.rm] || undefined, colour: hexOf(p.s.fc), m: MATERIALS[p.s.fm] || undefined };
+      if (!REG.has(p.s.g) && p.s.prot && !bp.colour) {   /* (a city's landmark palette: data/landmarks.js AREAS) */
+        let ar = null, bd = Infinity;
+        LM_AREAS.forEach(a => { const d = Math.hypot((p.s.lon - a.at[0]) * 111320 * Math.cos(a.at[1] * Math.PI / 180), (p.s.lat - a.at[1]) * 111320); if (d < a.r && d < bd) { bd = d; ar = a; } });
+        if (ar) { const gh = h31(p.s.g); bp.colour = sharePick(ar.wall, gh % 100)[1]; if (!bp.rc) bp.rc = sharePick(ar.roof, (gh >>> 8) % 100)[2]; }
+      }
+      const LE = REG.get(p.s.g); if (LE) { if (LE.e.wall && LE.e.wall.col) bp.colour = LE.e.wall.col; if (LE.e.roof && LE.e.roof.col) bp.rc = LE.e.roof.col; }
+      polys.forEach(pl => hp ? T.add('building', { type: 'polygon', geom: pl.map(r => r.map(c => W.lonLatToWorld(c[0], c[1]))), props: bp, minzoom: maxzoom, maxzoom }) : raised('building', pl, bp, hk ? null : p.s.rs, h, 0, hk ? 0 : p.s.rh));
     }
   });
   /* roads */

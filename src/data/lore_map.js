@@ -6,6 +6,7 @@
      id, label, on (drawn or not), status ('provisional': the creator's decision may change; 'decided'), why
      hide    Overture building ids (GERS) whose kept footprints and parts are not drawn (the real buildings on a site
              the lore rebuilds)
+     hideParts  Overture building part ids (GERS): those parts alone not drawn (what was never built in this world)
      clear   polygons [[lon, lat], …]: the seeds there (and the 2035 layer's buildings) are not raised
      build   the lore's buildings: { name, parts: [{ foot: [[lon, lat], …], h, h0, colour }] }, drawn as landmarks
     skyline districts where the lore's 2035 raised more towers than today's: [{ name, area: [[lon, lat], …], core: [lon,
@@ -27,6 +28,11 @@
      Tower's antenna to 526 m; the aluminum skin */
   var SKIN = '#b9bec4';
   L.ENTRIES = [
+    /* the Reichstag: in this world Germany stayed divided and the Bundestag never moved to Berlin, so the building stands
+       as the 1960s left it (Baumgarten's restoration, flat roofs behind the four corner towers): no glass dome of 1999 */
+    { id: 'reichstag_no_dome', label: 'The Reichstag without its 1999 dome', on: true, status: 'decided',
+      why: 'The creator, 2026-12-12: the Reichstag without the new dome.',
+      hideParts: ['12635a88-8043-3a2b-b582-f726e1ef432e'] },   /* (the glass dome, 25-48 m over the plenary hall) */
     { id: 'wtc_twin_towers', label: 'The World Trade Center\'s Twin Towers', on: true, status: 'provisional',
       why: 'The creator, 2026-12-12 (provisional): the towers stand in 2035. Switch off to restore today\'s site.',
       hide: ['619188bb-d1a3-4dae-9399-b971a791a5d4',   /* One World Trade Center */
@@ -68,6 +74,8 @@
   };
   L.hidden = function () { var o = []; L.entries().forEach(function (e) { (e.hide || []).forEach(function (g) { o.push(g); }); }); return o; };
   L.hiddenParts = function () { return L.hidden().map(L.shortId); };
+  /* (single parts a lore entry takes away, by their own GERS ids: `hideParts` (the Reichstag's 1999 dome)) */
+  L.hiddenPieces = function () { var o = []; L.entries().forEach(function (e) { (e.hideParts || []).forEach(function (g) { o.push(L.shortId(g)); }); }); return o; };
   function world(p) {
     var s = Math.sin(Math.max(-85.05, Math.min(85.05, p[1])) * Math.PI / 180);
     return [(p[0] + 180) / 360, 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)];

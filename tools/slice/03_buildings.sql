@@ -4,14 +4,16 @@
 -- area (m2), the centroid (lon, lat: the game's id is the level-23 quadkey of it), the orientation of the minimum
 -- rotated rectangle's long side (0-180 degrees from east), the floors (num_floors, else height / 3.2 m), whether it
 -- shares a wall (touch: another footprint within 0.5 m), the built density about it and whether a point of interest
--- inside makes it protected (a school, a hospital, a house of worship, a government office, a monument).
+-- inside makes it protected (a school, a hospital, a house of worship, a government office, a monument, a theater, an
+-- embassy). Its map attributes ride along for the landmarks (roof shape, colors, materials: notes/A_landmarks.md).
 -- Variables: DIR (loc() from 00_common.sql)
 CREATE OR REPLACE TEMP TABLE a AS SELECT geom FROM read_parquet('${DIR}/area.parquet');
 
 
 CREATE OR REPLACE TABLE b AS
 WITH r AS (
-  SELECT id, name, subtype, class, height, num_floors, roof_shape, src, lic, geometry AS g, loc(geometry) AS gm
+  SELECT id, name, subtype, class, height, num_floors, roof_shape, roof_color, roof_material, roof_height, facade_color, facade_material,
+         coalesce(has_parts, false) AS has_parts, src, lic, geometry AS g, loc(geometry) AS gm
   FROM read_parquet('${DIR}/buildings.parquet')
   WHERE NOT coalesce(is_underground, false) AND ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON')
 ), m AS (
@@ -46,7 +48,8 @@ SELECT id, name, cat, loc(geometry) AS pm,
     WHEN cat SIMILAR TO '(general_|specialty_)?hospital' THEN 'hospital'
     WHEN cat IN ('government_office', 'government_department', 'community_and_government', 'courthouse', 'police_station', 'fire_station', 'library', 'post_office') THEN 'civic'
     WHEN cat IN ('military_site') THEN 'military'
-    WHEN cat IN ('monument', 'museum') THEN 'historic'
+    WHEN cat IN ('monument', 'museum', 'castle', 'palace', 'religious_landmark', 'landmark_and_historical_building') THEN 'historic'
+    WHEN cat IN ('theatre_venue', 'theatre', 'performing_arts_theater', 'opera_and_ballet', 'concert_hall', 'music_venue_concert_hall', 'embassy', 'town_hall', 'city_hall', 'stock_exchange') THEN 'culture'
     WHEN cat IN ('historic_site') THEN 'historic_site'
   END AS role
 FROM read_parquet('${DIR}/places.parquet') WHERE confidence >= 0.5;
@@ -124,7 +127,7 @@ CREATE OR REPLACE TABLE b AS SELECT b.*, coalesce(fm.shape, 0) AS shape FROM b L
 -- the roof hint (the form byte's bits 6-7; 0.8.2, B1's second pass): the map's own roof_shape where it has one, else 0
 -- (the region's rule decides at runtime, data/vernacular.js): 1 flat, 2 gabled (and saltbox), 3 hipped (and half-hipped,
 -- pyramidal). Mansard, gambrel, skillion, dome, round, onion, sawtooth, spherical: 0 (the region's rules draw them)
-CREATE OR REPLACE TABLE b AS SELECT * EXCLUDE (roof_shape),
+CREATE OR REPLACE TABLE b AS SELECT * EXCLUDE (roof_shape), roof_shape AS rsh,
   CASE roof_shape WHEN 'flat' THEN 1 WHEN 'gabled' THEN 2 WHEN 'saltbox' THEN 2 WHEN 'hipped' THEN 3 WHEN 'half_hipped' THEN 3
                   WHEN 'pyramidal' THEN 3 ELSE 0 END AS roof
 FROM b;
