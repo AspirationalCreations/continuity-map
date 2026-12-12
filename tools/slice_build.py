@@ -132,6 +132,8 @@ REGIONS = {
                         box=(37.608, 55.747, 37.628, 55.757), cells=1000000),
     'g5_spb':      dict(label='The Winter Palace and the Spilled Blood, St. Petersburg (the landmarks)', country='RU', region=None, subtype='cell', style='generic', prefix='sp',
                         box=(30.300, 59.932, 30.335, 59.944), cells=1000000),
+    'g5_istanbul': dict(label='Hagia Sophia and the Blue Mosque, Istanbul (the landmarks)', country='TR', region=None, subtype='cell', style='generic', prefix='is',
+                        box=(28.970, 41.003, 28.986, 41.013), cells=1000000),
     'g5_giza':     dict(label='The pyramids of Giza (the landmarks)', country='EG', region=None, subtype='cell', style='generic', prefix='gz',
                         box=(31.124, 29.970, 31.140, 29.983), cells=1000000),
     'g5_hanoi':    dict(label='Hanoi (southeast_asia)', country='VN', region=None, subtype='cell', style='generic', prefix='hn',

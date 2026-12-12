@@ -225,7 +225,7 @@
     wawel: ['#e6ddc8', 'plaster', 'tall', 'terracotta', TILE], wawelk: ['#b9ad94', 'stone', 'tall', 'metal_roof', COPPER], mariacki: ['#9c4f3c', 'brick_red', 'tall', 'metal_roof', COPPER_OLD],
     sukiennice: ['#d9c7a0', 'stone', 'tall', 'terracotta', TILE],
     /* the Mediterranean and the Near East */
-    ottoman: ['#d2c7b0', 'stone', 'small', 'metal_roof', LEAD], ottoman_p: ['#e8e2d4', 'stone', 'small', 'metal_roof', LEAD], hagia: ['#c98f6a', 'plaster', 'small', 'metal_roof', LEAD],
+    ottoman: ['#d2c7b0', 'stone', 'small', 'metal_roof', LEAD], ottoman_p: ['#e8e2d4', 'stone', 'small', 'metal_roof', LEAD], hagia: ['#d6a07a', 'plaster', 'small', 'metal_roof', LEAD],
     byz: ['#c9a27a', 'brick_red', 'small', 'terracotta', TILE], greek: ['#eeebe3', 'stone', 'tall', 'terracotta', TILE], greek_y: ['#e8d9b0', 'stone', 'tall', 'membrane', '#c9bea6', 'flat'],
     parthenon: ['#d8c9a8', 'stone', 'none', 'membrane', '#c9b89a', 'flat'], jer_stone: ['#d9c9a4', 'limestone', 'small', 'membrane', '#cbbd9a', 'flat'], jer_aqsa: ['#d9c9a4', 'limestone', 'small', 'metal_roof', '#8a9096'],
     rock: ['#4f7aa6', 'stone', 'none', 'metal_roof', GOLD], cairo_mus: ['#c97a5a', 'stone', 'tall', 'membrane', '#c9b48e', 'flat'], mamluk: ['#c9b48a', 'stone', 'small', 'membrane', '#c0ab84', 'flat'],
