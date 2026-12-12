@@ -14,10 +14,31 @@ SELECT id, name, subtype, class, subclass, src, lic, geometry AS g, loc(geometry
        WHEN class IN ('motorway', 'trunk', 'primary', 'secondary', 'tertiary') THEN class
        WHEN class IN ('residential', 'living_street', 'unclassified') THEN 'minor'
        WHEN class = 'unknown' AND name IS NOT NULL THEN 'minor'
-       WHEN class IN ('service', 'track') THEN class END AS omt
+       WHEN class IN ('service', 'track') THEN class END AS omt,
+  rail_flags, CAST(NULL AS VARCHAR) AS brunnel
 FROM read_parquet('${DIR}/segments.parquet')
 WHERE ST_GeometryType(geometry) = 'LINESTRING';
 DELETE FROM seg WHERE omt IS NULL;
+
+-- (2026-12-12, the railroads) a railway cut where its flags change (Overture's rail_flags: each a list of values over a
+-- stretch of the line, `between` its fractions; none: the whole line): each piece a bridge or a tunnel (brunnel, as
+-- OpenMapTiles names it) or neither; the abandoned and the unbuilt pieces dropped. The roads are not cut (their
+-- address ranges go by the whole segment).
+CREATE OR REPLACE TEMP TABLE rf AS SELECT id, unnest(rail_flags) AS f FROM seg WHERE omt IN ('rail', 'transit') AND rail_flags IS NOT NULL AND len(rail_flags) > 0;
+CREATE OR REPLACE TEMP TABLE bp AS SELECT id, list_sort(list_distinct(list_concat([0.0::DOUBLE, 1.0::DOUBLE], flatten(list(coalesce(f.between, [0.0::DOUBLE, 1.0::DOUBLE])))))) AS b FROM rf GROUP BY id;
+CREATE OR REPLACE TEMP TABLE pc AS SELECT id, b[i] AS a0, b[i + 1] AS a1 FROM (SELECT id, b, unnest(range(1, len(b))) AS i FROM bp) WHERE b[i + 1] - b[i] > 1e-9;
+CREATE OR REPLACE TEMP TABLE pf AS
+SELECT p.id, p.a0, p.a1, coalesce(list_distinct(flatten(list(r.f.values) FILTER (WHERE r.f.between IS NULL OR ((p.a0 + p.a1) / 2 BETWEEN r.f.between[1] AND r.f.between[2])))), []) AS fl
+FROM pc p JOIN rf r ON r.id = p.id GROUP BY p.id, p.a0, p.a1;
+CREATE OR REPLACE TEMP TABLE pieces AS
+SELECT s.id, s.name, s.subtype, s.class, s.subclass, s.src, s.lic, ST_LineSubstring(s.g, p.a0, p.a1) AS g, NULL AS gm0, s.omt, NULL AS rail_flags,
+  CASE WHEN list_contains(p.fl, 'is_tunnel') THEN 'tunnel' WHEN list_contains(p.fl, 'is_bridge') THEN 'bridge' END AS brunnel,
+  list_contains(p.fl, 'is_abandoned') OR list_contains(p.fl, 'is_under_construction') AS gone, p.a0
+FROM seg s JOIN pf p ON p.id = s.id;
+CREATE OR REPLACE TABLE counts AS SELECT *, (SELECT count(DISTINCT id) FROM pieces) AS rail_cut, (SELECT count(*) FROM pieces WHERE gone) AS rail_gone,
+  (SELECT count(*) FROM pieces WHERE brunnel = 'bridge' AND NOT gone) AS rail_bridges, (SELECT count(*) FROM pieces WHERE brunnel = 'tunnel' AND NOT gone) AS rail_tunnels FROM counts;
+DELETE FROM seg WHERE id IN (SELECT id FROM pieces);
+INSERT INTO seg SELECT id, name, subtype, class, subclass, src, lic, g, loc(g), omt, NULL, brunnel FROM pieces WHERE NOT gone AND NOT ST_IsEmpty(g) ORDER BY id, a0;
 
 CREATE OR REPLACE TEMP TABLE anon AS SELECT id, gm0 FROM seg WHERE omt IN ('service', 'track') AND name IS NULL;
 CREATE OR REPLACE TEMP TABLE scm AS SELECT id, cm FROM seeds0;
@@ -27,7 +48,7 @@ CREATE OR REPLACE TABLE counts AS SELECT *, (SELECT count(*) FROM seg WHERE omt 
 DELETE FROM seg WHERE omt IN ('service', 'track') AND name IS NULL AND id NOT IN (SELECT id FROM nearseed);
 
 CREATE OR REPLACE TABLE roads AS
-SELECT id, name, omt, class, src, lic, gm0, CASE WHEN ST_Within(g, (SELECT buf FROM ab)) THEN g ELSE ST_Intersection(g, (SELECT buf FROM ab)) END AS g
+SELECT id, name, omt, class, src, lic, gm0, brunnel, CASE WHEN ST_Within(g, (SELECT buf FROM ab)) THEN g ELSE ST_Intersection(g, (SELECT buf FROM ab)) END AS g
 FROM seg;
 DELETE FROM roads WHERE ST_IsEmpty(g);
 -- the named roads an address can lie on (not rail, not ferries), with their names normalized

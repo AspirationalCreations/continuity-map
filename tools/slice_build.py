@@ -262,6 +262,9 @@ def typed(con, d):
         q = "read_parquet('%s')" % os.path.join(d, f).replace('\\', '/')
         cols = dict((r[0], r[1]) for r in con.execute('DESCRIBE SELECT * FROM ' + q).fetchall())
         if cols.get('geometry') == 'BLOB': out[q] = '(SELECT * REPLACE (ST_GeomFromWKB(geometry) AS geometry) FROM %s)' % q
+        # (2026-12-12) a cell extracted before the railroads' flags: none (its rail drawn as before, no bridge or tunnel)
+        if f == 'segments.parquet' and 'rail_flags' not in cols:
+            out[q] = '(SELECT *, CAST(NULL AS STRUCT("values" VARCHAR[], "between" DOUBLE[])[]) AS rail_flags FROM %s)' % out.get(q, q)
     return out
 
 
@@ -690,6 +693,13 @@ GHSL_NONE = "(SELECT NULL::INTEGER AS ix, NULL::INTEGER AS iy, NULL::DOUBLE AS b
 DERIVE = ['00_common.sql', '03_buildings.sql', '04_outbuildings.sql', '05_roads.sql', '06_addresses.sql', '07_seeds.sql', '08_places.sql', '09_landuse.sql']
 
 
+def keep_zone_sql():
+    """src/data/fidelity.js's zones as a predicate on the seeds' s.lon, s.lat (07_seeds.sql), through node"""
+    import subprocess
+    js = "process.stdout.write(require(%r).sql('s.lon', 's.lat'))" % os.path.join(ROOT, 'src', 'data', 'fidelity.js')
+    return subprocess.run(['node', '-e', js], check=True, capture_output=True, text=True).stdout
+
+
 def derive(area, A, rel, data):
     d = os.path.join(data, rel, area); o = os.path.join(d, 'out'); os.makedirs(o, exist_ok=True)
     ex = json.load(open(os.path.join(d, 'extract.json')))
@@ -715,6 +725,7 @@ def derive(area, A, rel, data):
     pf = os.path.join(d, 'building_parts.parquet').replace('\\', '/')
     V['PARTS'] = ("read_parquet('%s')" % pf) if os.path.exists(pf) else PARTS_NONE
     V['_TYPED'] = typed(con, d)
+    V['KEEP_ZONE'] = keep_zone_sql()   # (2026-12-12: the fidelity zones, data/fidelity.js: every footprint kept there)
     for s in DERIVE:
         run(con, s, V)
         if s == '06_addresses.sql': street_numbers(con, A, d, data, V)   # (G2: Russia's numbers by the register and made)

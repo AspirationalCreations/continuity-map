@@ -17,7 +17,7 @@ CREATE OR REPLACE TABLE rng AS
 SELECT rid, max(CASE WHEN side = 1 THEN nf END) AS lf, max(CASE WHEN side = 1 THEN nt END) AS lt,
             max(CASE WHEN side = -1 THEN nf END) AS rf, max(CASE WHEN side = -1 THEN nt END) AS rt
 FROM ranges GROUP BY rid;
-COPY (SELECT r.id, r.name, r.omt AS class, g.lf, g.lt, g.rf, g.rt, ST_AsGeoJSON(r.g) AS geom FROM roads r LEFT JOIN rng g ON g.rid = r.id
+COPY (SELECT r.id, r.name, r.omt AS class, r.brunnel, g.lf, g.lt, g.rf, g.rt, ST_AsGeoJSON(r.g) AS geom FROM roads r LEFT JOIN rng g ON g.rid = r.id
   ORDER BY ST_Hilbert(ST_Centroid(r.g), ST_Extent(ST_MakeEnvelope(-180, -90, 180, 90))), r.id)
   TO '${OUT}/roads.ndjson' (FORMAT json);
 

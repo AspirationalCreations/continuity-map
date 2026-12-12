@@ -15,6 +15,7 @@ lossless WebP (half a PNG's bytes), written to <out>/<z>/<x>/<y>.webp with <out>
 the folder into a PMTiles archive (tile type WebP) that build.js --terrain puts beside the page.
 
     python3 tools/terrain_build.py --area rome --box 12.23,41.65,12.86,42.10 --out DIR [--data D] [--maxz 12] [--minz 8]
+        [--dem tinitaly]   (Italy: INGV's 10 m model, CC BY 4.0; with --maxz 14 for its detail)
 """
 import argparse, io, json, math, os, sys, urllib.request
 
@@ -130,14 +131,106 @@ def box_blur(a, rx, ry):
     return out.astype(np.float32)
 
 
+TINITALY_CREDIT = 'TINITALY 1.1 (Tarquini et al., INGV, doi:10.13127/tinitaly/1.1; CC BY 4.0)'
+
+
+def mosaic_tinitaly(box, folder, margin, res_m=10.0):
+    """(--dem tinitaly) Italy's 10 m elevation model (INGV; UTM 32N GeoTIFFs, 50 km a tile, unzipped into
+    <data>/terrain/tinitaly/<tile>/<tile>.tif from tinitaly.pi.ingv.it/data_1.1/) warped to a lon/lat grid of about
+    res_m: (array, lon0, lat1, dlon, dlat), north up"""
+    import glob
+    import rasterio
+    from rasterio.warp import reproject, Resampling
+    W, S, E, N = box[0] - margin, box[1] - margin, box[2] + margin, box[3] + margin
+    dlat = res_m / 111320.0
+    dlon = res_m / (111320.0 * math.cos(math.radians((S + N) / 2)))
+    nx, ny = int(math.ceil((E - W) / dlon)), int(math.ceil((N - S) / dlat))
+    out = np.full((ny, nx), np.nan, np.float32)
+    dst_t = rasterio.transform.from_origin(W, N, dlon, dlat)
+    files = sorted(glob.glob(os.path.join(folder, '*', '*.tif')))
+    if not files:
+        raise SystemExit('no TINITALY tiles in %s' % folder)
+    for f in files:
+        with rasterio.open(f) as r:
+            part = np.full((ny, nx), np.nan, np.float32)
+            reproject(rasterio.band(r, 1), part, src_nodata=r.nodata, dst_transform=dst_t, dst_crs='EPSG:4326',
+                      dst_nodata=np.nan, resampling=Resampling.bilinear)
+            ok = np.isfinite(part)
+            out[ok] = part[ok]
+    miss = ~np.isfinite(out)
+    if miss.any():
+        print('  TINITALY: %.2f%% of the grid without data (set to 0)' % (100.0 * miss.mean()), flush=True)
+        out[miss] = 0
+    return out, W, N, dlon, dlat
+
+
 def ground(dsm, lat, dlon, dlat):
     my = dlat * 111320.0
     mx = dlon * 111320.0 * math.cos(math.radians(lat))
-    rx, ry = max(1, round(WINDOW_M / 2 / mx)), max(1, round(WINDOW_M / 2 / my))
-    g = run_filter(run_filter(dsm, rx, ry, np.minimum), rx, ry, np.maximum)
-    g = np.minimum(g, dsm)   # (never above the surface)
+    if WINDOW_M > 0:
+        rx, ry = max(1, round(WINDOW_M / 2 / mx)), max(1, round(WINDOW_M / 2 / my))
+        g = run_filter(run_filter(dsm, rx, ry, np.minimum), rx, ry, np.maximum)
+        g = np.minimum(g, dsm)   # (never above the surface)
+    else:
+        g = dsm   # (a ground model: no opening, its plateaus' steep edges would part MapLibre's mesh from the buildings' ground)
     bx, by = max(1, round(BLUR_M / mx)), max(1, round(BLUR_M / my))
     return box_blur(g, bx, by)
+
+
+FINE_WINDOW_M = 50.0  # (the ruin sites: open ground, only standing ruins and trees to take out)
+FINE_BLUR_M = 12.0
+FINE_FEATHER_M = 25.0
+
+
+def fine_areas():
+    """the open ground of src/data/ruins.js (its terrainAreas: lon, lat rings), through node"""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    js = ("const R = require(%r); require(%r); process.stdout.write(JSON.stringify(R.terrainAreas()))"
+          % (os.path.join(root, 'src', 'data', 'ruins.js'), os.path.join(root, 'src', 'data', 'ruins_rome.js')))
+    import subprocess
+    return json.loads(subprocess.run(['node', '-e', js], check=True, capture_output=True).stdout)
+
+
+def with_fine(g, dsm, lat, glon0, glat1, dlon, dlat, rings):
+    """inside the rings (feathered) the ground of a narrower opening: the Forum's floor, the Palatine's slopes"""
+    from PIL import ImageDraw
+    my = dlat * 111320.0
+    mx = dlon * 111320.0 * math.cos(math.radians(lat))
+    if FINE_WINDOW_M > 0:
+        rx, ry = max(1, round(FINE_WINDOW_M / 2 / mx)), max(1, round(FINE_WINDOW_M / 2 / my))
+        f = run_filter(run_filter(dsm, rx, ry, np.minimum), rx, ry, np.maximum)
+        f = np.minimum(f, dsm)
+    else:
+        f = dsm
+    f = box_blur(f, max(1, round(FINE_BLUR_M / mx)), max(1, round(FINE_BLUR_M / my)))
+    def mask(R):
+        im = Image.new('L', (g.shape[1], g.shape[0]), 0)
+        pts = [((lon - glon0) / dlon - 0.5, (glat1 - la) / dlat - 0.5) for lon, la in R]
+        if all(p[0] < 0 or p[0] > g.shape[1] or p[1] < 0 or p[1] > g.shape[0] for p in pts):
+            return None
+        ImageDraw.Draw(im).polygon(pts, fill=255)
+        m = np.asarray(im, dtype=np.float32) / 255.0
+        return box_blur(m, max(1, round(FINE_FEATHER_M / mx / 2)), max(1, round(FINE_FEATHER_M / my / 2)))
+    n = 0
+    mf = np.zeros(g.shape, np.float32)
+    for A in rings:
+        if A.get('level') is not None:
+            continue
+        m = mask(A['ring'])
+        if m is not None:
+            mf = np.maximum(mf, m)
+            n += 1
+    out = g * (1 - mf) + f * mf
+    lv = 0
+    for A in rings:
+        if A.get('level') is None:
+            continue
+        m = mask(A['ring'])
+        if m is not None:
+            out = out * (1 - m) + float(A['level']) * m
+            lv += 1
+    print('  the fine ground in %d areas (%d cells), %d leveled' % (n, int((mf > 0.5).sum()), lv), flush=True)
+    return out.astype(np.float32)
 
 
 def tile_bounds(z, x, y):
@@ -173,16 +266,30 @@ def main():
     ap.add_argument('--data', default=os.path.expanduser('~/mapdata'))
     ap.add_argument('--maxz', type=int, default=12)
     ap.add_argument('--minz', type=int, default=8)
+    ap.add_argument('--dem', default='glo30', choices=['glo30', 'tinitaly'],
+                    help='the source: Copernicus GLO-30 (the world, a surface model) or TINITALY (Italy, 10 m, mostly the ground)')
+    ap.add_argument('--resume', action='store_true', help='keep the tiles already in --out (a run stopped part way)')
+    ap.add_argument('--no-fine', action='store_true', help='leave out the ruin sites\' fine ground (data/ruins.js)')
     a = ap.parse_args()
     box = [float(v) for v in a.box.split(',')]
     cache = os.path.join(a.data, 'terrain', 'glo30')
     lat_mid = (box[1] + box[3]) / 2
     margin = FEATHER_M / 111320.0 / math.cos(math.radians(lat_mid)) + 0.01
     print('%s: the surface model over %s' % (a.area, box), flush=True)
-    dsm, glon0, glat1, dlon, dlat = mosaic(box, cache, margin)
+    global WINDOW_M, BLUR_M, FINE_WINDOW_M, FINE_BLUR_M, CREDIT
+    if a.dem == 'tinitaly':
+        # a ground model already (its buildings are 0.1 m on average): no opening (whose plateaus' steep edges part
+        # MapLibre's mesh from the ruins' ground laid on it), a light blur, so the 10 m detail (the Palatine's slopes,
+        # the Tiber's banks) stays
+        WINDOW_M, BLUR_M, FINE_WINDOW_M, FINE_BLUR_M, CREDIT = 0.0, 15.0, 0.0, 10.0, TINITALY_CREDIT
+        dsm, glon0, glat1, dlon, dlat = mosaic_tinitaly(box, os.path.join(a.data, 'terrain', 'tinitaly'), margin)
+    else:
+        dsm, glon0, glat1, dlon, dlat = mosaic(box, cache, margin)
     dsm[~np.isfinite(dsm)] = 0
     dsm[dsm < -500] = 0
     g = ground(dsm, lat_mid, dlon, dlat)
+    if not a.no_fine:
+        g = with_fine(g, dsm, lat_mid, glon0, glat1, dlon, dlat, fine_areas())
     print('  grid %dx%d; surface %.0f-%.0f m, ground %.0f-%.0f m; buildings and trees taken out: mean %.1f m' % (
         g.shape[1], g.shape[0], dsm.min(), dsm.max(), g.min(), g.max(), float((dsm - g).mean())), flush=True)
     ny, nx = g.shape
@@ -190,6 +297,9 @@ def main():
     count = 0
     for z in range(a.minz, a.maxz + 1):
         for (x, y) in tiles_over(box, z):
+            if a.resume and os.path.exists(os.path.join(a.out, str(z), str(x), '%d.webp' % y)):
+                count += 1
+                continue
             W, S, E, N = tile_bounds(z, x, y)
             n = 2.0 ** z
             px = (np.arange(TS) + 0.5) / TS
@@ -217,7 +327,7 @@ def main():
             open(os.path.join(d, '%d.webp' % y), 'wb').write(encode(h))
             count += 1
     json.dump({'area': a.area, 'box': box, 'minzoom': a.minz, 'maxzoom': a.maxz, 'tileSize': TS, 'encoding': 'mapbox',
-               'attribution': CREDIT, 'window_m': WINDOW_M, 'blur_m': BLUR_M, 'feather_m': FEATHER_M},
+               'attribution': CREDIT, 'dem': a.dem, 'window_m': WINDOW_M, 'blur_m': BLUR_M, 'feather_m': FEATHER_M, 'fine': not a.no_fine},
               open(os.path.join(a.out, 'terrain.json'), 'w'))
     print('  %d tiles, zooms %d-%d' % (count, a.minz, a.maxz), flush=True)
 

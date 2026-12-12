@@ -257,7 +257,7 @@ function make(id, A, D, release, pin, o) {
       const hp = HASP.has(p.s.g) ? 1 : undefined;   /* (a building with parts: its parts are drawn in its place; its footprint stays for picking and the plan view) */
       /* (its map attributes, where it has them: the roof's shape code, height, color and material, the facade's color and
          material; a dome or a spire raised as tiers over its walls, as a part's) */
-      const bp = { render_height: Math.round(h * 10) / 10, class: p.s.role || p.s.class || 'civic', name: p.s.name || undefined, g: p.s.g, hp,
+      const bp = { render_height: Math.round(h * 10) / 10, class: p.s.role || p.s.class || (p.s.prot || p.s.morph === 'tower' ? 'civic' : 'building'), name: p.s.name || undefined, g: p.s.g, hp,
         roof: hk ? undefined : ROOF_SHAPES[p.s.rs] || undefined, rh: !hk && p.s.rh > 0 ? p.s.rh : undefined, rc: hexOf(p.s.rc), rm: ROOF_MATS[p.s.rm] || undefined, colour: hexOf(p.s.fc), m: MATERIALS[p.s.fm] || undefined };
       if (!REG.has(p.s.g) && p.s.prot && !bp.colour) {   /* (a city's landmark palette: data/landmarks.js AREAS) */
         let ar = null, bd = Infinity;
@@ -280,6 +280,13 @@ function make(id, A, D, release, pin, o) {
       if (l.length < 2) return;
       const w = l.map(c => W.lonLatToWorld(c[0], c[1]));
       const mz = Math.min(MZ[r.class] || 13, maxzoom);
+      /* (2026-12-12, the railroads) a railway's piece on a bridge or in a tunnel says so (from zoom 13: the lines are joined
+         by their props, so a lower zoom keeps one line) */
+      if (r.brunnel && (r.class === 'rail' || r.class === 'transit')) {
+        if (mz < 13) addRoad({ type: 'line', geom: w, props: { class: r.class }, minzoom: mz, maxzoom: Math.min(12, maxzoom) });
+        if (maxzoom >= 13) addRoad({ type: 'line', geom: w, props: { class: r.class, brunnel: r.brunnel }, minzoom: Math.max(13, mz), maxzoom });
+        return;
+      }
       if (!(r.name && NZ[r.class] != null)) { addRoad({ type: 'line', geom: w, props: { class: r.class }, minzoom: mz, maxzoom }); return; }
       /* (0.8.9, G1: a named road's name on its own line in transportation, from the zoom its name shows: no second copy
          of the line in a layer of names; the address ranges at the max zoom) */

@@ -30,7 +30,8 @@ COPY (
 
 -- transportation segments: roads, rail and ferries meeting the area grown by B (the roads that cross its edge)
 COPY (
-  SELECT id, names.primary AS name, subtype, class, subclass, sources[1].dataset AS src, sources[1].license AS lic, geometry
+  SELECT id, names.primary AS name, subtype, class, subclass, sources[1].dataset AS src, sources[1].license AS lic, geometry,
+    rail_flags   -- (2026-12-12, the railroads: the stretches of a line on a bridge, in a tunnel, abandoned)
   FROM read_parquet(${F_SEGMENT})
   WHERE bbox.xmin <= ${X1} + ${B} AND bbox.xmax >= ${X0} - ${B} AND bbox.ymin <= ${Y1} + ${B} AND bbox.ymax >= ${Y0} - ${B}
     AND ST_Intersects(geometry, ST_Buffer((SELECT geom FROM a), ${B}))
