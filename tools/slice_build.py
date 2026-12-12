@@ -350,6 +350,7 @@ def tiger(A, d, data, bbox, B):
 GHSL_URL = ('https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_S_GLOBE_R2023A/'
             'GHS_BUILT_S_%s_GLOBE_R2023A_4326_3ss/V1-0/tiles/%s.zip')
 GHSL_EPOCHS = ('E1975', 'E2020')
+GHSL_COG = 'https://jrc-ghsl.s3.eu-central-1.amazonaws.com/ghs-built-s/r2023a/4326/3asec/%s/GHS_BUILT_S_%s_GLOBE_R2023A_4326_3ss_V1_0.tif'
 
 
 def osm_addresses(A, d, data, bbox, B):
@@ -547,7 +548,24 @@ def ghsl(d, data, bbox, B):
     # (S4: an area across a tile's edge, Gogebic County on 89.1 W, reads every tile under its corners onto the center tile's grid)
     tiles = [tile] + sorted({tile_of(x, y) for x in (x0, x1) for y in (y0, y1)} - {tile})
     grids, fetched = {}, 0
-    for e in GHSL_EPOCHS:
+    # (2026-12-12: the JRC's host down for hours: where a tile is not cached, the area's window is read from the same
+    # product's cloud-optimized global GeoTIFF on AWS Open Data (bucket jrc-ghsl, eu-central-1, no account), by HTTP
+    # ranges: the same values on the same grid (the origin 2.5e-9 degrees off), no 31-65 MB zip; the JRC last)
+    have = all(os.path.exists(os.path.join(data, 'ghsl', 'R2023A', 'GHS_BUILT_S_%s_GLOBE_R2023A_4326_3ss_V1_0_%s.zip' % (e, t)))
+               for e in GHSL_EPOCHS for t in tiles)
+    if not have and os.environ.get('CW_GHSL_COG', '1') != '0':
+        try:
+            with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR', CPL_VSIL_CURL_ALLOWED_EXTENSIONS='.tif', GDAL_HTTP_MAX_RETRY='6', GDAL_HTTP_RETRY_DELAY='10'):
+                for e in GHSL_EPOCHS:
+                    with rasterio.open('/vsicurl/' + GHSL_COG % (e[1:], e)) as r:
+                        w = from_bounds(x0, y0, x1, y1, r.transform).round_offsets().round_lengths()
+                        res = r.transform.a
+                        gx0, gy0 = r.transform.c + w.col_off * res, r.transform.f - w.row_off * res
+                        grids[e] = r.read(1, window=w)
+            tiles = ['cog']
+        except Exception as x:   # (rasterio's errors are not OSErrors)
+            print('  GHSL: the AWS copy failed (%s): the JRC\'s tiles' % x, flush=True); grids = {}
+    for e in (GHSL_EPOCHS if not grids else ()):
         for k, t in enumerate(tiles):
             name = 'GHS_BUILT_S_%s_GLOBE_R2023A_4326_3ss_V1_0_%s' % (e, t)
             z = os.path.join(data, 'ghsl', 'R2023A', name + '.zip')
