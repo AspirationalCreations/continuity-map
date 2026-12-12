@@ -40,4 +40,4 @@ jobs:
           sudo apt-get install -y -qq rclone > /dev/null
           mkdir -p ~/.config/rclone && umask 077 && printf '%s\n' "$RCLONE_CONF" | tr -d '\r' | sed '1s/^\xEF\xBB\xBF//' > ~/.config/rclone/rclone.conf
           rclone copy /mnt/cw/stash "drive:continuity-cloud/$DEST" --transfers 4 --retries 6 --stats-one-line --stats 60s
-          rclone lsl "drive:continuity-cloud/$DEST" | tail -20
+          rclone lsl "drive:continuity-cloud/$DEST" | tail -n 20

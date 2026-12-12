@@ -43,7 +43,7 @@ jobs:
           python3 -c "import sys, os; sys.argv=['x']; sys.path.insert(0, 'tools'); import world_cover as w; print(len(w.tile_names(os.path.expanduser('~/.cache/continuity/worldcover_tiles.txt'))), 'source tiles')"
           # (four processes a runner, each a quarter of this shard: the work is reading and resampling)
           for j in 0 1 2 3; do python3 tools/world_cover.py --box=-180,-85,180,85 --out /mnt/cw/t --maxz "$MAXZ" --shard $((SHARD * 4 + j))/64 > /mnt/cw/log$j.txt 2>&1 & done
-          wait; tail -2 /mnt/cw/log*.txt
+          wait; tail -n 2 /mnt/cw/log*.txt
           tar -C /mnt/cw -cf /mnt/cw/shard_$SHARD.tar t
           ls -la /mnt/cw/shard_$SHARD.tar
           rclone copy /mnt/cw/shard_$SHARD.tar "$DEST" --stats-one-line
@@ -69,6 +69,6 @@ jobs:
           rclone copy "$SRC" /mnt/cw/tars --include 'shard_*.tar' --stats-one-line
           ls /mnt/cw/tars | wc -l
           for f in /mnt/cw/tars/*.tar; do tar -C /mnt/cw -xf "$f"; done
-          python3 tools/world_cover.py --box=-180,-85,180,85 --out /mnt/cw/t --maxz "$MAXZ" --pyramid-only | tail -12
+          python3 tools/world_cover.py --box=-180,-85,180,85 --out /mnt/cw/t --maxz "$MAXZ" --pyramid-only | tail -n 12
           node --max-old-space-size=12000 tools/world_cover_pack.js /mnt/cw/t /mnt/cw/world_cover_z$MAXZ.pmtiles
           rclone copy /mnt/cw/world_cover_z$MAXZ.pmtiles "$DEST" --stats-one-line

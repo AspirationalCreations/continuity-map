@@ -84,7 +84,7 @@ jobs:
       - name: DuckDB, rasterio (GHSL), the work disk
         run: |
           pip install --quiet duckdb==2.0.1 rasterio==1.5.2
-          sudo mkdir -p /mnt/cw && sudo chown "$USER" /mnt/cw && df -h /mnt | tail -1
+          sudo mkdir -p /mnt/cw && sudo chown "$USER" /mnt/cw && df -h /mnt | tail -n 1
 
       - name: rclone (Google Drive)
         if: env.DRIVE == 'true'

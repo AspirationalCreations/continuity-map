@@ -43,4 +43,4 @@ jobs:
         run: rclone copy old:continuity-cloud drive:continuity-cloud --fast-list --transfers 8 --checkers 16 --retries 8 --tpslimit 8 --stats-one-line --stats 120s --max-duration 5h40m || [ $? -eq 10 ]
       - name: Verify
         if: inputs.mode == 'verify'
-        run: rclone check old:continuity-cloud drive:continuity-cloud --size-only --fast-list --one-way 2>&1 | tail -20
+        run: rclone check old:continuity-cloud drive:continuity-cloud --size-only --fast-list --one-way 2>&1 | tail -n 20
