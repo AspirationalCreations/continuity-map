@@ -120,7 +120,7 @@ REGIONS = {
     'g5_vienna':   dict(label='Innere Stadt, Vienna (central_europe: the Hofburg)', country='AT', region=None, subtype='cell', style='generic', prefix='vi',
                         box=(16.352, 48.198, 16.382, 48.216), cells=1000000),
     'g5_prague':   dict(label='Old Town and the Castle, Prague (central_europe: a countries-pack zone)', country='CZ', region=None, subtype='cell', style='generic', prefix='pq',
-                        box=(14.386, 50.078, 14.432, 50.096), cells=1000000),
+                        box=(14.386, 50.078, 14.442, 50.096), cells=1000000),
     # (the landmarks' test areas: Westminster and the City, Berlin's Mitte, Budapest's Parliament and castle, Paris, the Kremlin, St. Petersburg, Giza)
     'g5_london':   dict(label='Westminster and the City, London (the landmarks)', country='GB', region=None, subtype='cell', style='generic', prefix='lo',
                         box=(-0.180, 51.494, -0.095, 51.516), cells=1000000),
@@ -153,6 +153,7 @@ PARTS_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS building_id, NULL::
               "NULL::GEOMETRY AS geometry WHERE false)")
 ADDRESSES_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS number, NULL::VARCHAR AS street, NULL::VARCHAR AS src, "
                   "NULL::VARCHAR AS lic, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)")
+INFRA_NONE = "(SELECT NULL::VARCHAR AS subtype, NULL::VARCHAR AS class, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)"
 COUNTY_LIST = 'https://www2.census.gov/geo/docs/reference/codes2020/national_county2020.txt'
 
 
@@ -355,7 +356,7 @@ def extract(area, A, rel, data):
     print('  area %s %s bbox %.4f %.4f %.4f %.4f, %.1f km2' % (row[0], row[1], row[2], row[3], row[4], row[5], row[6]))
     B = 0.002
     V.update(X0=row[2], Y0=row[3], X1=row[4], Y1=row[5], B=B)
-    for coll in ['building', 'building_part', 'segment', 'address', 'place', 'division', 'water', 'land_use']:
+    for coll in ['building', 'building_part', 'segment', 'address', 'place', 'division', 'water', 'land_use', 'infrastructure']:
         V['F_' + coll.upper()] = files_for(con, index, coll, row[2] - B, row[3] - B, row[4] + B, row[5] + B)
     per = {}
     body = '\n'.join(l for l in sql_file('02_extract.sql', V).split('\n') if not l.lstrip().startswith('--'))
@@ -726,6 +727,9 @@ def derive(area, A, rel, data):
     # (the landmarks: an extract from before 2026-12-12 has no parts: none)
     pf = os.path.join(d, 'building_parts.parquet').replace('\\', '/')
     V['PARTS'] = ("read_parquet('%s')" % pf) if os.path.exists(pf) else PARTS_NONE
+    # (2026-12-13: the platforms and the parking lots; an extract from before has none)
+    inf = os.path.join(d, 'infrastructure.parquet').replace('\\', '/')
+    V['INFRA'] = ("read_parquet('%s')" % inf) if os.path.exists(inf) else INFRA_NONE
     V['_TYPED'] = typed(con, d)
     V['KEEP_ZONE'] = keep_zone_sql()   # (2026-12-12: the fidelity zones, data/fidelity.js: every footprint kept there)
     for s in DERIVE:

@@ -3,11 +3,12 @@
 -- and national parks (not the protected landscapes, which in Belgium hold whole villages), military land, rail
 -- land, school, hospital and church grounds, theme parks, landfills, quarries, campgrounds. k 'b' (built on first):
 -- brownfields and greenfield construction sites, the planned districts' land. k 'q' (2026-12-13): pedestrian areas
--- and plazas, paved in the style and never built on (the worker reads them as 'n'). Each kind is merged into one shape
+-- and plazas, paved in the style and never built on (the worker reads them as 'n'). k 'f' and 'a': platforms and
+-- parking lots (stage 02's infrastructure). Each kind is merged into one shape
 -- (the golf course's tees and greens inside it vanish), cut to the area's envelope grown by 0.01 degree, split into
 -- its parts, those under 400 m2 dropped, simplified to about 2 m. Mowed grass, farmland and residential land stay
 -- open: Detroit's vacant lots are mapped as grass and urban farms, and they are where the city builds again.
--- Variables: DIR, OUT
+-- Variables: DIR, OUT, INFRA (stage 02 infrastructure, or none), KX, KY
 CREATE OR REPLACE TEMP TABLE lu AS
 SELECT CASE
     WHEN subtype = 'pedestrian' THEN 'q'
@@ -16,7 +17,14 @@ SELECT CASE
     WHEN subtype = 'protected' AND class IN ('nature_reserve', 'national_park') THEN 'n'
     WHEN class IN ('brownfield', 'greenfield') OR subtype = 'construction' THEN 'b'
   END AS k, geometry
-FROM read_parquet('${DIR}/land_use.parquet');
+FROM read_parquet('${DIR}/land_use.parquet')
+UNION ALL
+-- (2026-12-13) k 'f': the transit platforms (a platform mapped as a line grown to about 4.4 m wide), raised by the
+-- style beside the tracks; k 'a': the parking lots, asphalt in the style (the infill may build on them)
+SELECT CASE WHEN class = 'platform' THEN 'f' ELSE 'a' END AS k,
+  CASE WHEN ST_GeometryType(geometry) = 'LINESTRING' THEN ST_Buffer(geometry, 2.2 / sqrt(${KX} * ${KY}), 2) ELSE geometry END AS geometry
+FROM ${INFRA}
+WHERE class = 'platform' OR (class = 'parking' AND ST_GeometryType(geometry) <> 'LINESTRING');
 
 CREATE OR REPLACE TEMP TABLE lu_env AS SELECT ST_Expand(ST_Envelope(geom), 0.01) AS e FROM read_parquet('${DIR}/area.parquet');
 

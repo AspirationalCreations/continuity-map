@@ -86,3 +86,14 @@ COPY (
     AND ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON')
     AND ST_Intersects(geometry, ST_Envelope((SELECT geom FROM a)))
 ) TO '${DIR}/land_use.parquet' (FORMAT parquet, COMPRESSION zstd);
+
+-- infrastructure (2026-12-13): the transit platforms (polygons and lines) and the parking lots meeting the area's
+-- bbox; stage 09 raises the platforms beside the tracks and paves the lots
+COPY (
+  SELECT id, subtype, class, geometry
+  FROM read_parquet(${F_INFRASTRUCTURE})
+  WHERE bbox.xmin <= ${X1} AND bbox.xmax >= ${X0} AND bbox.ymin <= ${Y1} AND bbox.ymax >= ${Y0}
+    AND subtype = 'transit' AND class IN ('platform', 'parking')
+    AND ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON', 'LINESTRING')
+    AND ST_Intersects(geometry, ST_Envelope((SELECT geom FROM a)))
+) TO '${DIR}/infrastructure.parquet' (FORMAT parquet, COMPRESSION zstd);
