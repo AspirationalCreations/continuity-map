@@ -27,7 +27,22 @@
     { id: 'moscow_center', label: 'Moscow: the Kremlin, Kitay-gorod, the Arbat', box: [37.592, 55.744, 37.636, 55.762] },
     { id: 'manhattan_core', label: 'New York: Lower and Midtown Manhattan', box: [-74.020, 40.700, -73.965, 40.770] },
     { id: 'budapest_core', label: 'Budapest: the Castle Hill, the Parliament, the Inner City', box: [19.030, 47.490, 19.062, 47.512] },
-    { id: 'st_petersburg_core', label: 'Leningrad: the Winter Palace, Nevsky Prospekt', box: [30.300, 59.930, 30.345, 59.945] }
+    { id: 'st_petersburg_core', label: 'Leningrad: the Winter Palace, Nevsky Prospekt', box: [30.300, 59.930, 30.345, 59.945] },
+    /* (2026-12-13, with the countries' packs: the centers of the cities in them) */
+    { id: 'vatican', label: 'The Vatican and the Borgo', box: [12.445, 41.899, 12.462, 41.909] },
+    { id: 'florence_centro', label: 'Florence: the Duomo, the Uffizi, the Ponte Vecchio, the Pitti', box: [11.244, 43.762, 11.266, 43.778] },
+    { id: 'venice', label: 'Venice: San Marco, the Rialto, the Grand Canal', box: [12.310, 45.425, 12.367, 45.448] },
+    { id: 'milan_centro', label: 'Milan: the Duomo, Brera, the Castello', box: [9.175, 45.458, 9.200, 45.475] },
+    { id: 'siena_centro', label: 'Siena: the Campo and the Duomo', box: [11.325, 43.314, 11.338, 43.323] },
+    { id: 'prague_core', label: 'Prague: the Old Town, the Lesser Town, the Castle', box: [14.388, 50.080, 14.430, 50.094] },
+    { id: 'salzburg_altstadt', label: 'Salzburg: the Altstadt and the fortress', box: [13.038, 47.794, 13.052, 47.803] },
+    { id: 'bern_altstadt', label: 'Bern: the Altstadt and the Federal Palace', box: [7.438, 46.945, 7.460, 46.952] },
+    { id: 'zurich_altstadt', label: 'Zurich: the Altstadt on both banks', box: [8.536, 47.366, 8.548, 47.378] },
+    { id: 'krakow_old', label: 'Krakow: the Old Town and the Wawel', box: [19.928, 50.050, 19.948, 50.067] },
+    { id: 'ljubljana_old', label: 'Ljubljana: the old town and the castle', box: [14.500, 46.045, 14.512, 46.054] },
+    { id: 'bratislava_old', label: 'Bratislava: the old town and the castle', box: [17.098, 48.139, 17.112, 48.147] },
+    { id: 'zagreb_core', label: 'Zagreb: the Upper Town and the Lower Town', box: [15.968, 45.808, 15.982, 45.818] },
+    { id: 'copenhagen_indre', label: 'Copenhagen: the Indre By, Christiansborg, Nyhavn', box: [12.565, 55.672, 12.595, 55.688] }
   ];
   F.zoneAt = function (lon, lat) {
     for (var i = 0; i < F.ZONES.length; i++) { var b = F.ZONES[i].box; if (lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3]) return F.ZONES[i]; }
