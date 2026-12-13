@@ -119,8 +119,8 @@ const MATERIALS = { stone: 1, brick: 2, concrete: 3, glass: 4, metal: 5, plaster
 /* a color as #rrggbb (Overture's are mostly that; a few names) or undefined */
 function hexOf(c) {
   if (!c) return undefined; c = String(c).trim().toLowerCase();
-  if (/^#[0-9a-f]{6}$/.test(c)) return c;
-  if (/^#[0-9a-f]{3}$/.test(c)) return '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+  if (/^#[0-9a-f]{6}$/.test(c)) return SF.realColor(c);   /* (a name's pure CSS color read as its material: seed_format.js) */
+  if (/^#[0-9a-f]{3}$/.test(c)) return SF.realColor('#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]);
   const N = { white: '#ffffff', black: '#202020', grey: '#808080', gray: '#808080', red: '#a0402a', brown: '#7a5a40', beige: '#d8c8a8', yellow: '#d8c060', green: '#5a7a50', blue: '#4a6a90', silver: '#c0c0c0', tan: '#c8a878', cream: '#efe6cc', maroon: '#6a2a2a', orange: '#c87840' };
   return N[c];
 }
