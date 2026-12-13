@@ -2,13 +2,15 @@
 -- k 'n' (never built on): parks and village greens, golf, cemeteries, sports and recreation grounds, nature reserves
 -- and national parks (not the protected landscapes, which in Belgium hold whole villages), military land, rail
 -- land, school, hospital and church grounds, theme parks, landfills, quarries, campgrounds. k 'b' (built on first):
--- brownfields and greenfield construction sites, the planned districts' land. Each kind is merged into one shape
+-- brownfields and greenfield construction sites, the planned districts' land. k 'q' (2026-12-13): pedestrian areas
+-- and plazas, paved in the style and never built on (the worker reads them as 'n'). Each kind is merged into one shape
 -- (the golf course's tees and greens inside it vanish), cut to the area's envelope grown by 0.01 degree, split into
 -- its parts, those under 400 m2 dropped, simplified to about 2 m. Mowed grass, farmland and residential land stay
 -- open: Detroit's vacant lots are mapped as grass and urban farms, and they are where the city builds again.
 -- Variables: DIR, OUT
 CREATE OR REPLACE TEMP TABLE lu AS
 SELECT CASE
+    WHEN subtype = 'pedestrian' THEN 'q'
     WHEN subtype IN ('park', 'golf', 'cemetery', 'recreation', 'military', 'transportation', 'education', 'medical',
                      'religious', 'entertainment', 'landfill', 'resource_extraction', 'campground') THEN 'n'
     WHEN subtype = 'protected' AND class IN ('nature_reserve', 'national_park') THEN 'n'

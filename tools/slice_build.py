@@ -119,6 +119,8 @@ REGIONS = {
                         box=(28.0, -26.17, 28.03, -26.15), cells=1000000),
     'g5_vienna':   dict(label='Innere Stadt, Vienna (central_europe: the Hofburg)', country='AT', region=None, subtype='cell', style='generic', prefix='vi',
                         box=(16.352, 48.198, 16.382, 48.216), cells=1000000),
+    'g5_prague':   dict(label='Old Town and the Castle, Prague (central_europe: a countries-pack zone)', country='CZ', region=None, subtype='cell', style='generic', prefix='pq',
+                        box=(14.386, 50.078, 14.432, 50.096), cells=1000000),
     # (the landmarks' test areas: Westminster and the City, Berlin's Mitte, Budapest's Parliament and castle, Paris, the Kremlin, St. Petersburg, Giza)
     'g5_london':   dict(label='Westminster and the City, London (the landmarks)', country='GB', region=None, subtype='cell', style='generic', prefix='lo',
                         box=(-0.180, 51.494, -0.095, 51.516), cells=1000000),

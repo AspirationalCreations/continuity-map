@@ -60,6 +60,7 @@ const REGIONS = {
   g5_rabat: { label: 'Rabat', style: 'generic', country: 'MA', region: null },
   g5_joburg: { label: 'Johannesburg', style: 'generic', country: 'ZA', region: null },
   g5_vienna: { label: 'Innere Stadt, Vienna', style: 'generic', country: 'AT', region: null },
+  g5_prague: { label: 'Old Town and the Castle, Prague', style: 'generic', country: 'CZ', region: null },
   g5_london: { label: 'Westminster and the City, London', style: 'generic', country: 'GB', region: null },
   g5_berlin: { label: 'Mitte, Berlin', style: 'generic', country: 'DE', region: null },
   g5_budapest: { label: 'Budapest, the Parliament and the castle', style: 'generic', country: 'HU', region: null },
