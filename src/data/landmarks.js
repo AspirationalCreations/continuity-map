@@ -11,7 +11,7 @@
             it, the kept outline `at` stands in. A name in the map's language (Overture's primary name).
      cls    the class it is drawn as (church, cathedral, civic, palace…: its facade)
      wall   { col, mat (an atlas material: stone, plaster, brick_red, brick_brown, panel, glass…), win (tall, prewar,
-            casement, curtain, none…), bay (m) }
+            casement, curtain, none…), bay (m), floor and ground (m: its storeys' and its ground floor's height, where the style's guess is wrong) }
      roof   { shape ('hipped': the skeleton over its outline; 'flat'), mat (slate, terracotta, metal_roof, tile_gray,
             membrane), col, pitch (deg), rise (m) }
      dir    compass deg the outline's long side points to (its kit's frame: +u toward it; +v is to its right)
@@ -35,7 +35,12 @@
   var E = [
     /* ---- Vienna (the Innere Stadt and the Ring) */
     { id: 'vie_stephansdom', label: 'St. Stephen\'s Cathedral, Vienna', at: [16.3731, 48.2085], name: '^Stephansdom$', cls: 'cathedral',
-      wall: { col: '#b3a480', mat: 'stone', win: 'tall' }, roof: { mat: 'terracotta', col: '#b89a5a' } },
+      wall: { col: '#b3a480', mat: 'stone', win: 'tall' }, roof: { mat: 'glazed', col: '#2f5a42',
+        /* (2026-12-13) the choir roof's emblems in its tiles: the double-headed eagle of 1831 on the south slope; on the
+           north, Vienna's arms and Austria's federal eagle (1950). k 1 the double eagle, 2 Vienna, 3 Austria; face: the
+           compass the slope turns to; w m */
+        emblems: [{ k: 1, at: [16.37349, 48.20832], face: 202, w: 10.5, uf: 0.5 },
+          { k: 2, at: [16.37349, 48.20832], face: 22, w: 6.5, uf: 0.34 }, { k: 3, at: [16.37349, 48.20832], face: 22, w: 8.5, uf: 0.68 }] } },   /* (its roof's 230,000 glazed tiles in zigzags) */
     { id: 'vie_hofburg', label: 'The Hofburg, Vienna', at: [16.3655, 48.2066], name: '^Hofburg$', cls: 'palace',
       wall: { col: '#ece6d6', mat: 'plaster', win: 'tall' }, roof: { mat: 'metal_roof', col: COPPER_GRAY },
       /* (the Neue Burg, its wing on the map: its concave front to the Heldenplatz, paired giant columns over the
@@ -72,20 +77,31 @@
     /* ---- New York and Washington (2026-12-13): Trinity Church's brownstone and its spire (the map's tower stops at
        its pinnacles, 55 m; the spire stands to 86 m), the White House's white paint and its low gray roof */
     { id: 'nyc_trinity', label: 'Trinity Church, New York', at: [-74.01222, 40.70802], r: 120, name: '^Trinity Church$', cls: 'church',
-      wall: { col: '#5f4d44', mat: 'stone', win: 'tall' }, roof: { mat: 'slate', col: SLATE, pitch: 52, rise: 7 },
-      kit: [{ t: 'tower', p: [-74.011915, 40.7079], r: 4.1, n: 8, h0: 41, h: 47, roof: 'spire', rh: 39, col: '#5f4d44', roofCol: '#58483f', mat: 'stone', roofMat: 'stone', win: 'none', plain: true }] },
+      wall: { col: '#544840', mat: 'stone', win: 'tall' }, roof: { mat: 'slate', col: SLATE, pitch: 52, rise: 7 },
+      kit: [{ t: 'tower', p: [-74.011915, 40.7079], r: 4.1, n: 8, h0: 41, h: 47, roof: 'spire', rh: 39, col: '#544840', roofCol: '#4d433d', mat: 'stone', roofMat: 'stone', win: 'none', plain: true }] },
     /* (its North Portico, a building of its own on the map: twelve columns and a slab at 16-17 m; its pediment) */
     { id: 'was_white_house_portico', label: 'The North Portico of the White House', at: [-77.036549, 38.897851], cls: 'palace',
-      wall: { col: '#f2f0ea', mat: 'plaster' }, roof: { mat: 'metal_roof', col: '#b4b6b3', shape: 'flat' },
-      kit: [{ t: 'pediment', w: 16.6, d: 13, h0: 17, ent: 1.2, rise: 2.6, col: '#f2f0ea', roofCol: '#b4b6b3', mat: 'plaster', roofMat: 'metal_roof' }] },
+      wall: { col: '#fbfaf6', mat: 'plaster' }, roof: { mat: 'metal_roof', col: '#c8cac6', shape: 'flat' },
+      kit: [{ t: 'pediment', w: 16.6, d: 13, h0: 17, ent: 1.2, rise: 2.6, col: '#fbfaf6', roofCol: '#c8cac6', mat: 'plaster', roofMat: 'metal_roof' }] },
     { id: 'was_white_house', label: 'The White House, Washington', at: [-77.03655, 38.89767], r: 120, name: '^White House$', cls: 'palace',
-      wall: { col: '#f2f0ea', mat: 'plaster', win: 'classical' }, roof: { mat: 'metal_roof', col: '#b4b6b3', pitch: 22, rise: 3 } },
+      wall: { col: '#ffffff', mat: 'plaster', win: 'classical', floor: 6.2, ground: 2.2 }, roof: { mat: 'metal_roof', col: '#b4b6b3', pitch: 22, rise: 3, bal: 1.1 } },
+    /* ---- Moscow: St. Basil's (its nine onions mapped as slices: drawn smooth, each its own glazes) */
+    { id: 'mos_basil', label: 'St. Basil\'s Cathedral, Moscow', at: [37.62309, 55.75249], r: 150, name: '^Собор Василия Блаженного$', cls: 'cathedral',
+      wall: { col: '#b5463c', mat: 'brick_red', win: 'small' }, roof: { mat: 'metal_roof', col: '#4f7a5a' },
+      domeMat: 'glazed', domeCols: ['#3f7a4a', '#c9a440', '#b5463c', '#3c6a9a', '#d9d2bf', '#c9a440', '#3f7a4a', '#b5463c', '#3c6a9a'] },
+    /* ---- Paris: Notre-Dame (its chevet's roof mapped as an onion: a cone; its flying buttresses drawn as such) */
+    { id: 'par_notre_dame', label: 'Notre-Dame de Paris', at: [2.34991, 48.85297], r: 150, name: '^Cathédrale Notre-Dame de Paris$', cls: 'cathedral',
+      wall: { col: '#cbbf9f', mat: 'stone', win: 'gothic' }, roof: { mat: 'metal_roof', col: LEAD }, roofFix: { onion: 'cone' } },
+    /* ---- Paris: the Louvre's pyramid (I. M. Pei, 1989; 21.6 m, glass on a steel net) */
+    { id: 'par_louvre_pyramid', label: 'The Louvre Pyramid, Paris', at: [2.33589, 48.86103], r: 120, name: '^Pyramide du Louvre$', cls: 'museum',
+      wall: { col: '#9aa8ae', mat: 'glass', win: 'none' }, roof: { mat: 'glass', col: '#9fb3bb' } },
     /* ---- London (Westminster, Whitehall, the City) */
     { id: 'lon_buckingham', label: 'Buckingham Palace, London', at: [-0.1419, 51.5014], name: '^Buckingham Palace$', cls: 'palace',
-      wall: { col: PORTLAND, mat: 'stone', win: 'tall', bay: 3.6 }, roof: { shape: 'flat', mat: 'membrane', col: LEAD } },
+      wall: { col: '#ece6d6', mat: 'stone', win: 'tall', bay: 3.6 }, roof: { shape: 'flat', mat: 'membrane', col: LEAD, bal: 1.2 } },   /* (its Caen stone refaced in Portland, 1913: pale) */
     { id: 'lon_westminster', label: 'The Palace of Westminster, London', at: [-0.1246, 51.4995], name: '^Palace of Westminster$|Houses of Parliament', cls: 'civic',
-      wall: { col: '#cbb48a', mat: 'stone', win: 'tall', bay: 2.6 }, roof: { mat: 'metal_roof', col: '#5a6066', pitch: 50, rise: 8 } },
-    { id: 'lon_elizabeth', label: 'The Elizabeth Tower (Big Ben), London', at: [-0.1246, 51.5007], name: '^Elizabeth Tower$', cls: 'civic', wall: { col: '#cbb48a', mat: 'stone', win: 'tall' }, roof: { mat: 'metal_roof', col: '#4a5058' } },
+      wall: { col: '#cbb48a', mat: 'stone', win: 'perp', bay: 3.1 }, roof: { mat: 'metal_roof', col: '#5a6066', pitch: 50, rise: 8 } },
+    { id: 'lon_elizabeth', label: 'The Elizabeth Tower (Big Ben), London', at: [-0.1246, 51.5007], name: '^Elizabeth Tower$', cls: 'civic', wall: { col: '#cbb48a', mat: 'stone', win: 'perp', bay: 3.2 }, roof: { mat: 'metal_roof', col: '#4a5058' } },
+    { id: 'lon_victoria_tower', label: 'The Victoria Tower, London', at: [-0.1254, 51.4983], name: '^Victoria Tower$', cls: 'civic', wall: { col: '#cbb48a', mat: 'stone', win: 'perp', bay: 3.4 }, roof: { mat: 'metal_roof', col: '#5a6066' } },
     { id: 'lon_abbey', label: 'Westminster Abbey, London', at: [-0.1273, 51.4993], name: '^Westminster Abbey$', cls: 'church', wall: { col: '#cdbb94', mat: 'stone', win: 'tall' }, roof: { mat: 'metal_roof', col: LEAD } },
     { id: 'lon_stpauls', label: 'St Paul\'s Cathedral, London', at: [-0.0983, 51.5138], name: '^St\\.? Paul\'?s Cathedral$', cls: 'cathedral', wall: { col: PORTLAND, mat: 'stone', win: 'tall' }, roof: { mat: 'metal_roof', col: LEAD } },
     { id: 'lon_horse_guards', label: 'Horse Guards, London', at: [-0.1272, 51.5049], name: '^Horse Guards$', cls: 'civic', wall: { col: PORTLAND, mat: 'stone', win: 'tall' }, roof: { mat: 'slate', col: SLATE } },
@@ -109,7 +125,11 @@
 
     /* ---- Berlin (Mitte: Unter den Linden, the Museum Island) */
     { id: 'ber_reichstag', label: 'The Reichstag, Berlin', at: [13.3761, 52.5186], name: '^Reichstagsgebäude$|^Reichstag$', cls: 'civic',
-      wall: { col: '#c9bfa6', mat: 'stone', win: 'tall', bay: 3.4 }, roof: { shape: 'flat', mat: 'membrane', col: '#7b7d7a' } },
+      wall: { col: '#c9bfa6', mat: 'stone', win: 'tall', bay: 3.4 }, roof: { shape: 'flat', mat: 'membrane', col: '#7b7d7a' },
+      /* (its west front: six Corinthian columns on a podium reached by a broad stair, the pediment over the frieze
+         rising above the roofline; the map's outline has the portico's projection, the columns stand before it) */
+      kit: [{ t: 'block', p: [13.375278, 52.518597], ang: 0, w: 34, d: 8.4, h0: 0, h: 4.6, roof: 'flat', win: 'none', plain: true, col: '#bdb39a', mat: 'stone', roofCol: '#b3a991', roofMat: 'stone' },
+        { t: 'portico', p: [13.375299, 52.518597], ang: 0, w: 29, d: 4.6, h0: 4.6, h: 20.5, cols: 6, cr: 0.85, ent: 2.4, ped: 4.6, col: '#cfc5ac', mat: 'stone', roofCol: '#7b7d7a', roofMat: 'metal_roof' }] },
     { id: 'ber_brandenburger_tor', label: 'The Brandenburg Gate, Berlin', at: [13.3777, 52.5163], name: '^Brandenburger Tor$', cls: 'monument', wall: { col: SANDSTONE, mat: 'stone', win: 'none' } },
     { id: 'ber_dom', label: 'The Berliner Dom', at: [13.4010, 52.5191], name: '^Berliner Dom$', cls: 'cathedral', wall: { col: '#a9a088', mat: 'stone', win: 'tall' }, roof: { mat: 'metal_roof', col: COPPER } },
     { id: 'ber_rotes_rathaus', label: 'The Rotes Rathaus, Berlin', at: [13.4087, 52.5185], name: '^Rotes Rathaus$|^Berliner Rathaus$', cls: 'civic', wall: { col: '#a8553c', mat: 'brick_red', win: 'tall' }, roof: { mat: 'metal_roof', col: COPPER_OLD } },
@@ -153,28 +173,38 @@
        the Church of the Savior on Spilled Blood, the Natural History Museum's towers, the Little Hagia Sophia's dome */
     { id: 'giz_khufu', label: 'The Great Pyramid of Khufu, Giza', at: [31.13421, 29.97917], name: '^هرم خوفو$|Khufu|Cheops', cls: 'monument', h: 1,
       wall: { col: '#cdb48a', mat: 'stone', win: 'none' }, roof: { shape: 'flat' },
-      kit: [{ t: 'tower', w: 228, h0: 0, h: 1, roof: 'pyramid', rh: 137, col: '#cdb48a', roofCol: '#c9ae82', mat: 'stone', roofMat: 'membrane' }] },
+      kit: [{ t: 'tower', w: 228, h0: 0, h: 1, roof: 'pyramid', rh: 137, col: '#cdb48a', roofCol: '#e6d3a8', mat: 'stone', roofMat: 'limestone' }] },
     { id: 'giz_khafre', label: 'The Pyramid of Khafre, Giza', at: [31.13074, 29.97599], name: '^هرم خفرع$|Khafre|Chephren', cls: 'monument', h: 1,
       wall: { col: '#cdb48a', mat: 'stone', win: 'none' }, roof: { shape: 'flat' },
-      kit: [{ t: 'tower', w: 213, h0: 0, h: 1, roof: 'pyramid', rh: 135, col: '#cdb48a', roofCol: '#c7aa7e', mat: 'stone', roofMat: 'membrane' }] },
+      kit: [{ t: 'tower', w: 213, h0: 0, h: 1, roof: 'pyramid', rh: 135, col: '#cdb48a', roofCol: '#e3cfa2', mat: 'stone', roofMat: 'limestone' }] },
     { id: 'giz_menkaure', label: 'The Pyramid of Menkaure, Giza', at: [31.12835, 29.97253], r: 120, name: '^هرم منقرع$|Menkaure|Mykerinos', cls: 'monument', h: 1,
       wall: { col: '#c9a982', mat: 'stone', win: 'none' }, roof: { shape: 'flat' },
-      kit: [{ t: 'tower', w: 103, h0: 0, h: 1, roof: 'pyramid', rh: 65, col: '#c9a982', roofCol: '#bf9f78', mat: 'stone', roofMat: 'membrane' }] },
+      kit: [{ t: 'tower', w: 103, h0: 0, h: 1, roof: 'pyramid', rh: 65, col: '#c9a982', roofCol: '#dcc49a', mat: 'stone', roofMat: 'limestone' }] },
     { id: 'spb_spilled_blood', label: 'The Church of the Savior on Spilled Blood, St. Petersburg', at: [30.32881, 59.94006], name: '^Собор Воскресения Христова на Крови$', cls: 'cathedral', dir: 90, h: 22,
       wall: { col: '#a8574a', mat: 'brick_red', win: 'tall' }, roof: { mat: 'metal_roof', col: '#6f8a6e' },
-      kit: [{ t: 'tower', u: 0.05, r: 6.5, n: 8, h0: 22, h: 50, roof: 'spire', rh: 26, col: '#b5634f', roofCol: '#c9a440' },
-        { t: 'tower', u: -0.42, r: 4.5, n: 8, h0: 0, h: 52, roof: 'onion', rh: 10, col: '#b5634f', roofCol: '#c9a440' },
-        { t: 'tower', u: 0.22, v: -0.3, r: 3.4, n: 12, h0: 22, h: 34, roof: 'onion', rh: 8, col: '#b5634f', roofCol: '#3f7fb4' },
-        { t: 'tower', u: 0.22, v: 0.3, r: 3.4, n: 12, h0: 22, h: 34, roof: 'onion', rh: 8, col: '#b5634f', roofCol: '#4f9a5a' },
-        { t: 'tower', u: -0.12, v: -0.3, r: 3.4, n: 12, h0: 22, h: 34, roof: 'onion', rh: 8, col: '#b5634f', roofCol: '#d9b44a' },
-        { t: 'tower', u: -0.12, v: 0.3, r: 3.4, n: 12, h0: 22, h: 34, roof: 'onion', rh: 8, col: '#b5634f', roofCol: '#7fa8c9' },
-        { t: 'tower', u: 0.45, r: 3.2, n: 12, h0: 14, h: 26, roof: 'onion', rh: 6, col: '#b5634f', roofCol: '#c9a440' }] },
+      /* (2026-12-13, the landmarks pass) its square bell tower to the west over the spot, an octagonal belfry and a
+         gilded onion at 63 m; the tall octagonal drum in the middle, one tier of tall windows, its tent in glazed tiles
+         to 81 m under a small gilded cupola; four onions on short drums in their enamel colors; the apses' three small
+         gilded onions to the east */
+      kit: [{ t: 'tower', u: 0.03, r: 6.2, n: 8, h0: 22, h: 40, floor: 9, bay: 4.8, roof: 'spire', rh: 33, col: '#b5634f', roofCol: '#4f8a63', roofMat: 'glazed' },
+        { t: 'tower', u: 0.03, r: 1.3, n: 12, h0: 72.5, h: 74.5, floor: 9, win: 'none', plain: true, roof: 'onion', rh: 5, col: GOLD, roofCol: GOLD },
+        { t: 'tower', u: -0.42, w: 9, d: 9, h0: 0, h: 41, floor: 10, bay: 4.5, roof: 'flat', col: '#b5634f' },
+        { t: 'tower', u: -0.42, r: 3.6, n: 8, h0: 41, h: 51, floor: 10, bay: 4.5, roof: 'onion', rh: 11, col: '#b5634f', roofCol: GOLD },
+        { t: 'tower', u: 0.22, v: -0.3, r: 3.2, n: 12, h0: 22, h: 30, floor: 8, roof: 'onion', rh: 8.5, col: '#b5634f', roofCol: '#3f7fb4' },
+        { t: 'tower', u: 0.22, v: 0.3, r: 3.2, n: 12, h0: 22, h: 30, floor: 8, roof: 'onion', rh: 8.5, col: '#b5634f', roofCol: '#4f9a5a' },
+        { t: 'tower', u: -0.14, v: -0.3, r: 3.2, n: 12, h0: 22, h: 30, floor: 8, roof: 'onion', rh: 8.5, col: '#b5634f', roofCol: '#d9b44a' },
+        { t: 'tower', u: -0.14, v: 0.3, r: 3.2, n: 12, h0: 22, h: 30, floor: 8, roof: 'onion', rh: 8.5, col: '#b5634f', roofCol: '#7fa8c9' },
+        { t: 'tower', u: 0.46, r: 2.4, n: 12, h0: 17, h: 21, win: 'none', plain: true, roof: 'onion', rh: 5, col: '#b5634f', roofCol: GOLD },
+        { t: 'tower', u: 0.4, v: -0.3, r: 1.9, n: 12, h0: 15, h: 18.5, win: 'none', plain: true, roof: 'onion', rh: 4, col: '#b5634f', roofCol: GOLD },
+        { t: 'tower', u: 0.4, v: 0.3, r: 1.9, n: 12, h0: 15, h: 18.5, win: 'none', plain: true, roof: 'onion', rh: 4, col: '#b5634f', roofCol: GOLD }] },
     { id: 'lon_nhm', label: 'The Natural History Museum, London', at: [-0.17621, 51.49648], name: '^Natural History Museum$', cls: 'museum', dir: 90,
-      wall: { col: '#c9b48f', mat: 'stone', win: 'tall' }, roof: { mat: 'slate', col: SLATE },
-      kit: [{ t: 'tower', u: -0.06, v: 0.42, w: 8, h0: 0, h: 50, roof: 'pyramid', rh: 12, col: '#c9b48f', roofCol: SLATE },
-        { t: 'tower', u: 0.06, v: 0.42, w: 8, h0: 0, h: 50, roof: 'pyramid', rh: 12, col: '#c9b48f', roofCol: SLATE },
-        { t: 'tower', u: -0.47, v: 0.42, w: 9, h0: 0, h: 32, roof: 'pyramid', rh: 7, col: '#c9b48f', roofCol: SLATE },
-        { t: 'tower', u: 0.47, v: 0.42, w: 9, h0: 0, h: 32, roof: 'pyramid', rh: 7, col: '#c9b48f', roofCol: SLATE }] },
+      /* (2026-12-13) Waterhouse's Romanesque front in buff terracotta: round-arched windows, the slate roofs pitched
+         over its ranges, its two towers of 58 m and the end pavilions under steep pyramids */
+      wall: { col: '#cdb690', mat: 'stone', win: 'arched', bay: 4.2 }, roof: { mat: 'slate', col: SLATE, pitch: 42, rise: 7 },
+      kit: [{ t: 'tower', u: -0.06, v: 0.42, w: 8, h0: 0, h: 44, floor: 8.5, bay: 3.6, win: 'arched', roof: 'pyramid', rh: 14, col: '#c9b48f', roofCol: SLATE, roofMat: 'slate' },
+        { t: 'tower', u: 0.06, v: 0.42, w: 8, h0: 0, h: 44, floor: 8.5, bay: 3.6, win: 'arched', roof: 'pyramid', rh: 14, col: '#c9b48f', roofCol: SLATE, roofMat: 'slate' },
+        { t: 'tower', u: -0.47, v: 0.42, w: 10, h0: 0, h: 30, floor: 7.5, bay: 3.6, win: 'arched', roof: 'pyramid', rh: 9, col: '#c9b48f', roofCol: SLATE, roofMat: 'slate' },
+        { t: 'tower', u: 0.47, v: 0.42, w: 10, h0: 0, h: 30, floor: 7.5, bay: 3.6, win: 'arched', roof: 'pyramid', rh: 9, col: '#c9b48f', roofCol: SLATE, roofMat: 'slate' }] },
     { id: 'ist_kucuk_ayasofya', label: 'The Little Hagia Sophia, Istanbul', at: [28.97221, 41.00274], name: '^Küçük Ayasofya Camii$', cls: 'mosque',
       wall: { col: '#c9a27a', mat: 'brick_red', win: 'small' }, roof: { shape: 'flat' },
       kit: [{ t: 'dome', u: 0, v: 0, r: 8.5, h0: 12, drum: 2.4, rise: 6, roofCol: LEAD }] },
@@ -234,7 +264,7 @@
     krem: ['#a8403a', 'brick_red', 'tall', 'metal_roof', '#4f7a5a'], kremp: ['#e9dcc0', 'plaster', 'tall', 'metal_roof', '#4f7a5a'], kremw: ['#efece4', 'plaster', 'tall', 'metal_roof', GOLD], gum: ['#d8cdb5', 'stone', 'tall', 'glass', '#9fb4bf'],
     bolshoi: ['#e8dcc0', 'plaster', 'tall', 'metal_roof', '#7d8187'], basil: ['#b5463c', 'brick_red', 'tall', 'metal_roof', '#4f7a5a'], stalin: ['#d6cdb8', 'stone', 'tall', 'membrane', '#a8a59d', 'flat'],
     soviet_g: ['#a8a59d', 'panel', 'grid', 'membrane', '#8c8c88', 'flat'], soviet_m: ['#e3e0d8', 'stone', 'curtain', 'membrane', '#a8a59d', 'flat'], mausoleum: ['#7a3b33', 'stone', 'none', 'membrane', '#5a3a33', 'flat'],
-    winter: ['#8fb39a', 'plaster', 'tall', 'metal_roof', '#6f8a6e'], isaac: ['#9a9890', 'stone', 'tall', 'metal_roof', GOLD], kazan: ['#b9ad94', 'stone', 'tall', 'metal_roof', '#6f8a6e'],
+    winter: ['#8fb39a', 'plaster', 'tall', 'metal_roof', '#5b6f62'], isaac: ['#9a9890', 'stone', 'tall', 'metal_roof', GOLD], kazan: ['#b9ad94', 'stone', 'tall', 'metal_roof', '#6f8a6e'],
     spilled: ['#a8574a', 'brick_red', 'tall', 'metal_roof', '#6f8a6e'], marble_p: ['#c9b9a8', 'stone', 'tall', 'metal_roof', '#6f8a6e'], smolny: ['#9fb4d4', 'plaster', 'tall', 'metal_roof', '#5d7a68'],
     sophia: ['#efece4', 'plaster', 'tall', 'metal_roof', '#5f8f7a'], ceausescu: ['#e8e2d4', 'stone', 'tall', 'membrane', '#a8a59d', 'flat'], zamek: ['#cf8a5a', 'plaster', 'tall', 'terracotta', TILE],
     wawel: ['#e6ddc8', 'plaster', 'tall', 'terracotta', TILE], wawelk: ['#b9ad94', 'stone', 'tall', 'metal_roof', COPPER], mariacki: ['#9c4f3c', 'brick_red', 'tall', 'metal_roof', COPPER_OLD],
@@ -245,6 +275,10 @@
     parthenon: ['#d8c9a8', 'stone', 'none', 'membrane', '#c9b89a', 'flat'], jer_stone: ['#d9c9a4', 'limestone', 'small', 'membrane', '#cbbd9a', 'flat'], jer_aqsa: ['#d9c9a4', 'limestone', 'small', 'metal_roof', '#8a9096'],
     rock: ['#4f7aa6', 'stone', 'none', 'metal_roof', GOLD], cairo_mus: ['#c97a5a', 'stone', 'tall', 'membrane', '#c9b48e', 'flat'], mamluk: ['#c9b48a', 'stone', 'small', 'membrane', '#c0ab84', 'flat'],
     pyramid: ['#cdb48a', 'stone', 'none', 'membrane', '#cdb48a', 'pyramidal'],
+    /* the Acropolis (2026-12-13): Pentelic marble weathered honey, the temples' walls drawn as their colonnades; the
+       foundations and the theaters low and bare */
+    temple: ['#ddd1b6', 'limestone', 'colonnade', 'membrane', '#cfc3a6', 'flat'], ruin_m: ['#d6cab0', 'stone', 'none', 'membrane', '#cdc1a6', 'flat'],
+    odeon: ['#c9b38e', 'stone', 'small', 'membrane', '#c9b38e', 'flat'], old_mus: ['#ddd4bf', 'limestone', 'none', 'membrane', '#bdb5a2', 'flat'],
     /* South Asia and East Asia */
     lutyens: ['#d8b9a0', 'stone', 'small', 'membrane', '#c9a88a', 'flat'], redsand: ['#a5523c', 'stone', 'small', 'membrane', '#c9bea6', 'flat'], redsand_w: ['#a5523c', 'stone', 'small', 'membrane', '#a5523c', 'flat'],
     taj: ['#f0ede6', 'stone', 'none', 'membrane', '#e8e4da', 'flat'], china_y: ['#9e3b2e', 'plaster', 'tall', 'terracotta', '#d9a52b', 'hipped'], china_g: ['#9e3b2e', 'plaster', 'tall', 'tile_gray', '#4f545c', 'hipped'],
@@ -263,7 +297,7 @@
   var CITY = { par: 'Paris', rom: 'Rome', vat: 'Vatican City', lon: 'London', ber: 'Berlin', bud: 'Budapest', pra: 'Prague', mad: 'Madrid', bcn: 'Barcelona', lis: 'Lisbon', ams: 'Amsterdam', bru: 'Brussels', mos: 'Moscow', spb: 'St. Petersburg', ist: 'Istanbul', ath: 'Athens', flo: 'Florence', ven: 'Venice', mil: 'Milan', muc: 'Munich', cgn: 'Cologne', dre: 'Dresden', waw: 'Warsaw', krk: 'Kraków', cph: 'Copenhagen', sto: 'Stockholm', osl: 'Oslo', hel: 'Helsinki', edi: 'Edinburgh', dub: 'Dublin', was: 'Washington', nyc: 'New York', chi: 'Chicago', sfo: 'San Francisco', pek: 'Beijing', tyo: 'Tokyo', del: 'New Delhi', agr: 'Agra', giz: 'Giza', hav: 'Havana', svq: 'Seville', szg: 'Salzburg', buh: 'Bucharest', rio: 'Rio de Janeiro', phl: 'Philadelphia', bos: 'Boston', sxb: 'Strasbourg', grx: 'Granada', kyi: 'Kyiv', mex: 'Mexico City', bue: 'Buenos Aires', syd: 'Sydney', yto: 'Toronto', jer: 'Jerusalem', cai: 'Cairo', zrh: 'Zurich', lju: 'Ljubljana', bts: 'Bratislava', zag: 'Zagreb', opo: 'Porto' };
   var X = [
     /* Paris */
-    ['par', 'Palais du Louvre', 2.33585, 48.86102, 'palace', 'limez'],
+    ['par', 'Palais du Louvre', 2.33585, 48.86102, 'palace', 'limez', { h: 20, roof: { pitch: 48, rise: 8 } }],
     ['par', 'Grand Palais', 2.31238, 48.86616, 'culture', 'limeg'],
     ['par', 'Palais de Justice de Paris', 2.34448, 48.8558, 'civic', 'lime'],
     ['par', 'Hôtel des Invalides', 2.31264, 48.85592, 'palace', 'lime'],
@@ -276,7 +310,6 @@
     ['par', 'Petit Palais, Musée des beaux-arts de la Ville de Paris', 2.31493, 48.86603, 'museum', 'limeg'],
     ['par', 'La Samaritaine', 2.34239, 48.85928, 'culture', 'limez'],
     ['par', 'La Samaritaine', 2.3428, 48.85998, 'culture', 'limez'],
-    ['par', 'Cathédrale Notre-Dame de Paris', 2.34991, 48.85297, 'cathedral', 'gothic'],
     ['par', 'Église Saint-Sulpice', 2.33485, 48.85099, 'church', 'lime'],
     ['par', 'Église de la Madeleine', 2.32447, 48.87003, 'church', 'limez'],
     ['par', 'Palais de l\'Élysée', 2.31656, 48.87032, 'palace', 'lime'],
@@ -629,7 +662,6 @@
     ['mos', 'Националь', 37.61368, 55.75678, 'culture', 'stucco_y'],
     ['mos', 'Администрация Президента Российской Федерации', 37.63022, 55.75549, 'civic', 'stucco_y'],
     ['mos', 'Большой театр (Новая сцена)', 37.617, 55.75982, 'culture', 'bolshoi'],
-    ['mos', 'Собор Василия Блаженного', 37.62309, 55.75249, 'cathedral', 'basil'],
     ['mos', 'Собор Михаила Архангела', 37.6178, 55.75017, 'cathedral', 'kremw'],
     ['mos', 'Собор Успения Пресвятой Богородицы', 37.61706, 55.75093, 'cathedral', 'kremw'],
     ['mos', 'Собор иконы Божией Матери «Знамение»', 37.62873, 55.75244, 'church', 'krem'],
@@ -641,7 +673,7 @@
     /* St. Petersburg */
     ['spb', 'Большой Гостиный Двор', 30.3308, 59.93321, 'culture', 'stucco_y'],
     ['spb', 'Адмиралтейство', 30.30802, 59.93783, 'civic', 'stucco_y'],
-    ['spb', 'Зимний дворец', 30.31388, 59.94048, 'palace', 'winter'],
+    ['spb', 'Зимний дворец', 30.31388, 59.94048, 'palace', 'winter', { roof: { bal: 1.4 } }],   /* (its roofline's balustrade, statues and vases on it) */
     ['spb', 'Новый Эрмитаж', 30.317, 59.94158, 'museum', 'stucco_y'],
     ['spb', 'Санкт-Петербургская Биржа', 30.3046, 59.94349, 'civic', 'stucco_w'],
     ['spb', 'Главный штаб', 30.31623, 59.93763, 'civic', 'stucco_y'],
@@ -688,6 +720,18 @@
     ['ath', 'Βαρβάκειος Αγορά', 23.72763, 37.98038, 'culture', 'stucco_w'],
     ['ath', 'Πανεπιστήμιον', 23.73403, 37.98089, 'university', 'greek'],
     ['ath', 'Παρθενών', 23.72662, 37.9715, 'monument', 'parthenon'],
+    ['ath', 'Ερέχθειο', 23.72642, 37.97209, 'monument', 'temple', { h: 11 }],
+    ['ath', 'Προπύλαια', 23.72509, 37.97171, 'monument', 'temple', { h: 10 }],
+    ['ath', 'Ναός Αθηνάς Νίκης', 23.7249, 37.97152, 'monument', 'temple', { h: 7 }],
+    ['ath', 'Μνημείο του Αγρίππα', 23.72485, 37.97177, 'monument', 'ruin_m', { h: 8.9 }],
+    ['ath', 'Πύλη Μπελέ', 23.72458, 37.97162, 'monument', 'ruin_m', { h: 6 }],
+    ['ath', 'Αρχαϊκός Παρθενών', 23.72637, 37.97193, 'monument', 'ruin_m', { h: 1.2 }],
+    ['ath', 'Ερείπια ναού', 23.72575, 37.9726, 'monument', 'ruin_m', { h: 2 }],
+    ['ath', 'Παλαιό Μουσείο της Ακρόπολης', 23.72778, 37.97139, 'museum', 'old_mus', { h: 5 }],
+    ['ath', 'Ωδείο Ηρώδου Αττικού', 23.72449, 37.97087, 'monument', 'odeon', { h: 9 }],
+    ['ath', 'Irodio Theatre', 23.72455, 37.97074, 'monument', 'ruin_m', { h: 2.5 }],
+    ['ath', 'Θέατρο Διονύσου', 23.72778, 37.97042, 'monument', 'ruin_m', { h: 3 }],
+    ['ath', 'Θέατρο Διονύσου Ελευθερέως', 23.72778, 37.97033, 'monument', 'ruin_m', { h: 3 }],
     ['ath', 'Βαλλιάνειος Βιβλιοθήκη', 23.73324, 37.98124, 'civic', 'greek'],
     ['ath', 'Στοά του Αττάλου', 23.72422, 37.97517, 'museum', 'greek'],
     ['ath', 'Ακαδημία Αθηνών', 23.73414, 37.98011, 'civic', 'greek'],
@@ -1477,7 +1521,7 @@
       'vie_peterskirche vie_jesuitenkirche vie_schottenkirche lon_buckingham lon_stpauls lon_horse_guards lon_admiralty_arch lon_banqueting lon_somerset lon_national_gallery lon_st_martin ' +
       'lon_treasury lon_fco lon_royal_exchange lon_bank lon_mansion_house ber_reichstag ber_dom ber_konzerthaus ber_franz_dom ber_deut_dom ber_humboldt ber_staatsoper ber_zeughaus ber_bode ' +
       'ber_pergamon ber_alte_nationalgalerie ber_neues_museum ber_hedwig bud_palota bud_bazilika bud_sandor bud_akademia bud_vigado rom_laterano',
-    gothic: 'nyc_trinity vie_stephansdom vie_rathaus vie_votivkirche vie_minoritenkirche vie_augustinerkirche vie_michaelerkirche lon_westminster lon_elizabeth lon_abbey lon_guildhall bud_orszaghaz bud_matyas ber_marienkirche',
+    gothic: 'nyc_trinity vie_stephansdom vie_rathaus vie_votivkirche vie_minoritenkirche vie_augustinerkirche vie_michaelerkirche lon_westminster lon_elizabeth lon_victoria_tower lon_abbey lon_guildhall bud_orszaghaz bud_matyas ber_marienkirche',
     byzantine: 'ist_kucuk_ayasofya'
   }, FACI = {};
   Object.keys(FACE).forEach(function (f) { FACE[f].split(' ').forEach(function (k) { FACI[k] = f; }); });
@@ -1549,8 +1593,12 @@
     if (L[5]) roof.shape = L[5];
     if (L[5] === 'pyramidal') { roof.pitch = 52; roof.rise = 140; }
     for (var i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
-    return { id: x[0] + '_' + h.toString(36), label: nm + ', ' + CITY[x[0]], at: [x[2], x[3]], r: 150, name: '^' + nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$',
+    var o = x[6] || {};   /* (a row's own: h, its walls' height where the map's is wrong or missing; roof: its pitch and rise) */
+    if (o.roof) for (var rk in o.roof) roof[rk] = o.roof[rk];
+    var e = { id: x[0] + '_' + h.toString(36), label: nm + ', ' + CITY[x[0]], at: [x[2], x[3]], r: 150, name: '^' + nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$',
       cls: x[4], wall: { col: L[0], mat: L[1], win: FACL[x[5]] && /^(tall|small)$/.test(L[2]) ? FACL[x[5]] : L[2] }, roof: roof, gen: 1 };
+    if (o.h > 0) e.h = o.h;
+    return e;
   }
   D.AREAS = A;
   D.ENTRIES = E;
@@ -1564,7 +1612,8 @@
   D.table = function () {
     return D.ENTRIES.map(function (e) {
       var w = world(e.at), o = { id: e.id, wx: w[0], wy: w[1] };
-      ['name', 'r', 'cls', 'wall', 'roof', 'dir', 'kit'].forEach(function (k) { if (e[k] != null) o[k] = e[k]; });
+      ['name', 'r', 'cls', 'wall', 'roof', 'dir', 'kit', 'domeMat', 'domeCols'].forEach(function (k) { if (e[k] != null) o[k] = e[k]; });
+      if (o.roof && o.roof.emblems) { var rf = {}; for (var rk in o.roof) rf[rk] = o.roof[rk]; rf.emblems = o.roof.emblems.map(function (m) { return { k: m.k, face: m.face, w: m.w, v: m.v, uf: m.uf, ew: world(m.at) }; }); o.roof = rf; }   /* (a roof's emblems at their points) */
       if (o.kit) o.kit = o.kit.map(function (it) { if (!it.p && !it.near) return it; var c = {}; for (var k in it) c[k] = it[k]; if (it.p) c.pw = world(it.p); if (it.near) c.nw = world(it.near); return c; });   /* (a piece at its own point: p [lon, lat]) */
       return o;
     });

@@ -1,10 +1,10 @@
 -- Stage 5 (local): the roads kept (MASTER_SPEC 3.4.1) and written for the tiler (OUT/roads.ndjson). Kept: motorway,
 -- trunk, primary, secondary, tertiary, residential, living_street and unclassified (never dropped: the minor public
 -- roads of the countryside), an unknown class when named; service and track only when named or within 40 m of a
--- seed (a long driveway, a village track); every railway, tramway and ferry. Footways, paths, steps and cycleways
--- are dropped. Classes become OpenMapTiles' (the basemap style's): motorway … tertiary, minor, service, track, rail,
--- transit, ferry. Each is cut to the area grown by 0.002 degrees (about 200 m) for the tiles; the whole segment is
--- kept in local meters (gm0) for the address ranges.
+-- seed (a long driveway, a village track); every railway, tramway and ferry. Footways, paths and cycleways are kept
+-- only where they cross the water (class path); steps are dropped. Classes become OpenMapTiles' (the basemap
+-- style's): motorway … tertiary, minor, service, track, path, rail, transit, ferry. Each is cut to the area grown by
+-- 0.002 degrees (about 200 m) for the tiles; the whole segment is kept in local meters (gm0) for the address ranges.
 -- Variables: DIR, OUT, KX, KY, LON0, LAT0
 CREATE OR REPLACE TEMP TABLE ab AS SELECT ST_Buffer(geom, 0.002) AS buf FROM read_parquet('${DIR}/area.parquet');
 CREATE OR REPLACE TABLE seg AS
@@ -14,11 +14,18 @@ SELECT id, name, subtype, class, subclass, src, lic, geometry AS g, loc(geometry
        WHEN class IN ('motorway', 'trunk', 'primary', 'secondary', 'tertiary') THEN class
        WHEN class IN ('residential', 'living_street', 'unclassified') THEN 'minor'
        WHEN class = 'unknown' AND name IS NOT NULL THEN 'minor'
-       WHEN class IN ('service', 'track') THEN class END AS omt,
+       WHEN class IN ('service', 'track') THEN class
+       WHEN class IN ('footway', 'pedestrian', 'cycleway', 'path', 'bridleway') THEN 'path' END AS omt,
   rail_flags, CAST(NULL AS VARCHAR) AS brunnel
 FROM read_parquet('${DIR}/segments.parquet')
 WHERE ST_GeometryType(geometry) = 'LINESTRING';
 DELETE FROM seg WHERE omt IS NULL;
+-- (2026-12-13, the city rivers) a footway, pedestrian street or cycleway only where it crosses the water: a
+-- footbridge (Charles Bridge, the Pont des Arts), raised as a bridge by the map's worker; the rest dropped
+CREATE OR REPLACE TEMP TABLE wpoly AS SELECT geometry AS w FROM read_parquet('${DIR}/water.parquet')
+  WHERE ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON') AND subtype IN ('river', 'canal', 'water', 'lake', 'stream');
+DELETE FROM seg WHERE omt = 'path' AND NOT EXISTS (SELECT 1 FROM wpoly WHERE ST_Intersects(seg.g, wpoly.w));
+CREATE OR REPLACE TABLE counts AS SELECT *, (SELECT count(*) FROM seg WHERE omt = 'path') AS footbridges FROM counts;
 
 -- (2026-12-12, the railroads) a railway cut where its flags change (Overture's rail_flags: each a list of values over a
 -- stretch of the line, `between` its fractions; none: the whole line): each piece a bridge or a tunnel (brunnel, as
@@ -52,7 +59,7 @@ SELECT id, name, omt, class, src, lic, gm0, brunnel, CASE WHEN ST_Within(g, (SEL
 FROM seg;
 DELETE FROM roads WHERE ST_IsEmpty(g);
 -- the named roads an address can lie on (not rail, not ferries), with their names normalized
-CREATE OR REPLACE TABLE rd AS SELECT id, name, norm(name) AS ns, gm0 FROM roads WHERE name IS NOT NULL AND omt NOT IN ('rail', 'transit', 'ferry');
+CREATE OR REPLACE TABLE rd AS SELECT id, name, norm(name) AS ns, gm0 FROM roads WHERE name IS NOT NULL AND omt NOT IN ('rail', 'transit', 'ferry', 'path');
 
 CREATE OR REPLACE TABLE counts AS SELECT *, (SELECT count(*) FROM roads) AS roads, (SELECT count(*) FROM rd) AS roads_named,
-  (SELECT round(sum(ST_Length(loc(g))) / 1000, 1) FROM roads WHERE omt NOT IN ('rail', 'transit', 'ferry')) AS road_km FROM counts;
+  (SELECT round(sum(ST_Length(loc(g))) / 1000, 1) FROM roads WHERE omt NOT IN ('rail', 'transit', 'ferry', 'path')) AS road_km FROM counts;

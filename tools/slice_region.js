@@ -74,6 +74,7 @@ const REGIONS = {
   g5_istanbul: { label: 'Hagia Sophia and the Blue Mosque, Istanbul', style: 'generic', country: 'TR', region: null },
   g5_rome: { label: 'The Forum and the Palatine, Rome', style: 'generic', country: 'IT', region: null },
   g5_giza: { label: 'The pyramids of Giza', style: 'generic', country: 'EG', region: null },
+  g5_acropolis: { label: 'The Acropolis and the Agora, Athens', style: 'generic', country: 'GR', region: null },
   g5_hanoi: { label: 'Hanoi', style: 'generic', country: 'VN', region: null },
   g5_melbourne: { label: 'Melbourne', style: 'generic', country: 'AU', region: null },
   g5_iowacity: { label: 'Iowa City, Iowa', style: 'us', country: 'US', region: 'US-IA' }

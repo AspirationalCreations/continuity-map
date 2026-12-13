@@ -186,13 +186,22 @@ FINE_BLUR_M = 12.0
 FINE_FEATHER_M = 25.0
 
 
+# (2026-12-13) the hills a landmark stands on, narrower than the opening's window (it would shave their tops): their
+# ground by the fine opening too (lon, lat rings, the rock's foot with a margin)
+HILLS = [
+    {'name': 'the Acropolis, Athens', 'ring': [(23.7232, 37.9716), (23.7240, 37.9727), (23.7258, 37.9733), (23.7280, 37.9731),
+                                               (23.7295, 37.9722), (23.7293, 37.9708), (23.7278, 37.9700), (23.7255, 37.9699),
+                                               (23.7238, 37.9705)]},
+]
+
+
 def fine_areas():
     """the open ground of src/data/ruins.js (its terrainAreas: lon, lat rings), through node"""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     js = ("const R = require(%r); require(%r); process.stdout.write(JSON.stringify(R.terrainAreas()))"
           % (os.path.join(root, 'src', 'data', 'ruins.js'), os.path.join(root, 'src', 'data', 'ruins_rome.js')))
     import subprocess
-    return json.loads(subprocess.run(['node', '-e', js], check=True, capture_output=True).stdout)
+    return json.loads(subprocess.run(['node', '-e', js], check=True, capture_output=True).stdout) + [{'ring': h['ring']} for h in HILLS]
 
 
 def with_fine(g, dsm, lat, glon0, glat1, dlon, dlat, rings):

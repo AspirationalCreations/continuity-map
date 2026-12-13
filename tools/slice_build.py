@@ -146,6 +146,8 @@ REGIONS = {
                         box=(28.960, 41.000, 28.990, 41.032), cells=1000000),
     'g5_rome':     dict(label='The Forum, the Palatine and the Capitoline, Rome (the landmarks, the terrain)', country='IT', region=None, subtype='cell', style='generic', prefix='rf',
                         box=(12.468, 41.882, 12.500, 41.902), cells=1000000),
+    'g5_acropolis': dict(label='The Acropolis and the Agora, Athens (the landmarks)', country='GR', region=None, subtype='cell', style='generic', prefix='ap',
+                        box=(23.715, 37.966, 23.735, 37.978), cells=1000000),
     'g5_giza':     dict(label='The pyramids of Giza (the landmarks)', country='EG', region=None, subtype='cell', style='generic', prefix='gz',
                         box=(31.124, 29.970, 31.140, 29.983), cells=1000000),
     'g5_hanoi':    dict(label='Hanoi (southeast_asia)', country='VN', region=None, subtype='cell', style='generic', prefix='hn',

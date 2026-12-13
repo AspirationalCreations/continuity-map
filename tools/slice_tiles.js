@@ -99,6 +99,11 @@ const OVERTURE = 'Overture Maps Foundation (overturemaps.org), release ';
 function ndjson(f) { if (!fs.existsSync(f)) return []; return fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)); }
 const LORE = require('../src/data/lore_map.js');
 const LM_AREAS = require('../src/data/landmarks.js').AREAS || [];
+/* (data/map_sites.js, 2026-12-13) the fields of ruins: a kept footprint there that the registry does not name is a ruin
+   too (the Acropolis's unnamed foundations and sheds): its height in the field's range, its stone, ru (the page: no
+   windows, flat) */
+const RUIN_FIELDS = (require('../src/data/map_sites.js').ENTRIES || []).filter(e => e.kind === 'ruins');
+const inField = (lon, lat) => RUIN_FIELDS.find(e => { let c = false; const P = e.area; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > lat) !== (P[j][1] > lat) && lon < (P[j][0] - P[i][0]) * (lat - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; });
 const h31 = g => { let h = 0; const s = String(g); for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) >>> 0; return h; };   /* (the page's footprint hash: the same palette pick on both sides) */
 const sharePick = (list, r) => { let acc = 0; for (const e of list) { acc += e[0]; if (r < acc) return e; } return list[list.length - 1]; };
 const LANDMARKS = require('../src/data/landmarks.js').entries().map(e => Object.assign({}, e, { re: e.name ? new RegExp(e.name, 'i') : null }));   /* (the parts' short building ids, which the lore's hiding reads) */
@@ -235,7 +240,12 @@ function make(id, A, D, release, pin, o) {
     const n = ring.length - 1, cx = ring.slice(0, n).reduce((a, c) => a + c[0], 0) / n, cy = ring.slice(0, n).reduce((a, c) => a + c[1], 0) / n;
     const mx = 111320 * Math.cos(cy * Math.PI / 180); let rmin = Infinity;
     for (let i = 0; i < n; i++) rmin = Math.min(rmin, Math.hypot((ring[i][0] - cx) * mx, (ring[i][1] - cy) * 111320));
-    const rh = Math.min(rh0 > 0 ? rh0 : RS.h * rmin * 2, (top - base) * RS.max), wall = top - rh;
+    let rh = Math.min(rh0 > 0 ? rh0 : RS.h * rmin * 2, (top - base) * RS.max);
+    if (rh0 >= 0.9 * (top - base)) rh = Math.max(0.3, Math.min(rh0, top - base) - 0.3);   /* (the map's roof the whole height: a pyramid on the ground (the Louvre's), its walls a curb) */
+    /* (2026-12-13) a Gothic pinnacle: a slim pointed part (under 2.6 m across) standing 4 m and more, its spirelet
+       about three and a half times its width (the map gives a few decimeters, or none) */
+    if ((rs === 'pyramidal' || rs === 'cone' || rs === 'spire') && rmin * 2 <= 2.6 && top - base >= 4) rh = Math.max(rh, Math.min((top - base) * 0.45, Math.max(2.4, 3.5 * rmin * 2)));
+    const wall = top - rh;
     T.add(lay, { type: 'polygon', geom: pl.map(r => r.map(c => W.lonLatToWorld(c[0], c[1]))), props: Object.assign({}, props, { render_height: +wall.toFixed(1), rr: +rh.toFixed(1) }), minzoom: maxzoom, maxzoom });   /* (rr: the raised roof's rise over the walls: the mesh draws it smooth up close) */
     for (let k = 0; k < RS.n; k++) {
       const t0 = k / RS.n, t1 = (k + 1) / RS.n, sc = RS.s((t0 + t1) / 2); if (sc <= 0.02) continue;
@@ -254,11 +264,54 @@ function make(id, A, D, release, pin, o) {
   const PBOX = new Map();
   const inRing = (R, x, y) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const a = R[i], b = R[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
   parts.forEach(q => { const g = geo(q.foot); if (!g || !(q.h > 0)) return; (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).forEach(pl => { const R = pl[0]; let bb = [1e9, 1e9, -1e9, -1e9]; R.forEach(c => { bb = [Math.min(bb[0], c[0]), Math.min(bb[1], c[1]), Math.max(bb[2], c[0]), Math.max(bb[3], c[1])]; }); if (!PBOX.has(q.b)) PBOX.set(q.b, []); PBOX.get(q.b).push({ ring: R, bb, h: q.h, h0: q.h0, q }); }); });
+  /* (2026-12-13) a Gothic landmark's flying buttresses: slim long parts standing from the ground, as tall as the walls
+     (Notre-Dame's, mapped as fins of 2 m by 13 and 33 m high), six and more in a building: fb, the page draws each one's
+     pier, its pinnacle and its two arms up close, MapLibre's slab drops out */
+  /* (2026-12-13) THE DOMES MAPPED AS SLICES: a building's thin parts (4.5 m and less, 6 m up and more), roundish (a square
+     at least), four and more stacked on one middle (within 1.2 m), narrowing to the top (its last at most 0.6 of the widest)
+     and 2.5 m tall at least: sl, the page draws the stack as one smooth surface of revolution, MapLibre's prisms drop out
+     up close (St. Basil's onions, mapped a slice a half meter) */
+  const SL = new Set();
+  { const by = new Map();
+    parts.forEach(q => {
+      const sp = q.h - (q.h0 || 0); if (!(sp > 0 && sp <= 4.5 && (q.h0 || 0) >= 6)) return;
+      const g = geo(q.foot); if (!g || g.type !== 'Polygon') return;
+      const ring = g.coordinates[0], n = ring.length - 1; if (n < 4) return;
+      const ky = 111320, kx = ky * Math.cos(ring[0][1] * Math.PI / 180), A = ringM2(ring); let P = 0, cx = 0, cy = 0;
+      for (let i = 0; i < n; i++) { P += Math.hypot((ring[i + 1][0] - ring[i][0]) * kx, (ring[i + 1][1] - ring[i][1]) * ky); cx += ring[i][0] * kx / n; cy += ring[i][1] * ky / n; }
+      if (!(P > 0) || 4 * Math.PI * A / (P * P) < 0.74) return;
+      const L = by.get(q.b) || []; by.set(q.b, L); let hit = L.find(st => Math.hypot(st.cx - cx, st.cy - cy) < 1.2);
+      if (!hit) { hit = { cx, cy, s: [] }; L.push(hit); }
+      hit.s.push({ q, r: Math.sqrt(A / Math.PI), z0: q.h0 || 0, z1: q.h });
+    });
+    by.forEach(L => L.forEach(st => {
+      if (st.s.length < 4) return;
+      const rmax = Math.max(...st.s.map(e => e.r)), top = st.s.reduce((a, e) => e.z1 > a.z1 ? e : a), z0 = Math.min(...st.s.map(e => e.z0));
+      if (top.r <= 0.6 * rmax && top.z1 - z0 >= 2.5) st.s.forEach(e => SL.add(e.q));
+    }));
+  }
+  const FB = new Set(), FBN = new Map();
+  parts.forEach(q => {
+    const LE = REG.get(q.b), w = LE && LE.e.wall && LE.e.wall.win || '', rs = (LE && LE.e.roofFix && LE.e.roofFix[q.rs]) || q.rs;
+    if (!/^(gothic|perp|nave)$/.test(w) || (q.h0 || 0) >= 3 || !(q.h - (q.h0 || 0) >= 12) || (rs && rs !== 'skillion' && rs !== 'flat')) return;
+    const g = geo(q.foot); if (!g || g.type !== 'Polygon') return;
+    const ring = g.coordinates[0], ky = 111320, kx = ky * Math.cos(ring[0][1] * Math.PI / 180), P = ring.map(c => [c[0] * kx, c[1] * ky]); let best = null;
+    if (ringM2(ring) > 120) return;
+    for (let i = 0; i + 1 < P.length; i++) {
+      const ex = P[i + 1][0] - P[i][0], ey = P[i + 1][1] - P[i][1], el = Math.hypot(ex, ey); if (el < 0.5) continue;
+      const ux = ex / el, uy = ey / el; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+      P.forEach(c => { const u = c[0] * ux + c[1] * uy, v = -c[0] * uy + c[1] * ux; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); });
+      const A = (u1 - u0) * (v1 - v0); if (!best || A < best.A) best = { A, L: Math.max(u1 - u0, v1 - v0), W: Math.min(u1 - u0, v1 - v0) };
+    }
+    if (best && best.W <= 3.2 && best.L >= 6 && best.L >= 2.5 * best.W) { FB.add(q); FBN.set(q.b, (FBN.get(q.b) || 0) + 1); }
+  });
   parts.forEach(q => {
     let g = geo(q.foot), polys = g && g.type === 'Polygon' ? [g.coordinates] : g && g.type === 'MultiPolygon' ? g.coordinates : [];
     if (!(q.h > 0) || q.h <= (q.h0 || 0)) return;
     const LE = REG.get(q.b), LW = LE && LE.e.wall || {}, LR = LE && LE.e.roof || {};
-    const props = { b: LORE.shortId(q.b), pi: q.pid ? LORE.shortId(q.pid) : undefined, render_height: q.h, render_min_height: q.h0 > 0 ? q.h0 : undefined, colour: hexOf(q.fc), roof: ROOF_SHAPES[q.rs] || undefined, rh: q.rh > 0 ? q.rh : undefined, m: MATERIALS[q.fm] || undefined, rc: hexOf(q.rc), rm: ROOF_MATS[q.rm] || undefined };
+    /* (2026-12-13) the registry's corrections to the map's roof shapes (Notre-Dame's chevet mapped as an onion: a cone) */
+    const rs = (LE && LE.e.roofFix && LE.e.roofFix[q.rs]) || q.rs;
+    const props = { b: LORE.shortId(q.b), pi: q.pid ? LORE.shortId(q.pid) : undefined, render_height: q.h, render_min_height: q.h0 > 0 ? q.h0 : undefined, colour: hexOf(q.fc), roof: ROOF_SHAPES[rs] || undefined, rh: q.rh > 0 ? q.rh : undefined, m: MATERIALS[q.fm] || undefined, rc: hexOf(q.rc), rm: ROOF_MATS[q.rm] || undefined };
     /* (the registry's stone and metal on the building's body: the parts in its main color or none; a part the map gives
        another color keeps it (the Elizabeth Tower's gilding, its blue, its white dials)) */
     if (LW.col && (!q.fc || q.fc === BODY.get(q.b))) props.colour = LW.col; if (LR.col && (!q.rc || q.rc === BODYR.get(q.b))) props.rc = LR.col;
@@ -266,7 +319,7 @@ function make(id, A, D, release, pin, o) {
        colonnade's shafts mapped one by one): cl, the page draws it round with its base and capital up close */
     /* (a part inside a taller one of its building standing on the ground is a chimney or a pinnacle, not a column; the
        column's own ring, a meter across, is below the tiles' grid: it goes as a square of 2.4 m at least, its radius in cr) */
-    if (polys.length === 1 && !RAISED[q.rs]) {
+    if (polys.length === 1 && !RAISED[rs]) {
       const ring = polys[0][0], ky = 111320, kx = ky * Math.cos(ring[0][1] * Math.PI / 180);
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; ring.forEach(c => { x0 = Math.min(x0, c[0] * kx); x1 = Math.max(x1, c[0] * kx); y0 = Math.min(y0, c[1] * ky); y1 = Math.max(y1, c[1] * ky); });
       const side = Math.max(x1 - x0, y1 - y0), span = q.h - (q.h0 || 0), a = ringM2(ring), cx = (x0 + x1) / 2 / kx, cy = (y0 + y1) / 2 / ky;
@@ -278,8 +331,17 @@ function make(id, A, D, release, pin, o) {
         (PBOX.get(q.b) || []).forEach(o => { if (o.q !== q && (o.h0 || 0) > 3 && o.h0 < props.render_height && o.h0 > (q.h0 || 0) + 2 && cx >= o.bb[0] && cx <= o.bb[2] && cy >= o.bb[1] && cy <= o.bb[3] && inRing(o.ring, cx, cy)) props.render_height = o.h0; });
         polys = [[[[cx - hs / kx, cy - hs / ky], [cx + hs / kx, cy - hs / ky], [cx + hs / kx, cy + hs / ky], [cx - hs / kx, cy + hs / ky], [cx - hs / kx, cy - hs / ky]]]];
       }
+      /* (2026-12-13) a Gothic landmark's flying buttress: a slim long part standing from the ground, as tall as the walls
+         (Notre-Dame's, mapped as fins of 2 m by 13 and 33 m high): fb, the page draws its pier, its pinnacle and its two
+         arms up close, MapLibre's slab drops out */
+      else if (FBN.get(q.b) >= 6 && FB.has(q)) props.fb = 1;   /* (a building with six of them at least: a lean-to or a screen wall alone is not one) */
+      else if (SL.has(q)) props.sl = 1;
     }
-    polys.forEach(pl => raised('building_part', pl, props, q.rs, q.h, q.h0 > 0 ? q.h0 : 0, q.rh));
+    /* (2026-12-13) a registry landmark's part of 2 m and more: lp, the page's mesh draws it whole up close (its walls, its
+       flat top) and MapLibre's prism drops out under it: their faces, a few decimeters apart, fought over the depth
+       (Trinity Church's tower: its stages' faces gray, their windows gone) */
+    if (LE && q.h - (q.h0 || 0) >= 2 && !props.cl && !props.dl && !props.fb && !props.sl) props.lp = 1;
+    polys.forEach(pl => raised('building_part', pl, props, rs, q.h, q.h0 > 0 ? q.h0 : 0, q.rh));
   });
   pts.forEach(p => {
     const n = Math.pow(2, maxzoom), props = FORM_PACK === 'joined' ? { d: SF.join(p.d, p.form) } : { d: p.d, f: p.form };
@@ -291,7 +353,9 @@ function make(id, A, D, release, pin, o) {
       const g = geo(p.s.foot), polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
       /* (no height on the map: its floors' tier; a big landmark at least its size's (the Neue Burg: no height, 4,900 m2, 25 m)) */
       const LE0 = REG.get(p.s.g), hk = LE0 && LE0.e.h > 0 ? LE0.e.h : 0;   /* (the registry's own height: a plinth under its kit) */
-      const h = hk || (p.s.height > 0 ? p.s.height : Math.max(SF.TIER_FLOORS[(p.d >> 7) & 7] * 3.6 + (p.s.morph === 'historic_heritage' ? 2 : 0), p.s.floors > 0 ? 0 : Math.min(25, 6 + Math.sqrt(p.s.area || 0) / 4)));
+      const RF = !hk && !REG.has(p.s.g) && !HASP.has(p.s.g) ? inField(p.s.lon, p.s.lat) : null;
+      let h = hk || (p.s.height > 0 ? p.s.height : Math.max(SF.TIER_FLOORS[(p.d >> 7) & 7] * 3.6 + (p.s.morph === 'historic_heritage' ? 2 : 0), p.s.floors > 0 ? 0 : Math.min(25, 6 + Math.sqrt(p.s.area || 0) / 4)));
+      if (RF) { const gh = h31(p.s.g); h = Math.min(h, RF.h[0] + (RF.h[1] - RF.h[0]) * ((gh >>> 3) % 100) / 100); }
       const hp = HASP.has(p.s.g) ? 1 : undefined;   /* (a building with parts: its parts are drawn in its place; its footprint stays for picking and the plan view) */
       /* (its map attributes, where it has them: the roof's shape code, height, color and material, the facade's color and
          material; a dome or a spire raised as tiers over its walls, as a part's) */
@@ -302,8 +366,9 @@ function make(id, A, D, release, pin, o) {
         LM_AREAS.forEach(a => { const d = Math.hypot((p.s.lon - a.at[0]) * 111320 * Math.cos(a.at[1] * Math.PI / 180), (p.s.lat - a.at[1]) * 111320); if (d < a.r && d < bd) { bd = d; ar = a; } });
         if (ar) { const gh = h31(p.s.g); bp.colour = sharePick(ar.wall, gh % 100)[1]; if (!bp.rc) bp.rc = sharePick(ar.roof, (gh >>> 8) % 100)[2]; }
       }
+      if (RF) { bp.ru = 1; bp.roof = undefined; bp.rh = undefined; bp.colour = RF.colors[(h31(p.s.g) >>> 7) % RF.colors.length]; bp.rc = bp.colour; }
       const LE = REG.get(p.s.g); if (LE) { if (LE.e.wall && LE.e.wall.col) bp.colour = LE.e.wall.col; if (LE.e.roof && LE.e.roof.col) bp.rc = LE.e.roof.col; }
-      polys.forEach(pl => hp ? T.add('building', { type: 'polygon', geom: pl.map(r => r.map(c => W.lonLatToWorld(c[0], c[1]))), props: bp, minzoom: maxzoom, maxzoom }) : raised('building', pl, bp, hk ? null : p.s.rs, h, 0, hk ? 0 : p.s.rh));
+      polys.forEach(pl => hp ? T.add('building', { type: 'polygon', geom: pl.map(r => r.map(c => W.lonLatToWorld(c[0], c[1]))), props: bp, minzoom: maxzoom, maxzoom }) : raised('building', pl, bp, hk || RF ? null : p.s.rs, h, 0, hk || RF ? 0 : p.s.rh));
     }
   });
   /* roads */
