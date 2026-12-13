@@ -42,7 +42,16 @@
     { id: 'ljubljana_old', label: 'Ljubljana: the old town and the castle', box: [14.500, 46.045, 14.512, 46.054] },
     { id: 'bratislava_old', label: 'Bratislava: the old town and the castle', box: [17.098, 48.139, 17.112, 48.147] },
     { id: 'zagreb_core', label: 'Zagreb: the Upper Town and the Lower Town', box: [15.968, 45.808, 15.982, 45.818] },
-    { id: 'copenhagen_indre', label: 'Copenhagen: the Indre By, Christiansborg, Nyhavn', box: [12.565, 55.672, 12.595, 55.688] }
+    { id: 'copenhagen_indre', label: 'Copenhagen: the Indre By, Christiansborg, Nyhavn', box: [12.565, 55.672, 12.595, 55.688] },
+    { id: 'warsaw_old', label: 'Warsaw: the Old Town, the Royal Castle, the Royal Route', box: [21.005, 52.236, 21.020, 52.253] },
+    { id: 'lisbon_baixa', label: 'Lisbon: the Baixa, the Chiado, the Alfama', box: [-9.145, 38.706, -9.125, 38.716] },
+    { id: 'porto_ribeira', label: 'Porto: the Ribeira and the cathedral', box: [-8.618, 41.138, -8.605, 41.146] },
+    { id: 'athens_center', label: 'Athens: the Acropolis, the Plaka, Syntagma', box: [23.715, 37.968, 23.737, 37.980] },
+    { id: 'dublin_core', label: 'Dublin: Trinity, Temple Bar, the Castle, O\'Connell Street', box: [-6.272, 53.338, -6.250, 53.352] },
+    { id: 'madrid_centro', label: 'Madrid: the Royal Palace, the Puerta del Sol, the Plaza Mayor', box: [-3.718, 40.410, -3.695, 40.422] },
+    { id: 'barcelona_ciutat', label: 'Barcelona: the Gothic Quarter, the Born, the Rambla', box: [2.168, 41.378, 2.185, 41.390] },
+    { id: 'barcelona_sagrada', label: 'Barcelona: the Sagrada Familia', box: [2.172, 41.402, 2.177, 41.405] },
+    { id: 'seville_centro', label: 'Seville: the cathedral, the Alcazar, Santa Cruz', box: [-6.000, 37.380, -5.985, 37.392] }
   ];
   F.zoneAt = function (lon, lat) {
     for (var i = 0; i < F.ZONES.length; i++) { var b = F.ZONES[i].box; if (lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3]) return F.ZONES[i]; }
