@@ -16,6 +16,8 @@ the folder into a PMTiles archive (tile type WebP) that build.js --terrain puts 
 
     python3 tools/terrain_build.py --area rome --box 12.23,41.65,12.86,42.10 --out DIR [--data D] [--maxz 12] [--minz 8]
         [--dem tinitaly]   (Italy: INGV's 10 m model, CC BY 4.0; with --maxz 14 for its detail)
+        [--chunk 1 [--part i/n]]   (a country or a range: the deepest zoom by squares, the zooms above from it; n
+                                     processes take a part each, then one run with --resume makes the zooms above)
 """
 import argparse, io, json, math, os, sys, urllib.request
 
@@ -50,8 +52,9 @@ def fetch(lat, lon, cache):
         if e.code in (403, 404):   # (the open sea: no tile)
             return None
         raise
-    open(f + '.part', 'wb').write(data)
-    os.replace(f + '.part', f)
+    part = '%s.%d.part' % (f, os.getpid())   # (several --part processes may fetch one tile at once)
+    open(part, 'wb').write(data)
+    os.replace(part, f)
     print('  fetched %s (%.1f MB)' % (n, len(data) / 1e6), flush=True)
     return f
 
@@ -258,25 +261,9 @@ def encode(h):
     return b.getvalue()
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--area', required=True)
-    ap.add_argument('--box', required=True)
-    ap.add_argument('--out', required=True)
-    ap.add_argument('--data', default=os.path.expanduser('~/mapdata'))
-    ap.add_argument('--maxz', type=int, default=12)
-    ap.add_argument('--minz', type=int, default=8)
-    ap.add_argument('--dem', default='glo30', choices=['glo30', 'tinitaly'],
-                    help='the source: Copernicus GLO-30 (the world, a surface model) or TINITALY (Italy, 10 m, mostly the ground)')
-    ap.add_argument('--resume', action='store_true', help='keep the tiles already in --out (a run stopped part way)')
-    ap.add_argument('--no-fine', action='store_true', help='leave out the ruin sites\' fine ground (data/ruins.js)')
-    a = ap.parse_args()
-    box = [float(v) for v in a.box.split(',')]
-    cache = os.path.join(a.data, 'terrain', 'glo30')
-    lat_mid = (box[1] + box[3]) / 2
-    margin = FEATHER_M / 111320.0 / math.cos(math.radians(lat_mid)) + 0.01
-    print('%s: the surface model over %s' % (a.area, box), flush=True)
+def whole(a, box, cache, margin):
     global WINDOW_M, BLUR_M, FINE_WINDOW_M, FINE_BLUR_M, CREDIT
+    lat_mid = (box[1] + box[3]) / 2
     if a.dem == 'tinitaly':
         # a ground model already (its buildings are 0.1 m on average): no opening (whose plateaus' steep edges part
         # MapLibre's mesh from the ruins' ground laid on it), a light blur, so the 10 m detail (the Palatine's slopes,
@@ -292,40 +279,148 @@ def main():
         g = with_fine(g, dsm, lat_mid, glon0, glat1, dlon, dlat, fine_areas())
     print('  grid %dx%d; surface %.0f-%.0f m, ground %.0f-%.0f m; buildings and trees taken out: mean %.1f m' % (
         g.shape[1], g.shape[0], dsm.min(), dsm.max(), g.min(), g.max(), float((dsm - g).mean())), flush=True)
-    ny, nx = g.shape
-    cosl = math.cos(math.radians(lat_mid))
     count = 0
     for z in range(a.minz, a.maxz + 1):
-        for (x, y) in tiles_over(box, z):
-            if a.resume and os.path.exists(os.path.join(a.out, str(z), str(x), '%d.webp' % y)):
+        count += write_tiles(a, box, g, glon0, glat1, dlon, dlat, z, tiles_over(box, z))
+    return count
+
+
+def write_tiles(a, box, g, glon0, glat1, dlon, dlat, z, tiles):
+    """the tiles of zoom z read from the ground grid g (the box's fade outside it); the count written or kept"""
+    ny, nx = g.shape
+    cosl = math.cos(math.radians((box[1] + box[3]) / 2))
+    count = 0
+    for (x, y) in tiles:
+        if a.resume and os.path.exists(os.path.join(a.out, str(z), str(x), '%d.webp' % y)):
+            count += 1
+            continue
+        W, S, E, N = tile_bounds(z, x, y)
+        n = 2.0 ** z
+        px = (np.arange(TS) + 0.5) / TS
+        lons = (x + px) / n * 360 - 180
+        lats = np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * (y + px) / n))))
+        LON, LAT = np.meshgrid(lons, lats)
+        fx = (LON - glon0) / dlon - 0.5
+        fy = (glat1 - LAT) / dlat - 0.5
+        inside = (fx >= 0) & (fx <= nx - 1) & (fy >= 0) & (fy <= ny - 1)
+        fxc, fyc = np.clip(fx, 0, nx - 1.001), np.clip(fy, 0, ny - 1.001)
+        i0, j0 = fxc.astype(np.int64), fyc.astype(np.int64)
+        tx_, ty_ = fxc - i0, fyc - j0
+        h = (g[j0, i0] * (1 - tx_) * (1 - ty_) + g[j0, i0 + 1] * tx_ * (1 - ty_) +
+             g[j0 + 1, i0] * (1 - tx_) * ty_ + g[j0 + 1, i0 + 1] * tx_ * ty_)
+        # the fade outside the box: meters out of it
+        ox = np.maximum(0, np.maximum(box[0] - LON, LON - box[2])) * 111320.0 * cosl
+        oy = np.maximum(0, np.maximum(box[1] - LAT, LAT - box[3])) * 111320.0
+        k = np.clip(1 - np.hypot(ox, oy) / FEATHER_M, 0, 1)
+        k = k * k * (3 - 2 * k)
+        h = np.where(inside, h * k, 0).astype(np.float32)
+        if not np.any(np.abs(h) > 0.05):
+            continue
+        d = os.path.join(a.out, str(z), str(x))
+        os.makedirs(d, exist_ok=True)
+        open(os.path.join(d, '%d.webp' % y), 'wb').write(encode(h))
+        count += 1
+    return count
+
+
+def decode(b):
+    """a tile's heights back from its Terrain-RGB WebP"""
+    rgb = np.asarray(Image.open(io.BytesIO(b)).convert('RGB')).astype(np.int64)
+    return (-10000.0 + (rgb[..., 0] * 65536 + rgb[..., 1] * 256 + rgb[..., 2]) * 0.1).astype(np.float32)
+
+
+def chunked(a, box, cache, margin):
+    """(2026-12-13: a country or a range) the deepest zoom in squares of a.chunk degrees, each from its own mosaic grown
+    by the margin (the opening and the blur see across the square's edge, so neighbors meet); a tile belongs to the
+    square its middle is in. The zooms above: each tile the 2x2 means of its four children (a child not written: sea
+    level), so the whole box's pyramid is one surface"""
+    if a.dem != 'glo30':
+        raise SystemExit('--chunk reads GLO-30 only')
+    zt = a.maxz
+    gb = [box[0] - margin, box[1] - margin, box[2] + margin, box[3] + margin]   # (the fade out of the box has tiles too)
+    todo = tiles_over(gb, zt)
+    def mid(t):
+        W, S, E, N = tile_bounds(zt, t[0], t[1])   # (an edge tile's middle may lie out of the box: held to its edge)
+        return min(max((W + E) / 2, gb[0]), gb[2]), min(max((S + N) / 2, gb[1]), gb[3])
+    count, nx_ = 0, int(math.ceil((gb[2] - gb[0]) / a.chunk))
+    ny_ = int(math.ceil((gb[3] - gb[1]) / a.chunk))
+    pi, pn = (int(v) for v in a.part.split('/')) if a.part else (0, 1)
+    for cy in range(ny_):
+        for cx in range(nx_):
+            if (cy * nx_ + cx) % pn != pi:
+                continue
+            cb = [gb[0] + cx * a.chunk, gb[1] + cy * a.chunk, min(gb[2], gb[0] + (cx + 1) * a.chunk), min(gb[3], gb[1] + (cy + 1) * a.chunk)]
+            mine = [t for t in todo if cb[0] <= mid(t)[0] < cb[2] + (1e-9 if cx == nx_ - 1 else 0) and cb[1] <= mid(t)[1] < cb[3] + (1e-9 if cy == ny_ - 1 else 0)]
+            if not mine:
+                continue
+            if a.resume and all(os.path.exists(os.path.join(a.out, str(zt), str(x), '%d.webp' % y)) for (x, y) in mine):
+                count += len(mine)
+                continue
+            # (grown by a tile and the margin: every tile of the square lies inside its grid)
+            tw = 360.0 / 2 ** zt
+            try:
+                dsm, glon0, glat1, dlon, dlat = mosaic([cb[0] - tw, cb[1] - tw, cb[2] + tw, cb[3] + tw], cache, margin)
+            except SystemExit:
+                continue   # (all sea)
+            dsm[~np.isfinite(dsm)] = 0
+            dsm[dsm < -500] = 0
+            g = ground(dsm, (cb[1] + cb[3]) / 2, dlon, dlat)
+            if not a.no_fine:
+                g = with_fine(g, dsm, (cb[1] + cb[3]) / 2, glon0, glat1, dlon, dlat, fine_areas())
+            n = write_tiles(a, box, g, glon0, glat1, dlon, dlat, zt, mine)
+            count += n
+            print('  square %s: %d tiles at z%d (grid %dx%d, ground %.0f-%.0f m)' % (['%.2f' % v for v in cb], n, zt, g.shape[1], g.shape[0], g.min(), g.max()), flush=True)
+    for z in (range(zt - 1, a.minz - 1, -1) if not a.part else []):
+        nz = 0
+        for (x, y) in tiles_over(gb, z):
+            f = os.path.join(a.out, str(z), str(x), '%d.webp' % y)
+            if a.resume and os.path.exists(f):
                 count += 1
                 continue
-            W, S, E, N = tile_bounds(z, x, y)
-            n = 2.0 ** z
-            px = (np.arange(TS) + 0.5) / TS
-            lons = (x + px) / n * 360 - 180
-            lats = np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * (y + px) / n))))
-            LON, LAT = np.meshgrid(lons, lats)
-            fx = (LON - glon0) / dlon - 0.5
-            fy = (glat1 - LAT) / dlat - 0.5
-            inside = (fx >= 0) & (fx <= nx - 1) & (fy >= 0) & (fy <= ny - 1)
-            fxc, fyc = np.clip(fx, 0, nx - 1.001), np.clip(fy, 0, ny - 1.001)
-            i0, j0 = fxc.astype(np.int64), fyc.astype(np.int64)
-            tx_, ty_ = fxc - i0, fyc - j0
-            h = (g[j0, i0] * (1 - tx_) * (1 - ty_) + g[j0, i0 + 1] * tx_ * (1 - ty_) +
-                 g[j0 + 1, i0] * (1 - tx_) * ty_ + g[j0 + 1, i0 + 1] * tx_ * ty_)
-            # the fade outside the box: meters out of it
-            ox = np.maximum(0, np.maximum(box[0] - LON, LON - box[2])) * 111320.0 * cosl
-            oy = np.maximum(0, np.maximum(box[1] - LAT, LAT - box[3])) * 111320.0
-            k = np.clip(1 - np.hypot(ox, oy) / FEATHER_M, 0, 1)
-            k = k * k * (3 - 2 * k)
-            h = np.where(inside, h * k, 0).astype(np.float32)
+            big, any_ = np.zeros((2 * TS, 2 * TS), np.float32), False
+            for dx in (0, 1):
+                for dy in (0, 1):
+                    c = os.path.join(a.out, str(z + 1), str(2 * x + dx), '%d.webp' % (2 * y + dy))
+                    if os.path.exists(c):
+                        big[dy * TS:(dy + 1) * TS, dx * TS:(dx + 1) * TS] = decode(open(c, 'rb').read()); any_ = True
+            if not any_:
+                continue
+            h = big.reshape(TS, 2, TS, 2).mean(axis=(1, 3))
             if not np.any(np.abs(h) > 0.05):
                 continue
-            d = os.path.join(a.out, str(z), str(x))
-            os.makedirs(d, exist_ok=True)
-            open(os.path.join(d, '%d.webp' % y), 'wb').write(encode(h))
-            count += 1
+            os.makedirs(os.path.dirname(f), exist_ok=True)
+            open(f, 'wb').write(encode(h))
+            count += 1; nz += 1
+        print('  z%d: %d tiles from z%d' % (z, nz, z + 1), flush=True)
+    return count
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--area', required=True)
+    ap.add_argument('--box', required=True)
+    ap.add_argument('--out', required=True)
+    ap.add_argument('--data', default=os.path.expanduser('~/mapdata'))
+    ap.add_argument('--maxz', type=int, default=12)
+    ap.add_argument('--minz', type=int, default=8)
+    ap.add_argument('--dem', default='glo30', choices=['glo30', 'tinitaly'],
+                    help='the source: Copernicus GLO-30 (the world, a surface model) or TINITALY (Italy, 10 m, mostly the ground)')
+    ap.add_argument('--resume', action='store_true', help='keep the tiles already in --out (a run stopped part way)')
+    ap.add_argument('--no-fine', action='store_true', help='leave out the ruin sites\' fine ground (data/ruins.js)')
+    ap.add_argument('--chunk', type=float, default=0, help='a country or a range: the deepest zoom made in squares of this many degrees '
+                    '(each its own mosaic, with its margin), the zooms above it from those tiles (2x2 means)')
+    ap.add_argument('--part', default='', help='with --chunk: i/n, only every n-th square from the i-th, and no zooms above '
+                    '(n processes at once on one --out; then one run with --resume makes the zooms above)')
+    a = ap.parse_args()
+    box = [float(v) for v in a.box.split(',')]
+    cache = os.path.join(a.data, 'terrain', 'glo30')
+    lat_mid = (box[1] + box[3]) / 2
+    margin = FEATHER_M / 111320.0 / math.cos(math.radians(lat_mid)) + 0.01
+    print('%s: the surface model over %s' % (a.area, box), flush=True)
+    if a.chunk > 0:
+        count = chunked(a, box, cache, margin)
+    else:
+        count = whole(a, box, cache, margin)
     json.dump({'area': a.area, 'box': box, 'minzoom': a.minz, 'maxzoom': a.maxz, 'tileSize': TS, 'encoding': 'mapbox',
                'attribution': CREDIT, 'dem': a.dem, 'window_m': WINDOW_M, 'blur_m': BLUR_M, 'feather_m': FEATHER_M, 'fine': not a.no_fine},
               open(os.path.join(a.out, 'terrain.json'), 'w'))
