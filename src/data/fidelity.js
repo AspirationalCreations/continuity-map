@@ -29,7 +29,7 @@
     { id: 'budapest_core', label: 'Budapest: the Castle Hill, the Parliament, the Inner City', box: [19.030, 47.490, 19.062, 47.512] },
     { id: 'st_petersburg_core', label: 'Leningrad: the Winter Palace, Nevsky Prospekt', box: [30.300, 59.930, 30.345, 59.945] },
     /* (2026-12-13, with the countries' packs: the centers of the cities in them) */
-    { id: 'vatican', label: 'The Vatican and the Borgo', box: [12.445, 41.899, 12.462, 41.909] },
+    { id: 'vatican', label: 'The Vatican: Saint Peter\'s and its square', box: [12.445, 41.899, 12.462, 41.909] },
     { id: 'florence_centro', label: 'Florence: the Duomo, the Uffizi, the Ponte Vecchio, the Pitti', box: [11.244, 43.762, 11.266, 43.778] },
     { id: 'venice', label: 'Venice: San Marco, the Rialto, the Grand Canal', box: [12.310, 45.425, 12.367, 45.448] },
     { id: 'milan_centro', label: 'Milan: the Duomo, Brera, the Castello', box: [9.175, 45.458, 9.200, 45.475] },
