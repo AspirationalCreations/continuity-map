@@ -321,6 +321,40 @@ function make(id, A, D, release, pin, o) {
     const g = geo(r.geom); if (!g || g.type !== 'Polygon') return;
     T.add('landuse', { type: 'polygon', geom: g.coordinates.map(rr => rr.map(p => W.lonLatToWorld(p[0], p[1]))), props: { k: r.k }, minzoom: maxzoom, maxzoom });
   });
+  /* (2026-12-13) the paved ground: where the buildings crowd (their footprints over 40% of the land within 40 m), the
+     town's pavement, not the suburb's lawn (the map's light look up close: ui/ui_map_slice.js). A grid of 16 m cells in
+     world units at the area's middle latitude; each cell its seeds' footprint areas; a cell paved when its 5 x 5
+     neighborhood's footprints cover PAVE of it; the paved cells' runs along each row as rectangles, k 'p', at max
+     zoom only. Deterministic (no order of the seeds matters). */
+  {
+    const PAVE = 0.40, CELLM = 16, lat0 = bounds && bounds.length === 4 ? (bounds[1] + bounds[3]) / 2 : (seeds.length ? seeds[0].lat : 0);
+    const cw = CELLM / (40075016.686 * Math.cos(lat0 * Math.PI / 180)), G = new Map();
+    seeds.forEach(sd => {
+      if (!(sd.area > 0) || sd.lon == null) return;
+      const w = W.lonLatToWorld(sd.lon, sd.lat), ix = Math.floor(w[0] / cw), iy = Math.floor(w[1] / cw), k = ix + ',' + iy;
+      G.set(k, (G.get(k) || 0) + sd.area);
+    });
+    const cellA = CELLM * CELLM, rows = new Map();
+    const cand = new Set();
+    G.forEach((v, k) => { const [ix, iy] = k.split(',').map(Number); for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) cand.add((ix + dx) + ',' + (iy + dy)); });
+    cand.forEach(k => {
+      const [ix, iy] = k.split(',').map(Number); let a = 0;
+      for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) a += G.get((ix + dx) + ',' + (iy + dy)) || 0;
+      if (a / (25 * cellA) < PAVE) return;
+      if (!rows.has(iy)) rows.set(iy, []); rows.get(iy).push(ix);
+    });
+    let nPave = 0;
+    [...rows.keys()].sort((a, b) => a - b).forEach(iy => {
+      const xs = rows.get(iy).sort((a, b) => a - b);
+      for (let i = 0; i < xs.length;) {
+        let j = i; while (j + 1 < xs.length && xs[j + 1] === xs[j] + 1) j++;
+        const x0 = xs[i] * cw, x1 = (xs[j] + 1) * cw, y0 = iy * cw, y1 = (iy + 1) * cw;
+        T.add('landuse', { type: 'polygon', geom: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]], props: { k: 'p' }, minzoom: maxzoom, maxzoom }); nPave++;
+        i = j + 1;
+      }
+    });
+    if (o && o.stats) o.stats.paved = nPave;
+  }
   /* settlements */
   const PZ ={ city: 8, town: 9, village: 11, hamlet: 12, suburb: 11, neighbourhood: 13 };
   const omtPlace = s => s.subtype === 'locality' || s.subtype === 'localadmin' ? (['city', 'town', 'village', 'hamlet'].indexOf(s.class) >= 0 ? s.class : 'village') : s.subtype === 'macrohood' ? 'suburb' : 'neighbourhood';
