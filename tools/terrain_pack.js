@@ -23,8 +23,8 @@ for (const dir of dirs) {
       }
 }
 const tiles = [...seen.values()], zs = tiles.map(t => t.z);
-/* (MapLibre asks every area for the archive's deepest zoom: an area built shallower would draw flat there) */
-if (new Set(areas.map(a => a.maxzoom)).size > 1) { console.error('terrain_pack: the areas\' maxzoom differ (' + areas.map(a => a.area + ' ' + a.maxzoom).join(', ') + '): build them to the same --maxz'); process.exit(1); }
+/* (2026-12-13) areas may differ in depth (Rome and Istanbul to z14, the Alps to z12): MapLibre asks every area for the
+   archive's deepest zoom, and the page makes a tile it lacks from its nearest parent (ui/ui_map_slice.js demGrid) */
 const bounds = [Math.min(...areas.map(a => a.box[0])), Math.min(...areas.map(a => a.box[1])), Math.max(...areas.map(a => a.box[2])), Math.max(...areas.map(a => a.box[3]))];
 const meta = { name: 'continuity terrain', format: 'webp', type: 'baselayer', encoding: 'mapbox', tileSize, minzoom: Math.min(...zs), maxzoom: Math.max(...zs),
   attribution, bounds, areas };

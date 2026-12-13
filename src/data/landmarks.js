@@ -17,7 +17,8 @@
      dir    compass deg the outline's long side points to (its kit's frame: +u toward it; +v is to its right)
      h      the outline's own height (m) over the map's: a low plinth where the kit is the building (the pyramids)
      kit    tier 3's pieces (ui/ui_map_mesh.js hero()): { t: 'tower' | 'dome' | 'block' | 'spire' | 'portico' |
-            'colonnade', u, v (fractions of the outline's oriented box, u along its long side), du, dv (m), sizes and
+            'colonnade', u, v (fractions of the outline's oriented box, u along its long side), or p [lon, lat] (the
+            piece's own point: a tower's spire where the map has the tower), du, dv (m), sizes and
             heights in m (h0 base, h top), roof shapes (spire, pyramid, dome, onion, bell, flat, hipped), col, roofCol,
             mat, roofMat, lantern (m) }
    The worker (ui/ui_map_slice.js) matches each entry once per tile to the nearest kept outline that fits; a building
@@ -36,7 +37,10 @@
     { id: 'vie_stephansdom', label: 'St. Stephen\'s Cathedral, Vienna', at: [16.3731, 48.2085], name: '^Stephansdom$', cls: 'cathedral',
       wall: { col: '#b3a480', mat: 'stone', win: 'tall' }, roof: { mat: 'terracotta', col: '#b89a5a' } },
     { id: 'vie_hofburg', label: 'The Hofburg, Vienna', at: [16.3655, 48.2066], name: '^Hofburg$', cls: 'palace',
-      wall: { col: '#ece6d6', mat: 'plaster', win: 'tall' }, roof: { mat: 'metal_roof', col: COPPER_GRAY } },
+      wall: { col: '#ece6d6', mat: 'plaster', win: 'tall' }, roof: { mat: 'metal_roof', col: COPPER_GRAY },
+      /* (the Neue Burg, its wing on the map: its concave front to the Heldenplatz, paired giant columns over the
+         rusticated ground floor, the entablature following the curve) */
+      kit: [{ t: 'giant', near: [16.36463, 48.20556], within: 85, face: 315, spread: 60, h0: 9.5, h: 21.5, sp: 5.4, cr: 0.6, off: 1.2, ent: 1.8, pair: true, col: '#e6dfcf', mat: 'stone' }] },
     { id: 'vie_neue_burg', label: 'The Neue Burg, Vienna', at: [16.3638, 48.2049], name: 'Neue Burg|Hofjagd|Weltmuseum|Nationalbibliothek', cls: 'palace',
       wall: { col: '#e6dfcf', mat: 'stone', win: 'tall' }, roof: { mat: 'metal_roof', col: COPPER_GRAY, pitch: 32, rise: 6 } },
     { id: 'vie_khm', label: 'The Kunsthistorisches Museum, Vienna', at: [16.3618, 48.2037], name: '^Kunsthistorisches Museum$', cls: 'museum',
@@ -65,6 +69,17 @@
     { id: 'vie_augustinerkirche', label: 'The Augustinerkirche, Vienna', at: [16.3683, 48.2055], name: 'Augustinerkirche', cls: 'church', wall: { col: '#e7e0cd', mat: 'plaster', win: 'tall' }, roof: { mat: 'metal_roof', col: COPPER } },
     { id: 'vie_albertina', label: 'The Albertina, Vienna', at: [16.3683, 48.2046], name: '^Albertina$', cls: 'museum', wall: { col: '#ebe3cf', mat: 'plaster', win: 'tall' }, roof: { mat: 'metal_roof', col: COPPER } },
 
+    /* ---- New York and Washington (2026-12-13): Trinity Church's brownstone and its spire (the map's tower stops at
+       its pinnacles, 55 m; the spire stands to 86 m), the White House's white paint and its low gray roof */
+    { id: 'nyc_trinity', label: 'Trinity Church, New York', at: [-74.01222, 40.70802], r: 120, name: '^Trinity Church$', cls: 'church',
+      wall: { col: '#5f4d44', mat: 'stone', win: 'tall' }, roof: { mat: 'slate', col: SLATE, pitch: 52, rise: 7 },
+      kit: [{ t: 'tower', p: [-74.011915, 40.7079], r: 4.1, n: 8, h0: 41, h: 47, roof: 'spire', rh: 39, col: '#5f4d44', roofCol: '#58483f', mat: 'stone', roofMat: 'stone', win: 'none', plain: true }] },
+    /* (its North Portico, a building of its own on the map: twelve columns and a slab at 16-17 m; its pediment) */
+    { id: 'was_white_house_portico', label: 'The North Portico of the White House', at: [-77.036549, 38.897851], cls: 'palace',
+      wall: { col: '#f2f0ea', mat: 'plaster' }, roof: { mat: 'metal_roof', col: '#b4b6b3', shape: 'flat' },
+      kit: [{ t: 'pediment', w: 16.6, d: 13, h0: 17, ent: 1.2, rise: 2.6, col: '#f2f0ea', roofCol: '#b4b6b3', mat: 'plaster', roofMat: 'metal_roof' }] },
+    { id: 'was_white_house', label: 'The White House, Washington', at: [-77.03655, 38.89767], r: 120, name: '^White House$', cls: 'palace',
+      wall: { col: '#f2f0ea', mat: 'plaster', win: 'classical' }, roof: { mat: 'metal_roof', col: '#b4b6b3', pitch: 22, rise: 3 } },
     /* ---- London (Westminster, Whitehall, the City) */
     { id: 'lon_buckingham', label: 'Buckingham Palace, London', at: [-0.1419, 51.5014], name: '^Buckingham Palace$', cls: 'palace',
       wall: { col: PORTLAND, mat: 'stone', win: 'tall', bay: 3.6 }, roof: { shape: 'flat', mat: 'membrane', col: LEAD } },
@@ -245,7 +260,7 @@
     /* Strasbourg's pink stone, Salzburg */
     sxb_cath: ['#b9796a', 'stone', 'tall', 'metal_roof', COPPER_OLD], sxb_sand: ['#c99a86', 'stone', 'tall', 'terracotta', TILE], szg_dom: ['#ddd3bc', 'stone', 'tall', 'metal_roof', COPPER]
   };
-  var CITY = { par: 'Paris', rom: 'Rome', vat: 'Vatican City', lon: 'London', ber: 'Berlin', bud: 'Budapest', pra: 'Prague', mad: 'Madrid', bcn: 'Barcelona', lis: 'Lisbon', ams: 'Amsterdam', bru: 'Brussels', mos: 'Moscow', spb: 'St. Petersburg', ist: 'Istanbul', ath: 'Athens', flo: 'Florence', ven: 'Venice', mil: 'Milan', muc: 'Munich', cgn: 'Cologne', dre: 'Dresden', waw: 'Warsaw', krk: 'Kraków', cph: 'Copenhagen', sto: 'Stockholm', osl: 'Oslo', hel: 'Helsinki', edi: 'Edinburgh', dub: 'Dublin', was: 'Washington', nyc: 'New York', chi: 'Chicago', sfo: 'San Francisco', pek: 'Beijing', tyo: 'Tokyo', del: 'New Delhi', agr: 'Agra', giz: 'Giza', hav: 'Havana', svq: 'Seville', szg: 'Salzburg', buh: 'Bucharest', rio: 'Rio de Janeiro', phl: 'Philadelphia', bos: 'Boston', sxb: 'Strasbourg', grx: 'Granada', kyi: 'Kyiv', mex: 'Mexico City', bue: 'Buenos Aires', syd: 'Sydney', yto: 'Toronto', jer: 'Jerusalem', cai: 'Cairo' };
+  var CITY = { par: 'Paris', rom: 'Rome', vat: 'Vatican City', lon: 'London', ber: 'Berlin', bud: 'Budapest', pra: 'Prague', mad: 'Madrid', bcn: 'Barcelona', lis: 'Lisbon', ams: 'Amsterdam', bru: 'Brussels', mos: 'Moscow', spb: 'St. Petersburg', ist: 'Istanbul', ath: 'Athens', flo: 'Florence', ven: 'Venice', mil: 'Milan', muc: 'Munich', cgn: 'Cologne', dre: 'Dresden', waw: 'Warsaw', krk: 'Kraków', cph: 'Copenhagen', sto: 'Stockholm', osl: 'Oslo', hel: 'Helsinki', edi: 'Edinburgh', dub: 'Dublin', was: 'Washington', nyc: 'New York', chi: 'Chicago', sfo: 'San Francisco', pek: 'Beijing', tyo: 'Tokyo', del: 'New Delhi', agr: 'Agra', giz: 'Giza', hav: 'Havana', svq: 'Seville', szg: 'Salzburg', buh: 'Bucharest', rio: 'Rio de Janeiro', phl: 'Philadelphia', bos: 'Boston', sxb: 'Strasbourg', grx: 'Granada', kyi: 'Kyiv', mex: 'Mexico City', bue: 'Buenos Aires', syd: 'Sydney', yto: 'Toronto', jer: 'Jerusalem', cai: 'Cairo', zrh: 'Zurich', lju: 'Ljubljana', bts: 'Bratislava', zag: 'Zagreb', opo: 'Porto' };
   var X = [
     /* Paris */
     ['par', 'Palais du Louvre', 2.33585, 48.86102, 'palace', 'limez'],
@@ -980,7 +995,6 @@
     ['was', 'Internal Revenue Service Building', -77.02697, 38.8932, 'civic', 'usmarble'],
     ['was', 'Smithsonian Institute Donald W. Reynolds Center for American Art and Portraiture', -77.02296, 38.89785, 'museum', 'usgran'],
     ['was', 'Martin Luther King Jr. Memorial Library', -77.02477, 38.89869, 'civic', 'glass'],
-    ['was', 'White House', -77.03655, 38.89767, 'civic', 'usmarble'],
     ['was', 'Eisenhower Executive Office Building', -77.03871, 38.89758, 'civic', 'usmarble'],
     ['was', 'Smithsonian Institution Building', -77.02595, 38.88878, 'civic', 'usmarble'],
     ['was', 'Lincoln Memorial', -77.05017, 38.88927, 'civic', 'usmarble'],
@@ -1392,7 +1406,57 @@
     ['cai', 'بنك مصر', 31.24461, 30.04805, 'civic', 'mamluk'],
     ['cai', 'البريد المصرى', 31.24902, 30.04987, 'civic', 'sand_sl'],
     ['cai', 'تلفزيون وراديو ماسبيرو', 31.23113, 30.0535, 'civic', 'concrete'],
-    ['cai', 'قصر الأمير محمد', 31.23352, 30.04392, 'palace', 'stucco_w']
+    ['cai', 'قصر الأمير محمد', 31.23352, 30.04392, 'palace', 'stucco_w'],
+    /* (2026-12-13, the countries' packs) Zurich */
+    ['zrh', 'Fraumünster', 8.54121, 47.36972, 'church', 'romanesque_r'],
+    ['zrh', 'Grossmünster', 8.54392, 47.37011, 'church', 'romanesque'],
+    ['zrh', 'St. Peter', 8.54058, 47.37133, 'church', 'stucco_wr'],
+    ['zrh', 'Stadthaus', 8.54121, 47.36931, 'civic', 'sand_sl'],
+    ['zrh', 'Zentralbibliothek Zürich', 8.54542, 47.37427, 'civic', 'sand_sl'],
+    ['zrh', 'Schweizerische Nationalbank', 8.54062, 47.36777, 'civic', 'sand_sl'],
+    ['zrh', 'UBS Paradeplatz', 8.53777, 47.36959, 'civic', 'sand_sl'],
+    ['zrh', 'SKA Paradeplatz', 8.5385, 47.37016, 'civic', 'sand_sl'],
+    /* Ljubljana */
+    ['lju', 'Stolnica sv. Nikolaja', 14.50825, 46.05076, 'cathedral', 'stucco_y'],
+    ['lju', 'Frančiškanska cerkev Marijinega oznanjenja', 14.50608, 46.05189, 'church', 'stucco_p'],
+    ['lju', 'Uršulinska cerkev svete Trojice', 14.50214, 46.05005, 'church', 'stucco_wr'],
+    ['lju', 'Župnijska cerkev svetega Jakoba', 14.50742, 46.04613, 'church', 'stucco_wr'],
+    ['lju', 'Narodna in univerzitetna knjižnica', 14.5037, 46.04748, 'civic', 'redbrick_z'],
+    ['lju', 'Univerza v Ljubljani', 14.5041, 46.04898, 'university', 'stucco_y'],
+    ['lju', 'Državni zbor Republike Slovenije', 14.50129, 46.05166, 'civic', 'concrete_w'],
+    ['lju', 'Kresija', 14.5069, 46.05085, 'civic', 'stucco_wr'],
+    ['lju', 'Slovenska filharmonija', 14.50489, 46.04951, 'culture', 'stucco_y'],
+    /* Bratislava */
+    ['bts', 'Katedrála svätého Martina', 17.10498, 48.14199, 'cathedral', 'gothic'],
+    ['bts', 'Bratislavský hrad', 17.10013, 48.14227, 'palace', 'stucco_wr'],
+    ['bts', 'Primaciálny palác', 17.10981, 48.14379, 'palace', 'stucco_p'],
+    ['bts', 'Stará radnica', 17.10903, 48.14375, 'civic', 'stucco_y'],
+    ['bts', 'Slovenské národné divadlo', 17.11022, 48.1424, 'culture', 'ntheatre'],
+    ['bts', 'Reduta', 17.11001, 48.14097, 'culture', 'stucco_y'],
+    ['bts', 'Historická budova Národnej rady Slovenskej republiky', 17.10597, 48.14601, 'civic', 'stucco_wr'],
+    ['bts', 'Palác Uhorskej kráľovskej komory', 17.10628, 48.14394, 'palace', 'stucco_wr'],
+    ['bts', 'Kláštor Františkánov', 17.10851, 48.14459, 'church', 'gothic'],
+    ['bts', 'Stará tržnica', 17.11123, 48.14458, 'civic', 'stucco_wr'],
+    /* Zagreb */
+    ['zag', 'katedrala Uznesenja Blažene Djevice Marije i svetih Stjepana i Ladislava', 15.97986, 45.81449, 'cathedral', 'neogothic_m'],
+    ['zag', 'Crkva svetog Marka', 15.97367, 45.81636, 'church', 'gothic'],
+    ['zag', 'Saborska palača', 15.97438, 45.81627, 'civic', 'stucco_wr'],
+    ['zag', 'Stara gradska vijećnica', 15.97307, 45.81577, 'civic', 'stucco_y'],
+    ['zag', 'Hrvatsko narodno kazalište u Zagrebu', 15.97003, 45.80939, 'culture', 'stucco_y'],
+    ['zag', 'Nadbiskupski dvor', 15.97996, 45.81424, 'palace', 'stucco_wr'],
+    ['zag', 'Klovićevi dvori', 15.97484, 45.81497, 'palace', 'stucco_wr'],
+    ['zag', 'Palača Prve hrvatske štedionice', 15.97478, 45.81261, 'civic', 'sand_sl'],
+    /* Porto */
+    ['opo', 'Sé do Porto', -8.61122, 41.1428, 'cathedral', 'lis_stone'],
+    ['opo', 'Igreja e Torre dos Clérigos', -8.61422, 41.14577, 'church', 'lis_stone'],
+    ['opo', 'Palácio da Bolsa', -8.61582, 41.14135, 'palace', 'lis_stone'],
+    ['opo', 'Igreja de São Francisco', -8.61571, 41.14099, 'church', 'lis_stone'],
+    ['opo', 'Estação de São Bento', -8.60964, 41.14549, 'culture', 'lis_stone'],
+    ['opo', 'Mosteiro de São Bento da Vitória', -8.6164, 41.14392, 'church', 'lis_stone'],
+    ['opo', 'Teatro Nacional São João', -8.60754, 41.14456, 'culture', 'stucco_wr'],
+    ['opo', 'Paço Episcopal do Porto', -8.61163, 41.142, 'palace', 'stucco_wr'],
+    ['opo', 'Antiga Cadeia e Tribunal da Relação do Porto', -8.61587, 41.1446, 'civic', 'lis_stone'],
+    ['opo', 'Mosteiro da Serra do Pilar', -8.60789, 41.13836, 'church', 'lis_stone']
   ];
   /* @@end */
   /* THE FACADES BY STYLE (data/vernacular.js WINDOWS: classical, gothic, byzantine, ottoman; the worker turns a part's
@@ -1413,7 +1477,7 @@
       'vie_peterskirche vie_jesuitenkirche vie_schottenkirche lon_buckingham lon_stpauls lon_horse_guards lon_admiralty_arch lon_banqueting lon_somerset lon_national_gallery lon_st_martin ' +
       'lon_treasury lon_fco lon_royal_exchange lon_bank lon_mansion_house ber_reichstag ber_dom ber_konzerthaus ber_franz_dom ber_deut_dom ber_humboldt ber_staatsoper ber_zeughaus ber_bode ' +
       'ber_pergamon ber_alte_nationalgalerie ber_neues_museum ber_hedwig bud_palota bud_bazilika bud_sandor bud_akademia bud_vigado rom_laterano',
-    gothic: 'vie_stephansdom vie_rathaus vie_votivkirche vie_minoritenkirche vie_augustinerkirche vie_michaelerkirche lon_westminster lon_elizabeth lon_abbey lon_guildhall bud_orszaghaz bud_matyas ber_marienkirche',
+    gothic: 'nyc_trinity vie_stephansdom vie_rathaus vie_votivkirche vie_minoritenkirche vie_augustinerkirche vie_michaelerkirche lon_westminster lon_elizabeth lon_abbey lon_guildhall bud_orszaghaz bud_matyas ber_marienkirche',
     byzantine: 'ist_kucuk_ayasofya'
   }, FACI = {};
   Object.keys(FACE).forEach(function (f) { FACE[f].split(' ').forEach(function (k) { FACI[k] = f; }); });
@@ -1501,12 +1565,13 @@
     return D.ENTRIES.map(function (e) {
       var w = world(e.at), o = { id: e.id, wx: w[0], wy: w[1] };
       ['name', 'r', 'cls', 'wall', 'roof', 'dir', 'kit'].forEach(function (k) { if (e[k] != null) o[k] = e[k]; });
+      if (o.kit) o.kit = o.kit.map(function (it) { if (!it.p && !it.near) return it; var c = {}; for (var k in it) c[k] = it[k]; if (it.p) c.pw = world(it.p); if (it.near) c.nw = world(it.near); return c; });   /* (a piece at its own point: p [lon, lat]) */
       return o;
     });
   };
   /* the entries' own check (tools/test_landmarks.js): ids unique, points on Earth, names that compile, kits' pieces known */
   D.validate = function () {
-    var bad = [], seen = {}, T = { tower: 1, dome: 1, block: 1, spire: 1, portico: 1, colonnade: 1 };
+    var bad = [], seen = {}, T = { tower: 1, dome: 1, block: 1, spire: 1, portico: 1, colonnade: 1, pediment: 1, giant: 1 };
     E.forEach(function (e) {
       if (!e.id || seen[e.id]) bad.push('id ' + e.id); seen[e.id] = 1;
       if (!e.at || !(Math.abs(e.at[0]) <= 180 && Math.abs(e.at[1]) <= 85)) bad.push(e.id + ': at');

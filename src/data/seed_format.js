@@ -206,7 +206,7 @@
      the mapper meant (terracotta, a copper's patina, slate, limewash). Used by tools/slice_tiles.js hexOf (new
      archives) and mirrored in ui/ui_map_slice.js (the kernel's REALC and the style's match: archives already built). */
   SF.REAL_COLOR = { '#ff0000': '#a5503a', '#008000': '#6f9a85', '#00ff00': '#6f9a85', '#0000ff': '#4f5d70', '#ffff00': '#d8c060',
-    '#ffa500': '#c87840', '#a52a2a': '#7a4a35', '#800000': '#6a2a2a', '#000000': '#2a2a2c', '#ffffff': '#e8e4da', '#00ffff': '#8fb3b0',
+    '#ffa500': '#c87840', '#a52a2a': '#7a4a35', '#8b4513': '#6e4a36', '#800000': '#6a2a2a', '#000000': '#2a2a2c', '#ffffff': '#e8e4da', '#00ffff': '#8fb3b0',
     '#ff00ff': '#8a5a6a', '#800080': '#5e4a5e', '#000080': '#3e4a60', '#008080': '#5f8a85', '#808000': '#7a7650', '#ffc0cb': '#d8b0a8' };
   SF.realColor = function (c) { if (typeof c !== 'string') return c; var k = c.toLowerCase(); return SF.REAL_COLOR[k] || c; };
 

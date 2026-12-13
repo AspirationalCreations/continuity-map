@@ -283,12 +283,15 @@ class Tiler {
   }
   /* the tile (z, x, y) as MVT layers (empty layers left out) */
   tile(z, x, y, ix) {
-    const n = Math.pow(2, z), E = 4096, B = this.o.buffer, k = x + ',' + y;
+    const n = Math.pow(2, z), k = x + ',' + y;
     const tol0 = this.o.tol * Math.pow(2, Math.max(0, Math.min(3, (this.o.maxzoom - z)))) * (z < this.o.maxzoom ? 1.5 : 1);
-    const T = p => [(p[0] * n - x) * E, (p[1] * n - y) * E], R = p => [Math.round(p[0]), Math.round(p[1])];
+    const R = p => [Math.round(p[0]), Math.round(p[1])];
     const out = [];
     this.order.forEach(name => {
-      const L = this.layers[name], ids = (ix[name] && ix[name].get(k)) || [], feats = [], tol = tol0 * (L.tolMul || 1);
+      /* (2026-12-13) a layer's own extent (the building parts' 16384 at the max zoom: a clock's dial, a pinnacle, a
+         column of a meter, at ~0.2 m in London; tol stays in units of 4096, scaled) */
+      const L = this.layers[name], E = z >= this.o.maxzoom && L.extent ? L.extent : 4096, B = this.o.buffer * E / 4096, T = p => [(p[0] * n - x) * E, (p[1] * n - y) * E];
+      const ids = (ix[name] && ix[name].get(k)) || [], feats = [], tol = tol0 * (L.tolMul || 1) * E / 4096;
       /* (0.8.11, G1b: a layer's tiny: below the max zoom, polygons smaller and lines shorter than this many units (of
          the 4096) left out: under a quarter of a pixel on a 512-pixel tile, unseen; the max zoom keeps them all) */
       const tiny = z < this.o.maxzoom ? (L.tiny || 0) : 0;   /* (a layer's tolMul: its own simplification, × the zoom's) */
@@ -315,7 +318,7 @@ class Tiler {
         if (rings.length) feats.push({ id: f.id, type: 'polygon', geom: rings, props: f.props });
       });
       if (L.sort) feats.sort(L.sort);
-      if (feats.length) out.push({ name, features: feats, noIds: L.noIds, sortValues: L.sortValues });
+      if (feats.length) out.push({ name, features: feats, noIds: L.noIds, sortValues: L.sortValues, extent: E !== 4096 ? E : undefined });
     });
     return out;
   }

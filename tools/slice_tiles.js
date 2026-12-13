@@ -143,7 +143,7 @@ function make(id, A, D, release, pin, o) {
   const { ex, der, seeds, roads, water, sets, streets, landuse } = D, parts = D.parts || [];
   const bounds = o.bounds || ex.bbox, km2 = ex.km2, maxzoom = o.maxzoom || (seeds.length / km2 > URBAN ? 14 : 13), gers = !o.maxzoom && seeds.length <= GERS_MAX;
   const T = new W.Tiler({ maxzoom, buffer: BUFFER, tol: 1 });
-  ['water', 'waterway', 'transportation', 'building', 'building_part', 'place', 'seeds', 'landuse'].forEach(n => T.layer(n, { noIds: true, sortValues: SORTV, tolMul: n === 'water' || n === 'waterway' ? WATER_TOL : n === 'transportation' ? ROAD_TOL : 1, tiny: n === 'water' || n === 'waterway' ? WATER_TINY : 0 }));   /* (value tables by frequency: Part B1) */
+  ['water', 'waterway', 'transportation', 'building', 'building_part', 'place', 'seeds', 'landuse'].forEach(n => T.layer(n, { noIds: true, sortValues: SORTV, tolMul: n === 'water' || n === 'waterway' ? WATER_TOL : n === 'transportation' ? ROAD_TOL : n === 'building_part' ? 0.25 : 1, extent: n === 'building_part' ? 16384 : undefined, tiny: n === 'water' || n === 'waterway' ? WATER_TINY : 0 }));   /* (value tables by frequency: Part B1) */
   /* the streets: every name a seed or a road gives, sorted; s is the index */
   const names = o.names || Array.from(new Set(streets.map(s => s.name).concat(seeds.map(s => s.st).filter(Boolean)))).sort();
   const SIX = new Map(names.map((n, i) => [n, i]));
@@ -201,8 +201,16 @@ function make(id, A, D, release, pin, o) {
   /* (a building is drawn by its parts only where its parts standing on the ground cover most of it (60%): the
      Kunsthistorisches Museum's map has only its six domes as parts, its body the outline's) */
   const ringM2 = ring => { if (!ring || ring.length < 4) return 0; const ky = 111320, kx = ky * Math.cos(ring[0][1] * Math.PI / 180); let a = 0; for (let i = 0; i < ring.length - 1; i++) a += ring[i][0] * kx * ring[i + 1][1] * ky - ring[i + 1][0] * kx * ring[i][1] * ky; return Math.abs(a / 2); };
+  /* (2026-12-13) a part on the ground with no height (the Hofburg's Neue Burg wing): its size's, as an outline's (25 m at
+     most); the parts above it are drawn from their own */
+  parts.forEach(q => { if (q.h > 0 || q.h0 > 0) return; const g = geo(q.foot), a = g ? (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).reduce((t, pl) => t + ringM2(pl[0]), 0) : 0; if (a >= 150) q.h = Math.round(Math.min(25, 6 + Math.sqrt(a) / 4) * 10) / 10; });
   const PCOV = new Map();
-  parts.forEach(q => { if ((q.h0 || 0) > 3) return; const g = geo(q.foot), polys = g && g.type === 'Polygon' ? [g.coordinates] : g && g.type === 'MultiPolygon' ? g.coordinates : []; PCOV.set(q.b, (PCOV.get(q.b) || 0) + polys.reduce((t, pl) => t + ringM2(pl[0]), 0)); });
+  /* (2026-12-13) a portico: its roof slab raised on its columns covers it from above (the White House's North Portico:
+     12 columns and a slab at 16-17 m); raised parts count too where four and more parts stand on the ground */
+  const PCOVR = new Map(), PGN = new Map();
+  parts.forEach(q => { const g = geo(q.foot), polys = g && g.type === 'Polygon' ? [g.coordinates] : g && g.type === 'MultiPolygon' ? g.coordinates : [], a = polys.reduce((t, pl) => t + ringM2(pl[0]), 0);
+    if ((q.h0 || 0) > 3) { PCOVR.set(q.b, (PCOVR.get(q.b) || 0) + a); return; }
+    PCOV.set(q.b, (PCOV.get(q.b) || 0) + a); if (q.h > 0) PGN.set(q.b, (PGN.get(q.b) || 0) + 1); });
   const AREA = new Map(); pts.forEach(p => { if (p.s.foot) AREA.set(p.s.g, p.s.area || 0); });
   /* (data/landmarks.js: the registry's colors baked onto its buildings, so MapLibre's extrusions carry them below zoom 15
      too; the page matches the same entries again up close, kits and all) */
@@ -217,7 +225,7 @@ function make(id, A, D, release, pin, o) {
     });
     if (best && (!REG.has(p.s.g) || best.d < REG.get(p.s.g).d)) REG.set(p.s.g, best);
   });
-  const HASP = { has: g => PCOV.get(g) >= 0.6 * (AREA.get(g) || 0) };
+  const HASP = { has: g => PCOV.get(g) >= 0.6 * (AREA.get(g) || 0) || (PGN.get(g) >= 4 && (PCOV.get(g) || 0) + (PCOVR.get(g) || 0) >= 0.6 * (AREA.get(g) || 0)) };
   /* a polygon raised as its walls and, for a dome, an onion, a pyramid, a cone or a spire, tiers stacked over them, each
      its footprint shrunk about the middle by the shape's profile (MapLibre's extrusions are prisms: the stack reads as
      the roof at every zoom); the walls to layer `lay` (a kept outline's or a part's), the tiers to the parts */
@@ -235,12 +243,42 @@ function make(id, A, D, release, pin, o) {
       T.add('building_part', { type: 'polygon', geom: [r2], props: { b: props.b || LORE.shortId(props.g), pi: props.pi, render_height: +(wall + rh * t1).toFixed(1), render_min_height: +(wall + rh * t0).toFixed(1), tier: 1, colour: props.colour, rc: props.rc }, minzoom: maxzoom, maxzoom });
     }
   }
+  /* (each building's body color and roof color: its parts' most common by area) */
+  const BODY = new Map(), BODYR = new Map();
+  { const A = new Map(), AR = new Map();
+    parts.forEach(q => { const g = geo(q.foot); if (!g) return; const a = (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).reduce((t, pl) => t + ringM2(pl[0]), 0);
+      if (q.fc) { const k = q.b + '|' + q.fc; A.set(k, (A.get(k) || 0) + a); } if (q.rc) { const k = q.b + '|' + q.rc; AR.set(k, (AR.get(k) || 0) + a); } });
+    const top = (M, O) => { const best = new Map(); M.forEach((a, k) => { const i = k.indexOf('|'), b = k.slice(0, i); if (!best.has(b) || a > best.get(b)[1]) best.set(b, [k.slice(i + 1), a]); }); best.forEach((v, b) => O.set(b, v[0])); };
+    top(A, BODY); top(AR, BODYR); }
+  /* (the parts' outer rings by building, for the columns' test) */
+  const PBOX = new Map();
+  const inRing = (R, x, y) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const a = R[i], b = R[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  parts.forEach(q => { const g = geo(q.foot); if (!g || !(q.h > 0)) return; (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).forEach(pl => { const R = pl[0]; let bb = [1e9, 1e9, -1e9, -1e9]; R.forEach(c => { bb = [Math.min(bb[0], c[0]), Math.min(bb[1], c[1]), Math.max(bb[2], c[0]), Math.max(bb[3], c[1])]; }); if (!PBOX.has(q.b)) PBOX.set(q.b, []); PBOX.get(q.b).push({ ring: R, bb, h: q.h, h0: q.h0, q }); }); });
   parts.forEach(q => {
-    const g = geo(q.foot), polys = g && g.type === 'Polygon' ? [g.coordinates] : g && g.type === 'MultiPolygon' ? g.coordinates : [];
+    let g = geo(q.foot), polys = g && g.type === 'Polygon' ? [g.coordinates] : g && g.type === 'MultiPolygon' ? g.coordinates : [];
     if (!(q.h > 0) || q.h <= (q.h0 || 0)) return;
     const LE = REG.get(q.b), LW = LE && LE.e.wall || {}, LR = LE && LE.e.roof || {};
     const props = { b: LORE.shortId(q.b), pi: q.pid ? LORE.shortId(q.pid) : undefined, render_height: q.h, render_min_height: q.h0 > 0 ? q.h0 : undefined, colour: hexOf(q.fc), roof: ROOF_SHAPES[q.rs] || undefined, rh: q.rh > 0 ? q.rh : undefined, m: MATERIALS[q.fm] || undefined, rc: hexOf(q.rc), rm: ROOF_MATS[q.rm] || undefined };
-    if (LW.col) props.colour = LW.col; if (LR.col) props.rc = LR.col;
+    /* (the registry's stone and metal on the building's body: the parts in its main color or none; a part the map gives
+       another color keeps it (the Elizabeth Tower's gilding, its blue, its white dials)) */
+    if (LW.col && (!q.fc || q.fc === BODY.get(q.b))) props.colour = LW.col; if (LR.col && (!q.rc || q.rc === BODYR.get(q.b))) props.rc = LR.col;
+    /* (2026-12-13, the landmarks' columns) a slim tall part, one small ring (the White House's portico columns, a
+       colonnade's shafts mapped one by one): cl, the page draws it round with its base and capital up close */
+    /* (a part inside a taller one of its building standing on the ground is a chimney or a pinnacle, not a column; the
+       column's own ring, a meter across, is below the tiles' grid: it goes as a square of 2.4 m at least, its radius in cr) */
+    if (polys.length === 1 && !RAISED[q.rs]) {
+      const ring = polys[0][0], ky = 111320, kx = ky * Math.cos(ring[0][1] * Math.PI / 180);
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; ring.forEach(c => { x0 = Math.min(x0, c[0] * kx); x1 = Math.max(x1, c[0] * kx); y0 = Math.min(y0, c[1] * ky); y1 = Math.max(y1, c[1] * ky); });
+      const side = Math.max(x1 - x0, y1 - y0), span = q.h - (q.h0 || 0), a = ringM2(ring), cx = (x0 + x1) / 2 / kx, cy = (y0 + y1) / 2 / ky;
+      if (q.rs === 'round' && side >= 1.5 && a / side < 1.7 && span >= 0.8 * side) props.dl = 1;   /* (a clock's dial: the page draws it round, MapLibre's slab drops out up close) */
+      if (a <= 7 && side <= 3.2 && span >= 3 && span >= 2.5 * side && !(PBOX.get(q.b) || []).some(o => o.q !== q && (o.h0 || 0) <= 3 && o.h >= 0.6 * q.h && cx >= o.bb[0] && cx <= o.bb[2] && cy >= o.bb[1] && cy <= o.bb[3] && inRing(o.ring, cx, cy))) {
+        const r = Math.sqrt(a / Math.PI), hs = Math.max(1.2, r);
+        props.cl = 1; props.cr = +r.toFixed(2);
+        /* (under a slab of its building (a portico's roof), the column ends at the slab's underside) */
+        (PBOX.get(q.b) || []).forEach(o => { if (o.q !== q && (o.h0 || 0) > 3 && o.h0 < props.render_height && o.h0 > (q.h0 || 0) + 2 && cx >= o.bb[0] && cx <= o.bb[2] && cy >= o.bb[1] && cy <= o.bb[3] && inRing(o.ring, cx, cy)) props.render_height = o.h0; });
+        polys = [[[[cx - hs / kx, cy - hs / ky], [cx + hs / kx, cy - hs / ky], [cx + hs / kx, cy + hs / ky], [cx - hs / kx, cy + hs / ky], [cx - hs / kx, cy - hs / ky]]]];
+      }
+    }
     polys.forEach(pl => raised('building_part', pl, props, q.rs, q.h, q.h0 > 0 ? q.h0 : 0, q.rh));
   });
   pts.forEach(p => {

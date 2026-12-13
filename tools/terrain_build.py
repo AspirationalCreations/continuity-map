@@ -31,6 +31,7 @@ WINDOW_M = 150.0     # the opening's window: wider than most buildings, narrower
 BLUR_M = 45.0        # the blur after it (a box blur twice, about this radius)
 FEATHER_M = 1500.0   # the fade to sea level outside the box
 QUANT = 0.5          # meters
+EFFORT = (100, 6)    # WebP's lossless effort (quality, method); --effort 4: 28x faster, 8% more bytes (the Alps, 2026-12-13)
 
 
 def tile_name(lat, lon):
@@ -257,7 +258,7 @@ def encode(h):
     v = np.clip(np.round((h + 10000.0) * 10.0), 0, 16777215).astype(np.uint32)
     rgb = np.stack([(v >> 16) & 255, (v >> 8) & 255, v & 255], axis=-1).astype(np.uint8)
     b = io.BytesIO()
-    Image.fromarray(rgb, 'RGB').save(b, 'WEBP', lossless=True, quality=100, method=6)
+    Image.fromarray(rgb, 'RGB').save(b, 'WEBP', lossless=True, quality=EFFORT[0], method=EFFORT[1])
     return b.getvalue()
 
 
@@ -409,10 +410,13 @@ def main():
     ap.add_argument('--no-fine', action='store_true', help='leave out the ruin sites\' fine ground (data/ruins.js)')
     ap.add_argument('--chunk', type=float, default=0, help='a country or a range: the deepest zoom made in squares of this many degrees '
                     '(each its own mosaic, with its margin), the zooms above it from those tiles (2x2 means)')
+    ap.add_argument('--effort', type=int, default=6, help='WebP\'s lossless method 0-6 (6: smallest, slowest)')
     ap.add_argument('--part', default='', help='with --chunk: i/n, only every n-th square from the i-th, and no zooms above '
                     '(n processes at once on one --out; then one run with --resume makes the zooms above)')
     a = ap.parse_args()
     box = [float(v) for v in a.box.split(',')]
+    global EFFORT
+    EFFORT = (100, 6) if a.effort >= 6 else (50, a.effort)
     cache = os.path.join(a.data, 'terrain', 'glo30')
     lat_mid = (box[1] + box[3]) / 2
     margin = FEATHER_M / 111320.0 / math.cos(math.radians(lat_mid)) + 0.01
