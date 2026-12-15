@@ -231,7 +231,9 @@ function make(id, A, D, release, pin, o) {
     });
     if (best && (!REG.has(p.s.g) || best.d < REG.get(p.s.g).d)) REG.set(p.s.g, best);
   });
-  const HASP = { has: g => PCOV.get(g) >= 0.6 * (AREA.get(g) || 0) || (PGN.get(g) >= 4 && (PCOV.get(g) || 0) + (PCOVR.get(g) || 0) >= 0.6 * (AREA.get(g) || 0)) };
+  /* (2026-12-15) a train shed (07_seeds: class 'roof', 5,000 m2 and more): its one raised slab stands in its place */
+  const CANOPY = new Set(); pts.forEach(p => { if (p.s.foot && p.s.class === 'roof' && (PCOVR.get(p.s.g) || 0) >= 0.6 * (p.s.area || 0)) CANOPY.add(p.s.g); });
+  const HASP = { has: g => CANOPY.has(g) || PCOV.get(g) >= 0.6 * (AREA.get(g) || 0) || (PGN.get(g) >= 4 && (PCOV.get(g) || 0) + (PCOVR.get(g) || 0) >= 0.6 * (AREA.get(g) || 0)) };
   /* a polygon raised as its walls and, for a dome, an onion, a pyramid, a cone or a spire, tiers stacked over them, each
      its footprint shrunk about the middle by the shape's profile (MapLibre's extrusions are prisms: the stack reads as
      the roof at every zoom); the walls to layer `lay` (a kept outline's or a part's), the tiers to the parts */

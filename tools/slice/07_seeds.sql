@@ -50,11 +50,11 @@ COPY (
          -- (2026-12-13: and a building its mappers modeled in parts, named or not: the White House's North Portico, its
          -- columns and its slab, is a building of its own; a seed in its place hid them)
          CASE WHEN coalesce(gh.b20, 0) > 0 THEN round(least(1.0, gh.b75 / gh.b20), 4) ELSE 0 END AS r75, n.n AS a, n.street AS st, n.how, coalesce(s.name, s.pname) AS name, s.role, s.class,
-         CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} THEN ST_AsGeoJSON(ST_SimplifyPreserveTopology(s.g, 0.000004)) END AS foot,
+         CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN ST_AsGeoJSON(ST_SimplifyPreserveTopology(s.g, 0.000004)) END AS foot,
          -- (a kept footprint's map attributes: its roof's shape, height, color and material, its facade's color and material)
-         CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} THEN s.rsh END AS rs, CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} THEN round(s.roof_height, 1) END AS rh,
-         CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} THEN s.roof_color END AS rc, CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} THEN s.roof_material END AS rm,
-         CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} THEN s.facade_color END AS fc, CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} THEN s.facade_material END AS fm
+         CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN s.rsh END AS rs, CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN round(s.roof_height, 1) END AS rh,
+         CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN s.roof_color END AS rc, CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN s.roof_material END AS rm,
+         CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN s.facade_color END AS fc, CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN s.facade_material END AS fm
   FROM seeds s LEFT JOIN snum n USING (id)
     LEFT JOIN ${GHSL} gh ON gh.ix = floor((s.lon - ${GX0}) / ${GRES}) AND gh.iy = floor((${GY0} - s.lat) / ${GRES})
   ORDER BY s.id
@@ -64,15 +64,26 @@ COPY (
 -- mapping) with their heights, bases, roof shapes and colors, ordered from the ground up; the tiler draws a building's
 -- parts in place of its footprint. A part's height missing: from its floors, else the building's.
 COPY (
-  SELECT p.building_id AS b, p.id AS pid, round(coalesce(p.height, p.num_floors * 3.2, s.height), 1) AS h,
+  SELECT * EXCLUDE (k0) FROM (
+  SELECT p.building_id AS b, p.id AS pid, coalesce(p.min_height, p.min_floor * 3.2, 0) AS k0, round(coalesce(p.height, p.num_floors * 3.2, s.height), 1) AS h,
          round(coalesce(p.min_height, p.min_floor * 3.2, 0), 1) AS h0, p.roof_shape AS rs, round(p.roof_height, 1) AS rh,
          p.facade_color AS fc, p.roof_color AS rc, p.facade_material AS fm, p.roof_material AS rm,
          -- (2026-12-13) a part thinner than about half a meter (a clock's dial, a gablet, a pinnacle: the Elizabeth Tower's
          -- are mapped to the decimeter) is thickened to it, or the tiles' grid (~0.3 m at zoom 13) drops it
          ST_AsGeoJSON(ST_SimplifyPreserveTopology(CASE WHEN ST_IsEmpty(ST_Buffer(p.geometry, -0.0000025)) THEN ST_Buffer(p.geometry, 0.0000025, 2) ELSE p.geometry END, 0.000004)) AS foot
   FROM ${PARTS} p JOIN seeds s ON s.id = p.building_id
-  WHERE (s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE}) AND p.geometry IS NOT NULL
-  ORDER BY p.building_id, coalesce(p.min_height, p.min_floor * 3.2, 0), p.id
+  WHERE (s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000)) AND p.geometry IS NOT NULL
+  UNION ALL
+  -- (2026-12-15, Helsinki) a train shed: a footprint of class 'roof' (an open roof on posts) of 5,000 m2 and more with
+  -- no parts of its own is its own raised part, a 0.5 m slab at its height (7.5 m where the map gives none, 4-25 m):
+  -- the tracks and platforms under it stay open (it was a walled block of flats over Helsinki's platforms); the
+  -- canopies of filling stations and markets (under 5,000 m2) stay as before
+  SELECT s.id AS b, NULL AS pid, least(25, greatest(4, coalesce(s.height, 7.5))) - 0.5 AS k0, round(least(25, greatest(4, coalesce(s.height, 7.5))), 1) AS h,
+         round(least(25, greatest(4, coalesce(s.height, 7.5))) - 0.5, 1) AS h0, NULL AS rs, NULL AS rh,
+         NULL AS fc, s.roof_color AS rc, NULL AS fm, s.roof_material AS rm,
+         ST_AsGeoJSON(ST_SimplifyPreserveTopology(s.g, 0.000004)) AS foot
+  FROM seeds s WHERE coalesce(s.class, '') = 'roof' AND s.area >= 5000 AND NOT s.has_parts
+  ) ORDER BY b, k0, pid
 ) TO '${OUT}/parts.ndjson' (FORMAT json);
 
 CREATE OR REPLACE TABLE counts AS SELECT *, (SELECT count(*) FROM seeds WHERE prot) AS landmarks, (SELECT count(*) FROM seeds WHERE morph = 'tower') AS towers,

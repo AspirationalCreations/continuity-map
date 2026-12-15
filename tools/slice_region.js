@@ -77,6 +77,8 @@ const REGIONS = {
   g5_lisbon: { label: 'Lisbon, the Bairro Alto and the Chiado', style: 'generic', country: 'PT', region: null },
   g5_valletta: { label: 'Valletta, Merchants Street', style: 'generic', country: 'MT', region: null },
   g5_exarchia: { label: 'Exarchia, Athens', style: 'generic', country: 'GR', region: null },
+  g5_amsterdam: { label: 'Amsterdam, the Herengracht and the Jordaan', style: 'generic', country: 'NL', region: null, city: true },
+  g5_helsinki: { label: 'Helsinki, the Senate Square and Kruununhaka', style: 'generic', country: 'FI', region: null, city: true },
   g5_giza: { label: 'The pyramids of Giza', style: 'generic', country: 'EG', region: null },
   g5_acropolis: { label: 'The Acropolis and the Agora, Athens', style: 'generic', country: 'GR', region: null },
   g5_hanoi: { label: 'Hanoi', style: 'generic', country: 'VN', region: null },
@@ -203,7 +205,8 @@ function bucket(rg, dir, work) {
   }
   console.log('  ' + big.size + ' localities of ' + CITY_POP + ' or more: ' + town.size + ' zoom-10 tiles in their reach');
   const massive = k => town.has(k) && (big2[k] || 0) / bucketKm2(k) >= BIG && (big2[k] || 0) >= BIG_SHARE * (own[k] || 0);
-  const gOf = k => (own[k] || 0) / bucketKm2(k) > URBAN || massive(k) || coreOf[k] ? 'z14' : 'z13';
+  /* (2026-12-15) a test area a city's core (REGIONS' city: true): its few square km leave the zoom-10 means low, so it is said */
+  const gOf = k => (REGIONS[rg] && REGIONS[rg].city) || (own[k] || 0) / bucketKm2(k) > URBAN || massive(k) || coreOf[k] ? 'z14' : 'z13';
   console.log('  ' + Object.keys(coreOf).filter(k => (own[k] || 0) / bucketKm2(k) <= URBAN && !massive(k)).length + ' cities by a compact core (a zoom-13 tile over ' + CORE + ' a km2)');
   console.log('  ' + [...town].filter(k => massive(k) && (own[k] || 0) / bucketKm2(k) <= URBAN).length + ' of them cities by their large buildings');
   const sink = new Sink(), G = {};
