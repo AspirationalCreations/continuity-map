@@ -148,6 +148,8 @@ REGIONS = {
                         box=(12.468, 41.882, 12.500, 41.902), cells=1000000),
     'g5_coruna':   dict(label='A Coruna, the Marina and the old town (spain: the galleries)', country='ES', region='ES-GA', subtype='cell', style='generic', prefix='ac',
                         box=(-8.4045, 43.3635, -8.3905, 43.3725), cells=1000000),
+    'g5_lisbon':   dict(label='Lisbon, the Bairro Alto and the Chiado (portugal: the tiled fronts)', country='PT', region=None, subtype='cell', style='generic', prefix='lx',
+                        box=(-9.1500, 38.7085, -9.1385, 38.7150), cells=1000000),
     'g5_valletta': dict(label='Valletta, Merchants Street (malta: the gallarija)', country='MT', region=None, subtype='cell', style='generic', prefix='vt',
                         box=(14.5060, 35.8955, 14.5175, 35.9020), cells=1000000),
     'g5_acropolis': dict(label='The Acropolis and the Agora, Athens (the landmarks)', country='GR', region=None, subtype='cell', style='generic', prefix='ap',

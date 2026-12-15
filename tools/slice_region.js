@@ -74,6 +74,7 @@ const REGIONS = {
   g5_istanbul: { label: 'Hagia Sophia and the Blue Mosque, Istanbul', style: 'generic', country: 'TR', region: null },
   g5_rome: { label: 'The Forum and the Palatine, Rome', style: 'generic', country: 'IT', region: null },
   g5_coruna: { label: 'A Coruna, the Marina and the old town', style: 'generic', country: 'ES', region: 'ES-GA' },
+  g5_lisbon: { label: 'Lisbon, the Bairro Alto and the Chiado', style: 'generic', country: 'PT', region: null },
   g5_valletta: { label: 'Valletta, Merchants Street', style: 'generic', country: 'MT', region: null },
   g5_giza: { label: 'The pyramids of Giza', style: 'generic', country: 'EG', region: null },
   g5_acropolis: { label: 'The Acropolis and the Agora, Athens', style: 'generic', country: 'GR', region: null },
