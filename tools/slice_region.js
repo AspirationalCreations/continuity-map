@@ -73,6 +73,7 @@ const REGIONS = {
   g5_spb: { label: 'The Winter Palace and the Spilled Blood, St. Petersburg', style: 'generic', country: 'RU', region: null },
   g5_istanbul: { label: 'Hagia Sophia and the Blue Mosque, Istanbul', style: 'generic', country: 'TR', region: null },
   g5_rome: { label: 'The Forum and the Palatine, Rome', style: 'generic', country: 'IT', region: null },
+  g5_coruna: { label: 'A Coruna, the Marina and the old town', style: 'generic', country: 'ES', region: 'ES-GA' },
   g5_giza: { label: 'The pyramids of Giza', style: 'generic', country: 'EG', region: null },
   g5_acropolis: { label: 'The Acropolis and the Agora, Athens', style: 'generic', country: 'GR', region: null },
   g5_hanoi: { label: 'Hanoi', style: 'generic', country: 'VN', region: null },
@@ -217,6 +218,7 @@ function bucket(rg, dir, work) {
     };
     eachLine(path.join(out, 'seeds.ndjson'), l => { const s = JSON.parse(l), g = gOf(tileX(s.lon, BZ) + '_' + tileY(s.lat, BZ)); G[g].seeds++; put('seeds', l, [s.lon, s.lat, s.lon, s.lat]).forEach(gg => { if (s.st) G[gg].names.add(s.st); }); });
     eachLine(path.join(out, 'parts.ndjson'), l => { const r = JSON.parse(l), gg = ST.geo(r.foot); if (gg) put('parts', l, bboxOf(gg), false); });   /* (the landmarks' parts: a bucket each meets) */
+    eachLine(path.join(out, 'transit.ndjson'), l => { const s = JSON.parse(l); put('transit', l, [s.lon, s.lat, s.lon, s.lat], false); });   /* (B3: the metro's stations) */
     for (const kind of ['roads', 'water', 'landuse']) eachLine(path.join(out, kind + '.ndjson'), l => {
       const r = JSON.parse(l), gg = ST.geo(r.geom); if (!gg) return;
       const bb = bboxOf(gg), ks = gg.type === 'GeometryCollection' ? [] : bucketsOf(bb);
@@ -256,7 +258,7 @@ function bucket(rg, dir, work) {
 /* a bucket's data in make()'s shape */
 function loadBucket(d) {
   const L = k => { const a = []; eachLine(path.join(d, k + '.ndjson'), l => a.push(JSON.parse(l))); return a; };
-  return { seeds: L('seeds'), roads: L('roads'), water: L('water'), sets: L('settlements'), streets: [], landuse: L('landuse'), parts: L('parts') };
+  return { seeds: L('seeds'), roads: L('roads'), water: L('water'), sets: L('settlements'), streets: [], landuse: L('landuse'), parts: L('parts'), transit: L('transit') };
 }
 function writeTiles(f, tiles) {
   const parts = [];

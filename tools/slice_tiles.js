@@ -139,7 +139,8 @@ function load(id, dir) {
     seeds: ndjson(path.join(out, 'seeds.ndjson')), roads: ndjson(path.join(out, 'roads.ndjson')), water: ndjson(path.join(out, 'water.ndjson')),
     sets: ndjson(path.join(out, 'settlements.ndjson')), streets: ndjson(path.join(out, 'streets.ndjson')),
     landuse: fs.existsSync(path.join(out, 'landuse.ndjson')) ? ndjson(path.join(out, 'landuse.ndjson')) : [],   /* (0.8.4, B3: stage 09) */
-    parts: ndjson(path.join(out, 'parts.ndjson')) };   /* (the landmarks' parts, 2026-12-12: none before) */
+    parts: ndjson(path.join(out, 'parts.ndjson')),   /* (the landmarks' parts, 2026-12-12: none before) */
+    transit: fs.existsSync(path.join(out, 'transit.ndjson')) ? ndjson(path.join(out, 'transit.ndjson')) : [] };   /* (B3, 2026-12-15: the metro's stations) */
 }
 function build(id, dir, release, pin) { return make(id, AREAS[id], load(id, dir), release, pin, {}); }
 /* the archive from an area's data D; o (the scale test's regions, tools/slice_region.js): maxzoom, names (the region's
@@ -462,6 +463,9 @@ function make(id, A, D, release, pin, o) {
   const PZ ={ city: 8, town: 9, village: 11, hamlet: 12, suburb: 11, neighbourhood: 13 };
   const omtPlace = s => s.subtype === 'locality' || s.subtype === 'localadmin' ? (['city', 'town', 'village', 'hamlet'].indexOf(s.class) >= 0 ? s.class : 'village') : s.subtype === 'macrohood' ? 'suburb' : 'neighbourhood';
   sets.forEach(s => { const c = omtPlace(s); T.add('place', { type: 'point', geom: W.lonLatToWorld(s.lon, s.lat), props: { name: s.name, class: c }, minzoom: PZ[c] || 12, maxzoom }); });
+  /* (B3, 2026-12-15) the metro's stations, at the archive's last zoom only: the near detail's entrances (no label: class
+     'metro' is left out of the place labels) */
+  (D.transit || []).forEach(s => T.add('place', { type: 'point', geom: W.lonLatToWorld(s.lon, s.lat), props: { name: s.name, class: 'metro' }, minzoom: maxzoom, maxzoom }));
   /* the tiles */
   const tiles = [], perZ = {}, layerBytes = {};
   for (let z = MINZOOM; z <= maxzoom; z++) {

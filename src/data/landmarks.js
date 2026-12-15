@@ -35,12 +35,13 @@
   var E = [
     /* ---- Vienna (the Innere Stadt and the Ring) */
     { id: 'vie_stephansdom', label: 'St. Stephen\'s Cathedral, Vienna', at: [16.3731, 48.2085], name: '^Stephansdom$', cls: 'cathedral',
-      wall: { col: '#b3a480', mat: 'stone', win: 'tall' }, roof: { mat: 'glazed', col: '#2f5a42',
+      wall: { col: '#b3a480', mat: 'stone', win: 'tall' }, roof: { mat: 'glazed', col: '#8d9894',   /* (2026-12-13: the orthophoto's silver gray from afar, not green) */
+        zones: [{ near: [16.37355, 48.20828], r: 28, mat: 'glazed_lattice' }],   /* (the choir's lattice, its apse's facets) */
         /* (2026-12-13) the choir roof's emblems in its tiles: the double-headed eagle of 1831 on the south slope; on the
            north, Vienna's arms and Austria's federal eagle (1950). k 1 the double eagle, 2 Vienna, 3 Austria; face: the
            compass the slope turns to; w m */
-        emblems: [{ k: 1, at: [16.37349, 48.20832], face: 202, w: 10.5, uf: 0.5 },
-          { k: 2, at: [16.37349, 48.20832], face: 22, w: 6.5, uf: 0.34 }, { k: 3, at: [16.37349, 48.20832], face: 22, w: 8.5, uf: 0.68 }] } },   /* (its roof's 230,000 glazed tiles in zigzags) */
+        emblems: [{ k: 1, at: [16.37349, 48.20832], face: 202, w: 14, uf: 0.5 },
+          { k: 2, at: [16.37349, 48.20832], face: 22, w: 9, uf: 0.36 }, { k: 3, at: [16.37349, 48.20832], face: 22, w: 9, uf: 0.64 }] } },   /* (sizes from the orthophoto: the double eagle's field ~14 m) */   /* (its roof's 230,000 glazed tiles in zigzags) */
     { id: 'vie_hofburg', label: 'The Hofburg, Vienna', at: [16.3655, 48.2066], name: '^Hofburg$', cls: 'palace',
       wall: { col: '#ece6d6', mat: 'plaster', win: 'tall' }, roof: { mat: 'metal_roof', col: COPPER_GRAY },
       /* (the Neue Burg, its wing on the map: its concave front to the Heldenplatz, paired giant columns over the
@@ -84,7 +85,12 @@
       wall: { col: '#fbfaf6', mat: 'plaster' }, roof: { mat: 'metal_roof', col: '#c8cac6', shape: 'flat' },
       kit: [{ t: 'pediment', w: 16.6, d: 13, h0: 17, ent: 1.2, rise: 2.6, col: '#fbfaf6', roofCol: '#c8cac6', mat: 'plaster', roofMat: 'metal_roof' }] },
     { id: 'was_white_house', label: 'The White House, Washington', at: [-77.03655, 38.89767], r: 120, name: '^White House$', cls: 'palace',
-      wall: { col: '#ffffff', mat: 'plaster', win: 'classical', floor: 6.2, ground: 2.2 }, roof: { mat: 'metal_roof', col: '#b4b6b3', pitch: 22, rise: 3, bal: 1.1 } },
+      wall: { col: '#ffffff', mat: 'plaster', win: 'classical', floor: 6.2, ground: 2.2 }, roof: { mat: 'metal_roof', col: '#c9cbc8', pitch: 18, rise: 2.2, bal: 1.1 } },   /* (2026-12-13, against the photos: a low pale roof, barely seen over the balustrade) */
+    /* (its West Wing, 1902 and 1934: white walls, a flat pale roof behind a balustrade, as the photos show it) */
+    { id: 'was_west_wing', label: 'The West Wing of the White House', at: [-77.03747, 38.89749], r: 80, name: '^The West Wing$', cls: 'palace',
+      wall: { col: '#f6f4ee', mat: 'plaster', win: 'classical', floor: 4.4, ground: 4.4 }, roof: { shape: 'flat', mat: 'membrane', col: '#cfd0cc', bal: 0.9 } },
+    { id: 'was_west_colonnade', label: 'The West Colonnade of the White House', at: [-77.03701, 38.89769], r: 60, name: '^West Colonnade$', cls: 'palace',
+      wall: { col: '#f4f1ea', mat: 'plaster', win: 'tall', floor: 4.5 }, roof: { shape: 'flat', mat: 'membrane', col: '#a68676' } },   /* (its roof terrace's pale terracotta, the orthophoto's) */
     /* ---- Moscow: St. Basil's (its nine onions mapped as slices: drawn smooth, each its own glazes) */
     { id: 'mos_basil', label: 'St. Basil\'s Cathedral, Moscow', at: [37.62309, 55.75249], r: 150, name: '^Собор Василия Блаженного$', cls: 'cathedral',
       wall: { col: '#b5463c', mat: 'brick_red', win: 'small' }, roof: { mat: 'metal_roof', col: '#4f7a5a' },
@@ -1613,7 +1619,8 @@
     return D.ENTRIES.map(function (e) {
       var w = world(e.at), o = { id: e.id, wx: w[0], wy: w[1] };
       ['name', 'r', 'cls', 'wall', 'roof', 'dir', 'kit', 'domeMat', 'domeCols'].forEach(function (k) { if (e[k] != null) o[k] = e[k]; });
-      if (o.roof && o.roof.emblems) { var rf = {}; for (var rk in o.roof) rf[rk] = o.roof[rk]; rf.emblems = o.roof.emblems.map(function (m) { return { k: m.k, face: m.face, w: m.w, v: m.v, uf: m.uf, ew: world(m.at) }; }); o.roof = rf; }   /* (a roof's emblems at their points) */
+      if (o.roof && o.roof.emblems) { var rf = {}; for (var rk in o.roof) rf[rk] = o.roof[rk]; rf.emblems = o.roof.emblems.map(function (m) { return { k: m.k, face: m.face, w: m.w, v: m.v, uf: m.uf, ew: world(m.at) }; }); o.roof = rf; }
+      if (o.roof && o.roof.zones) { var rz = {}; for (var zk in o.roof) rz[zk] = o.roof[zk]; rz.zones = o.roof.zones.map(function (z) { var zw = world(z.near); return { mat: z.mat, r: z.r, wx: zw[0], wy: zw[1] }; }); o.roof = rz; }   /* (a roof's zones of another tile: near [lon, lat], r m) */   /* (a roof's emblems at their points) */
       if (o.kit) o.kit = o.kit.map(function (it) { if (!it.p && !it.near) return it; var c = {}; for (var k in it) c[k] = it[k]; if (it.p) c.pw = world(it.p); if (it.near) c.nw = world(it.near); return c; });   /* (a piece at its own point: p [lon, lat]) */
       return o;
     });

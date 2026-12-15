@@ -54,6 +54,16 @@ COPY (
   ORDER BY id
 ) TO '${OUT}/water.ndjson' (FORMAT json);
 
+-- (B3, 2026-12-15) the metro's stations (Overture's places of category metro_station, confidence 0.5 and up; not
+-- light_rail_and_subway_station, which also names streetcar and people-mover stops above ground), for the near
+-- detail's entrances: the 'place' layer, class 'metro'
+COPY (
+  SELECT id, name, round(ST_X(geometry), 6) AS lon, round(ST_Y(geometry), 6) AS lat
+  FROM read_parquet('${DIR}/places.parquet')
+  WHERE tax = 'metro_station' AND name IS NOT NULL AND confidence >= 0.5 AND ST_Intersects(geometry, (SELECT geom FROM read_parquet('${DIR}/area.parquet')))
+  ORDER BY ST_Hilbert(geometry, ST_Extent(ST_MakeEnvelope(-180, -90, 180, 90))), id
+) TO '${OUT}/transit.ndjson' (FORMAT json);
+
 -- the area's outline, simplified to about 50 m (the manifest's: which area a point is in, the tests' every-seed-inside)
 COPY (SELECT ST_AsGeoJSON(ST_SimplifyPreserveTopology(geom, 0.0005)) AS geom FROM read_parquet('${DIR}/area.parquet')) TO '${OUT}/outline.ndjson' (FORMAT json);
 

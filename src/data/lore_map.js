@@ -8,7 +8,9 @@
              the lore rebuilds)
      hideParts  Overture building part ids (GERS): those parts alone not drawn (what was never built in this world)
      clear   polygons [[lon, lat], …]: the seeds there (and the 2035 layer's buildings) are not raised
-     build   the lore's buildings: { name, parts: [{ foot: [[lon, lat], …], h, h0, colour }] }, drawn as landmarks
+     lawn    polygons [[lon, lat], …]: the land up close drawn over the map's pavements there (a lawn paved in our world)
+     build   the lore's buildings: { name, parts: [{ foot: [[lon, lat], …], h, h0, colour }] }, drawn as landmarks; with
+             mesh: true also by the street-level mesh (walls, windows, roof) as a landmark entry lm ({ cls, wall, roof }: data/landmarks.js's)
     skyline districts where the lore's 2035 raised more towers than today's: [{ name, area: [[lon, lat], …], core: [lon,
             lat], r (m: the core's reach), share (of the area's raisable seeds: post-1976, not houses, at least minA m²),
             minA, floors: [low, high] (at the core; half the extra at the reach), towers (the share of the real towers of
@@ -50,6 +52,24 @@
         { name: '2 World Trade Center (South Tower)', parts: [
           { foot: [[-74.0132262, 40.7114171], [-74.0135918, 40.7109195], [-74.0129348, 40.7106421], [-74.0125692, 40.7111397]], h: 415, h0: 0, colour: SKIN }] }
       ] },
+    /* the White House's East Wing: the 2025 ballroom (OpenStreetMap's "State Ballroom", its site from the East Wing to
+       the south lawn's drive) never built in this world; the East Wing of 1942 (two storeys and its balustrade, the
+       lower entrance hall on the east) and the East Colonnade to the residence stand as they did. Traced from the
+       District of Columbia's 2023 orthophoto (8 cm, OCTO); heights from photos (the residence's 18 m, the West Wing's) */
+    { id: 'wh_east_wing', label: 'The White House\'s East Wing of 1942 and its Rose Garden lawn, no ballroom', on: true, status: 'decided',
+      why: 'The creator, 2026-12-13 (decided): no ballroom; the East Wing of 1942 stands in 2035.',
+      hide: ['84101627-a8b4-4d6b-b506-be9a79a1b8d7'],   /* (the State Ballroom) */
+      lawn: [[[-77.0372768, 38.8973484], [-77.0368847, 38.8973484], [-77.0368847, 38.8975967], [-77.0372768, 38.8975967]],   /* (the Rose Garden's lawn, paved in 2025) */
+        [[-77.03607, 38.896937], [-77.035146, 38.896937], [-77.035146, 38.897655], [-77.03607, 38.897655]]],   /* (the East Garden and the lawn south of the East Wing: the archive paves the ballroom's crowd) */
+      build: [
+        { name: 'East Wing', mesh: true, lm: { cls: 'palace', wall: { col: '#fbfaf6', mat: 'plaster', win: 'classical', floor: 4.5, ground: 4.5 }, roof: { shape: 'flat', mat: 'metal_roof', col: '#c8cac6', bal: 1.0 } },
+          parts: [
+            { foot: [[-77.03579, 38.897772], [-77.03557, 38.897772], [-77.03557, 38.89739], [-77.03579, 38.89739]], h: 11, h0: 0, colour: '#fbfaf6' },
+            { foot: [[-77.03557, 38.897737], [-77.035494, 38.897737], [-77.035494, 38.897432], [-77.03557, 38.897432]], h: 7.5, h0: 0, colour: '#fbfaf6' }] },
+        { name: 'East Colonnade', mesh: true, lm: { cls: 'palace', wall: { col: '#f4f1ea', mat: 'plaster', win: 'tall', floor: 4.5 }, roof: { shape: 'flat', mat: 'membrane', col: '#a08274' } },
+          parts: [
+            { foot: [[-77.03625, 38.897705], [-77.03579, 38.897705], [-77.03579, 38.897545], [-77.03587, 38.897545], [-77.03587, 38.8976], [-77.03625, 38.8976]], h: 5, h0: 0, colour: '#f4f1ea' }] }
+      ] },
     /* the skyline: the 2035 of this world built higher than ours (the creator, 2026-12-12: "even more impressive than it
        is today"); the areas follow today's tall districts and the lots likely to have gone up first */
     { id: 'nyc_skyline_2035', label: 'New York\'s 2035 skyline', on: true, status: 'provisional',
@@ -81,16 +101,24 @@
     return [(p[0] + 180) / 360, 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)];
   }
   L.table = function () {
-    var clear = [], sky = [];
+    var clear = [], sky = [], build = [];
     L.entries().forEach(function (e) {
       (e.clear || []).forEach(function (pl) { clear.push(pl.map(world)); });
+      (e.build || []).forEach(function (b, bi) {   /* (a build marked mesh: its parts drawn by the street-level mesh too, with its own facade entry lm) */
+        if (b.mesh) b.parts.forEach(function (p, pi) { build.push({ g: 'lore:' + e.id + ':' + bi + ':' + pi, name: b.name, ring: p.foot.map(world), h: p.h, h0: p.h0 || 0, colour: p.colour, lm: b.lm || null }); });
+      });
       (e.skyline || []).forEach(function (d) {
         var c = world(d.core), mpw = 40075016.686 * Math.cos(d.core[1] * Math.PI / 180);   /* (meters a world unit at the core) */
         sky.push({ area: d.area.map(world), core: c, r: d.r / mpw, share: d.share, minA: d.minA, f0: d.floors[0], f1: d.floors[1], towers: d.towers || 0,
           keep: (d.keep || []).map(function (k) { var w = world(k); return [w[0], w[1], k[2] / mpw]; }) });
       });
     });
-    return { clear: clear, sky: sky };
+    return { clear: clear, sky: sky, build: build };
+  };
+  L.lawnGeoJSON = function () {
+    var f = [];
+    L.entries().forEach(function (e) { (e.lawn || []).forEach(function (pl) { f.push({ type: 'Feature', properties: { lore: e.id }, geometry: { type: 'Polygon', coordinates: [pl.concat([pl[0]])] } }); }); });
+    return { type: 'FeatureCollection', features: f };
   };
   L.geojson = function () {
     var f = [];
@@ -98,7 +126,9 @@
       (e.build || []).forEach(function (b) {
         b.parts.forEach(function (p) {
           var ring = p.foot.concat([p.foot[0]]);
-          f.push({ type: 'Feature', properties: { render_height: p.h, render_min_height: p.h0 || 0, colour: p.colour, name: b.name, lore: e.id },
+          var pp = { render_height: p.h, render_min_height: p.h0 || 0, colour: p.colour, name: b.name, lore: e.id };
+          if (b.lm && b.lm.roof && b.lm.roof.col) pp.rc = b.lm.roof.col;   /* (its roof's color: the top MapLibre still draws over the mesh's walls) */
+          f.push({ type: 'Feature', properties: pp,
             geometry: { type: 'Polygon', coordinates: [ring] } });
         });
       });
