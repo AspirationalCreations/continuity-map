@@ -67,7 +67,7 @@
      .packForm({ shape, aspect, roof }) → uint8 · .unpackForm(f) → those fields and .ratio · .aspectStep(long/short)
      .join(d, form) → form << 16 | d, .split(v) → { d, form } (the measured alternative, not in the archives)
      .formOf(f, version, d) → the form's fields (version 1: a rectangle of the morphology's proportion)
-     .orientStep(deg) · .orientDeg(step) · .sizeClass(m2) · .storyTier(floors) · .defaultTier(morphName, style, m2)
+     .orientStep(deg) · .orientDeg(step) · .sizeClass(m2) · .storyTier(floors) · .defaultTier(morphName, style, m2, country)
      .hasOutbuildings(d) · .protectedOf(d) · .kindOf(d) → a building record's kind for sys/residences.js
      .mercX(lon) · .mercY(lat) · .quantize(lon, lat, z) → { x, y, px, py } · .qkeyOf(z, x, y, px, py) · .qkey(lon, lat)
      .pointOf(z, x, y, px, py) → [lon, lat] (the grid cell's middle)
@@ -115,9 +115,12 @@
   SF.sizeClass = function (m2) { for (var i = 0; i < 8; i++) if (m2 < SF.SIZE_MAX[i]) return i; return 7; };
   SF.storyTier = function (floors) { var f = M.max(1, M.round(+floors || 1)); for (var i = 0; i < 8; i++) if (f <= SF.TIER_MAX[i]) return i; return 7; };
   /* floors where the map gives none: the region's houses (US frame houses of one floor, or two when large; Belgian
-     houses of two), its blocks and its works */
-  SF.defaultTier = function (morph, style, m2) {
+     houses of two), its blocks and its works; (2026-12-15) country: Malta's terraces of three floors (its houses of two):
+     Valletta's footprints carry almost no floors in Overture */
+  SF.TALL_ROWS = { MT: 1 };
+  SF.defaultTier = function (morph, style, m2, country) {
     var c = typeof morph === 'number' ? morph : SF.CODE[morph];
+    if (country && SF.TALL_ROWS[country] && c <= 5) return c <= 3 ? 1 : 2;
     if (c <= 1) return style === 'be' ? 1 : (m2 >= 160 ? 1 : 0);
     if (c <= 3) return style === 'be' ? 1 : (m2 >= 120 ? 1 : 0);
     if (c <= 5) return 1;

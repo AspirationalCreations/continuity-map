@@ -156,7 +156,7 @@ function make(id, A, D, release, pin, o) {
   /* seeds: sorted along a Hilbert curve of their cell (neighbors near in the tile: small deltas) */
   const byMorph = {}, byShape = {}; let withA = 0, withS = 0;
   const pts = seeds.map(s => {
-    const q = SF.quantize(s.lon, s.lat, maxzoom), size = SF.sizeClass(s.area), tier = s.floors > 0 ? SF.storyTier(s.floors) : SF.defaultTier(s.morph, A.style, s.area);
+    const q = SF.quantize(s.lon, s.lat, maxzoom), size = SF.sizeClass(s.area), tier = s.floors > 0 ? SF.storyTier(s.floors) : SF.defaultTier(s.morph, A.style, s.area, A.country);
     const morph = SF.CODE[s.morph] != null ? SF.CODE[s.morph] : SF.CODE.commercial_retail;
     const d = SF.pack({ orient: SF.orientStep(s.ang), size, tier, morph, prot: s.prot, pre: s.pre });
     /* the form byte (version 2): the shape class the pipeline gave, the rotated rectangle's proportion, the roof hint
