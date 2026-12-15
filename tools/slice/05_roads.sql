@@ -1,8 +1,8 @@
 -- Stage 5 (local): the roads kept (MASTER_SPEC 3.4.1) and written for the tiler (OUT/roads.ndjson). Kept: motorway,
 -- trunk, primary, secondary, tertiary, residential, living_street and unclassified (never dropped: the minor public
 -- roads of the countryside), an unknown class when named; service and track only when named or within 40 m of a
--- seed (a long driveway, a village track); every railway, tramway and ferry. Footways, paths and cycleways are kept
--- only where they cross the water (class path); steps are dropped. Classes become OpenMapTiles' (the basemap
+-- seed (a long driveway, a village track); every railway, tramway and ferry. Pedestrian streets kept (class path);
+-- footways, paths and cycleways only where they cross the water (class path); steps are dropped. Classes become OpenMapTiles' (the basemap
 -- style's): motorway … tertiary, minor, service, track, path, rail, transit, ferry. Each is cut to the area grown by
 -- 0.002 degrees (about 200 m) for the tiles; the whole segment is kept in local meters (gm0) for the address ranges.
 -- Variables: DIR, OUT, KX, KY, LON0, LAT0
@@ -24,8 +24,10 @@ DELETE FROM seg WHERE omt IS NULL;
 -- footbridge (Charles Bridge, the Pont des Arts), raised as a bridge by the map's worker; the rest dropped
 CREATE OR REPLACE TEMP TABLE wpoly AS SELECT geometry AS w FROM read_parquet('${DIR}/water.parquet')
   WHERE ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON') AND subtype IN ('river', 'canal', 'water', 'lake', 'stream');
-DELETE FROM seg WHERE omt = 'path' AND NOT EXISTS (SELECT 1 FROM wpoly WHERE ST_Intersects(seg.g, wpoly.w));
-CREATE OR REPLACE TABLE counts AS SELECT *, (SELECT count(*) FROM seg WHERE omt = 'path') AS footbridges FROM counts;
+-- (2026-12-15) a pedestrian street is kept everywhere: a street with fronts on it (Athens's lanes, Lisbon's, Durbuy's),
+-- class path, its own class kept for the basemap; the near detail's street fronts know it (roadAt)
+DELETE FROM seg WHERE omt = 'path' AND class <> 'pedestrian' AND NOT EXISTS (SELECT 1 FROM wpoly WHERE ST_Intersects(seg.g, wpoly.w));
+CREATE OR REPLACE TABLE counts AS SELECT *, (SELECT count(*) FROM seg WHERE omt = 'path' AND class <> 'pedestrian') AS footbridges, (SELECT count(*) FROM seg WHERE class = 'pedestrian') AS pedestrian FROM counts;
 
 -- (2026-12-12, the railroads) a railway cut where its flags change (Overture's rail_flags: each a list of values over a
 -- stretch of the line, `between` its fractions; none: the whole line): each piece a bridge or a tunnel (brunnel, as
