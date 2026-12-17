@@ -156,6 +156,8 @@ REGIONS = {
                         box=(23.7300, 37.9840, 23.7420, 37.9900), cells=1000000),
     'g5_amsterdam': dict(label='Amsterdam, the Herengracht and the Jordaan (the canal houses: gable tops, hoist beams)', country='NL', region=None, subtype='cell', style='generic', prefix='ad',
                         box=(4.8800, 52.3700, 4.8950, 52.3780), cells=1000000),
+    'g5_islington': dict(label='Islington, London: Barnsbury and Canonbury (the Georgian and Victorian terraces: bay windows)', country='GB', region=None, subtype='cell', style='generic', prefix='is2',
+                        box=(-0.1150, 51.5350, -0.1010, 51.5420), cells=1000000),
     'g5_helsinki': dict(label='Helsinki, the Senate Square, Kruununhaka and the Esplanadi, the Central Station and its tracks to Toolo Bay (finland; the cathedrals)', country='FI', region=None, subtype='cell', style='generic', prefix='hl',
                         box=(24.9300, 60.1630, 24.9620, 60.1800), cells=1000000),
     'g5_acropolis': dict(label='The Acropolis and the Agora, Athens (the landmarks)', country='GR', region=None, subtype='cell', style='generic', prefix='ap',

@@ -77,6 +77,7 @@ const REGIONS = {
   g5_lisbon: { label: 'Lisbon, the Bairro Alto and the Chiado', style: 'generic', country: 'PT', region: null },
   g5_valletta: { label: 'Valletta, Merchants Street', style: 'generic', country: 'MT', region: null },
   g5_exarchia: { label: 'Exarchia, Athens', style: 'generic', country: 'GR', region: null },
+  g5_islington: { label: 'Islington, London', style: 'generic', country: 'GB', region: null, city: true },
   g5_amsterdam: { label: 'Amsterdam, the Herengracht and the Jordaan', style: 'generic', country: 'NL', region: null, city: true },
   g5_helsinki: { label: 'Helsinki, the Senate Square and Kruununhaka', style: 'generic', country: 'FI', region: null, city: true },
   g5_giza: { label: 'The pyramids of Giza', style: 'generic', country: 'EG', region: null },
