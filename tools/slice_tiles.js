@@ -388,6 +388,13 @@ function make(id, A, D, release, pin, o) {
       const mz = Math.min(MZ[r.class] || 13, maxzoom);
       /* (2026-12-12, the railroads) a railway's piece on a bridge or in a tunnel says so (from zoom 13: the lines are joined
          by their props, so a lower zoom keeps one line) */
+      /* (2026-12-21) a road's tunnel: class 'tunnel' from zoom 13, no street to front, cross or name (under it the road's
+         class: the network whole from afar) */
+      if (r.brunnel === 'tunnel' && r.class !== 'rail' && r.class !== 'transit') {
+        if (mz < 13) addRoad({ type: 'line', geom: w, props: { class: r.class }, minzoom: mz, maxzoom: Math.min(12, maxzoom) });
+        if (maxzoom >= 13) addRoad({ type: 'line', geom: w, props: { class: 'tunnel' }, minzoom: 13, maxzoom });
+        return;
+      }
       if (r.brunnel && (r.class === 'rail' || r.class === 'transit')) {
         if (mz < 13) addRoad({ type: 'line', geom: w, props: { class: r.class }, minzoom: mz, maxzoom: Math.min(12, maxzoom) });
         if (maxzoom >= 13) addRoad({ type: 'line', geom: w, props: { class: r.class, brunnel: r.brunnel }, minzoom: Math.max(13, mz), maxzoom });

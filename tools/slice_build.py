@@ -290,8 +290,10 @@ def typed(con, d):
         cols = dict((r[0], r[1]) for r in con.execute('DESCRIBE SELECT * FROM ' + q).fetchall())
         if cols.get('geometry') == 'BLOB': out[q] = '(SELECT * REPLACE (ST_GeomFromWKB(geometry) AS geometry) FROM %s)' % q
         # (2026-12-12) a cell extracted before the railroads' flags: none (its rail drawn as before, no bridge or tunnel)
-        if f == 'segments.parquet' and 'rail_flags' not in cols:
-            out[q] = '(SELECT *, CAST(NULL AS STRUCT("values" VARCHAR[], "between" DOUBLE[])[]) AS rail_flags FROM %s)' % out.get(q, q)
+        # (2026-12-21: nor the roads' flags: its road tunnels drawn as streets, as before; --themes segments fetches them)
+        if f == 'segments.parquet':
+            for k in ('rail_flags', 'road_flags'):
+                if k not in cols: out[q] = '(SELECT *, CAST(NULL AS STRUCT("values" VARCHAR[], "between" DOUBLE[])[]) AS %s FROM %s)' % (k, out.get(q, q))
     return out
 
 

@@ -20,6 +20,11 @@ SELECT id, name, subtype, class, subclass, src, lic, geometry AS g, loc(geometry
 FROM read_parquet('${DIR}/segments.parquet')
 WHERE ST_GeometryType(geometry) = 'LINESTRING';
 DELETE FROM seg WHERE omt IS NULL;
+-- (2026-12-21) a railway of class unknown that is neither disused nor abandoned is only planned or being built (OSM's
+-- proposed and construction: Rome's tram "in progettazione", the Helsinki-Tallinn tunnel, Berlin's tram on Leipziger Strasse): none
+CREATE OR REPLACE TEMP TABLE planned AS SELECT id FROM seg WHERE subtype = 'rail' AND class = 'unknown'
+  AND NOT coalesce(list_has_any(flatten(list_transform(rail_flags, lambda x: x.values)), ['is_disused', 'is_abandoned']), false);
+DELETE FROM seg WHERE id IN (SELECT id FROM planned);
 -- (2026-12-13, the city rivers) a footway, pedestrian street or cycleway only where it crosses the water: a
 -- footbridge (Charles Bridge, the Pont des Arts), raised as a bridge by the map's worker; the rest dropped
 CREATE OR REPLACE TEMP TABLE wpoly AS SELECT geometry AS w FROM read_parquet('${DIR}/water.parquet')
@@ -60,6 +65,27 @@ CREATE OR REPLACE TABLE roads AS
 SELECT id, name, omt, class, src, lic, gm0, brunnel, CASE WHEN ST_Within(g, (SELECT buf FROM ab)) THEN g ELSE ST_Intersection(g, (SELECT buf FROM ab)) END AS g
 FROM seg;
 DELETE FROM roads WHERE ST_IsEmpty(g);
+-- (2026-12-21) the road tunnels: a stretch flagged is_tunnel of 60 m or more, or one that touches such a stretch (a
+-- tunnel's lines end at its junctions), leaves the street network: its own row (brunnel 'tunnel', no name: the tiler
+-- makes its class 'tunnel' from zoom 13), the segment keeps what lies open, and for the address ranges its longest open
+-- piece. Shorter ones stay streets: an underpass below a railway, a passage through a house
+CREATE OR REPLACE TEMP TABLE tf AS SELECT id, coalesce(f.between[1], 0.0::DOUBLE) AS a0, coalesce(f.between[2], 1.0::DOUBLE) AS a1
+  FROM (SELECT p.id, unnest(p.road_flags) AS f FROM read_parquet('${DIR}/segments.parquet') p WHERE p.road_flags IS NOT NULL AND len(p.road_flags) > 0)
+  WHERE list_contains(f.values, 'is_tunnel') AND id IN (SELECT id FROM seg WHERE omt NOT IN ('rail', 'transit', 'ferry'));
+CREATE OR REPLACE TEMP TABLE tu0 AS SELECT t.id, t.a0, t.a1, ST_LineSubstring(s.g, t.a0, t.a1) AS g, ST_Length(loc(ST_LineSubstring(s.g, t.a0, t.a1))) AS m
+  FROM (SELECT DISTINCT * FROM tf WHERE a1 - a0 > 1e-6) t JOIN seg s ON s.id = t.id;
+CREATE OR REPLACE TEMP TABLE tu AS SELECT * FROM tu0 t WHERE m >= 60 OR EXISTS (SELECT 1 FROM tu0 l WHERE l.m >= 60 AND l.id <> t.id AND ST_Distance(l.g, t.g) < 1e-7);
+CREATE OR REPLACE TEMP TABLE ob AS SELECT id, list_sort(list_distinct(list_concat([0.0::DOUBLE, 1.0::DOUBLE], list(a0), list(a1)))) AS b FROM tu GROUP BY id;
+CREATE OR REPLACE TEMP TABLE op AS SELECT p.id, p.a0, ST_LineSubstring(s.g, p.a0, p.a1) AS g
+  FROM (SELECT id, b[i] AS a0, b[i + 1] AS a1 FROM (SELECT id, b, unnest(range(1, len(b))) AS i FROM ob)) p JOIN seg s ON s.id = p.id
+  WHERE p.a1 - p.a0 > 1e-6 AND NOT EXISTS (SELECT 1 FROM tu WHERE tu.id = p.id AND (p.a0 + p.a1) / 2 BETWEEN tu.a0 AND tu.a1);
+CREATE OR REPLACE TEMP TABLE ow AS SELECT id, name, omt, class, src, lic FROM roads WHERE id IN (SELECT id FROM tu);
+DELETE FROM roads WHERE id IN (SELECT id FROM ow);
+INSERT INTO roads SELECT w.id, w.name, w.omt, w.class, w.src, w.lic, loc(o.lg), NULL, ST_Intersection(o.g, (SELECT buf FROM ab))
+  FROM ow w JOIN (SELECT id, ST_Collect(list(g ORDER BY a0)) AS g, arg_max(g, (ST_Length(g), -a0)) AS lg FROM op GROUP BY id) o ON o.id = w.id ORDER BY w.id;
+INSERT INTO roads SELECT w.id, NULL, w.omt, w.class, w.src, w.lic, NULL, 'tunnel', ST_Intersection(t.g, (SELECT buf FROM ab)) FROM ow w JOIN tu t ON t.id = w.id ORDER BY w.id, t.a0;
+DELETE FROM roads WHERE ST_IsEmpty(g);
+CREATE OR REPLACE TABLE counts AS SELECT *, (SELECT count(*) FROM tu) AS road_tunnels, (SELECT count(*) FROM planned) AS rail_planned FROM counts;
 -- the named roads an address can lie on (not rail, not ferries), with their names normalized
 CREATE OR REPLACE TABLE rd AS SELECT id, name, norm(name) AS ns, gm0 FROM roads WHERE name IS NOT NULL AND omt NOT IN ('rail', 'transit', 'ferry', 'path');
 
