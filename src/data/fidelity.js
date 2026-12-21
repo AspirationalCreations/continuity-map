@@ -5,7 +5,7 @@
    Elsewhere a building is a seed (data/seed_format.js: a point, a size class, an aspect, a floor tier) raised as its
    region's generic house or block: about 5 bytes a building, the Earth within its budget. In the historic centers
    of the famous cities that is not enough: the player knows their streets. Inside a zone every building keeps its
-   real footprint (simplified to ~0.4 m) and its parts, as a landmark does: MapLibre raises them, the mesh dresses
+   real footprint (simplified to ~0.4 m) and its parts, as a landmark does: the map raises them, the mesh dresses
    their walls in the look's facades (ui/ui_map_slice.js: a seed inside a kept footprint is not raised again; its
    home, its address and its sale are unchanged). Cost: about 25-40 bytes a building more (measured: A_landmarks.md).
 

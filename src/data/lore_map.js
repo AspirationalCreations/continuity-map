@@ -142,7 +142,7 @@
         b.parts.forEach(function (p) {
           var ring = p.foot.concat([p.foot[0]]);
           var pp = { render_height: p.h, render_min_height: p.h0 || 0, colour: p.colour, name: b.name, lore: e.id };
-          if (b.lm && b.lm.roof && b.lm.roof.col) pp.rc = b.lm.roof.col;   /* (its roof's color: the top MapLibre still draws over the mesh's walls) */
+          if (b.lm && b.lm.roof && b.lm.roof.col) pp.rc = b.lm.roof.col;   /* (its roof's color: the top the map still draws over the mesh's walls) */
           f.push({ type: 'Feature', properties: pp,
             geometry: { type: 'Polygon', coordinates: [ring] } });
         });
