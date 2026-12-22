@@ -27,7 +27,11 @@
     { id: 'istanbul_galata', label: 'Istanbul: Galata, Karakoy and the Golden Horn\'s north shore', box: [28.968, 41.019, 28.986, 41.031] },
     { id: 'moscow_center', label: 'Moscow: the Kremlin, Kitay-gorod, the Arbat', box: [37.592, 55.744, 37.636, 55.762] },
     { id: 'manhattan_core', label: 'New York: Lower and Midtown Manhattan', box: [-74.020, 40.700, -73.965, 40.770] },
-    { id: 'washington_mall', label: 'Washington: the White House, the Mall, the Capitol', box: [-77.050, 38.885, -77.000, 38.905] },
+    { id: 'washington_mall', label: 'Washington: the White House, the Mall, the Capitol', box: [-77.054, 38.885, -77.000, 38.905] },
+    { id: 'washington_tidal', label: 'Washington: the Tidal Basin, the Southwest', box: [-77.054, 38.876, -77.000, 38.885] },
+    { id: 'washington_dupont', label: 'Washington: Dupont Circle, Logan Circle, Embassy Row', box: [-77.054, 38.905, -77.020, 38.920] },
+    { id: 'washington_georgetown', label: 'Washington: Georgetown', box: [-77.075, 38.900, -77.054, 38.916] },
+    { id: 'washington_hill', label: 'Washington: Capitol Hill, Eastern Market', box: [-77.000, 38.878, -76.980, 38.900] },
     { id: 'budapest_core', label: 'Budapest: the Castle Hill, the Parliament, the Inner City', box: [19.030, 47.490, 19.062, 47.512] },
     { id: 'st_petersburg_core', label: 'Leningrad: the Winter Palace, Nevsky Prospekt', box: [30.300, 59.930, 30.345, 59.945] },
     /* (2026-12-13, with the countries' packs: the centers of the cities in them) */

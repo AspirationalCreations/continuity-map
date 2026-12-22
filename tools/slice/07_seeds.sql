@@ -9,6 +9,24 @@
 -- B3 (0.8.4): r75, the share of the seed's GHSL cell (3 arc-seconds) built up by 1975: its built-up surface in 1975
 -- over 2020's, at most 1 (0 where the cell had none in 2020); the tiler marks that share of a cell's seeds pre-1976.
 -- Variables: OUT, GHSL (the area's cells, or an empty table), GX0, GY0, GRES (the cells' grid)
+-- (2026-12-22) A PARK'S SMALL BUILDINGS: under 250 m2, no class (or a hut's), no address of its own (or a name, or low), its middle in a park,
+-- a garden, a cemetery, a sports ground or a city's national park (under 6 km2: a big one holds real houses): a kiosk, a
+-- pump room, a statue's base, not a house for sale (Washington's Mall was dotted with cottages)
+CREATE OR REPLACE TEMP TABLE park_ground AS
+SELECT geometry AS g FROM read_parquet('${DIR}/land_use.parquet')
+WHERE (class IN ('park', 'garden', 'cemetery', 'grave_yard', 'recreation_ground', 'playground', 'pitch', 'dog_park', 'pedestrian', 'plaza')
+    OR class = 'national_park' OR (subtype = 'managed' AND class = 'grass' AND ST_Area(geometry) * ${KX} * ${KY} > 2000))
+  AND ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON') AND ST_Area(geometry) * ${KX} * ${KY} < 6e6;
+CREATE OR REPLACE TEMP TABLE park_hut AS
+WITH small AS (
+  SELECT id, name, lon, lat, coalesce(height, 0) AS h, id IN (SELECT id FROM snum WHERE how = 'in') AS addressed FROM seeds0
+  WHERE area < 250 AND NOT has_parts AND coalesce(floors, 1) <= 2 AND coalesce(height, 0) < 9
+    AND (subtype IS NULL OR subtype IN ('service', 'outbuilding')) AND coalesce(class, '') IN ('', 'service', 'guardhouse', 'hut', 'shed', 'roof', 'toilets', 'transformer_tower'))
+SELECT DISTINCT s.id FROM small s JOIN park_ground p ON ST_Contains(p.g, ST_Point(s.lon, s.lat))
+WHERE NOT s.addressed OR s.name IS NOT NULL OR (s.h > 0 AND s.h < 5.5)          -- (a park's own kiosks have address points too)
+UNION
+SELECT id FROM small WHERE regexp_matches(lower(coalesce(name, '')), '(gatehouse|guard ?house|comfort station|restroom|public toilet|refreshments|air vent|information|kiosk|ticket booth|pump house)');
+
 CREATE OR REPLACE TABLE seeds AS
 WITH f AS (
   SELECT *,
@@ -27,6 +45,7 @@ SELECT *,
   CASE
     WHEN role IN ('historic', 'historic_site') AND prot OR coalesce(class, '') IN ('castle') THEN 'historic_heritage'
     WHEN prot THEN 'civic_institutional'
+    WHEN id IN (SELECT id FROM park_hut) THEN 'commercial_retail'
     WHEN coalesce(height, 0) >= 50 OR coalesce(floors, 0) >= 16 THEN 'tower'
     WHEN subtype = 'industrial' OR coalesce(class, '') IN ('industrial', 'warehouse', 'storage_tank', 'hangar') THEN 'heavy_industrial'
     WHEN subtype = 'agricultural' OR coalesce(class, '') IN ('barn', 'farm_auxiliary', 'greenhouse', 'stable', 'cowshed', 'silo') THEN 'agricultural'
@@ -49,7 +68,7 @@ COPY (
          (s.morph = 'historic_heritage') AS pre,
          -- (2026-12-13: and a building its mappers modeled in parts, named or not: the White House's North Portico, its
          -- columns and its slab, is a building of its own; a seed in its place hid them)
-         CASE WHEN coalesce(gh.b20, 0) > 0 THEN round(least(1.0, gh.b75 / gh.b20), 4) ELSE 0 END AS r75, n.n AS a, n.street AS st, n.how, coalesce(s.name, s.pname) AS name, s.role, s.class,
+         CASE WHEN coalesce(gh.b20, 0) > 0 THEN round(least(1.0, gh.b75 / gh.b20), 4) ELSE 0 END AS r75, n.n AS a, n.street AS st, n.how, coalesce(s.name, s.pname) AS name, s.role, CASE WHEN s.id IN (SELECT id FROM park_hut) THEN 'kiosk' ELSE s.class END AS class,
          CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN ST_AsGeoJSON(ST_SimplifyPreserveTopology(s.g, 0.000004)) END AS foot,
          -- (a kept footprint's map attributes: its roof's shape, height, color and material, its facade's color and material)
          CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN s.rsh END AS rs, CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN round(s.roof_height, 1) END AS rh,
