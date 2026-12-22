@@ -1053,7 +1053,7 @@
     ['was', 'Smithsonian Institution Building', -77.02595, 38.88878, 'civic', 'usmarble'],
     ['was', 'Lincoln Memorial', -77.05017, 38.88927, 'civic', 'usmarble'],
     ['was', 'Hirshhorn Museum', -77.02295, 38.88817, 'civic', 'concrete_w'],
-    ['was', 'U.S. Department of Agriculture South Building', -77.02994, 38.88676, 'civic', 'redbrick'],
+    ['was', 'U.S. Department of Agriculture South Building', -77.02994, 38.88676, 'civic', 'fed_gray'],
     ['was', 'Jamie L. Whitten Building', -77.03002, 38.88805, 'civic', 'usmarble'],
     ['was', 'National Museum of the American Latino', -77.02448, 38.88818, 'museum', 'usmarble'],
     ['was', 'U.S. Bureau of Engraving and Printing', -77.03073, 38.88546, 'civic', 'usgran'],
