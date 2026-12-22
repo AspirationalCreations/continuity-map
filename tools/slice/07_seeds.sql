@@ -25,7 +25,7 @@ WITH small AS (
 SELECT DISTINCT s.id FROM small s JOIN park_ground p ON ST_Contains(p.g, ST_Point(s.lon, s.lat))
 WHERE NOT s.addressed OR s.name IS NOT NULL OR (s.h > 0 AND s.h < 5.5)          -- (a park's own kiosks have address points too)
 UNION
-SELECT id FROM small WHERE regexp_matches(lower(coalesce(name, '')), '(gatehouse|guard ?house|comfort station|restroom|public toilet|refreshments|air vent|information|kiosk|ticket booth|pump house)');
+SELECT id FROM small WHERE regexp_matches(lower(coalesce(name, '')), '(gatehouse|guard ?house|comfort station|restroom|public toilet|refreshments|air vent|information|kiosk|ticket booth|pump house|monument$|memorial$|statue)');
 
 CREATE OR REPLACE TABLE seeds AS
 WITH f AS (
