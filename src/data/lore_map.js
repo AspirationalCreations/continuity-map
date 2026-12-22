@@ -35,21 +35,11 @@
     { id: 'reichstag_no_dome', label: 'The Reichstag without its 1999 dome', on: true, status: 'decided',
       why: 'The creator, 2026-12-12: the Reichstag without the new dome.',
       hideParts: ['12635a88-8043-3a2b-b582-f726e1ef432e'] },   /* (the glass dome, 25-48 m over the plenary hall) */
-    /* the Palast der Republik (Graffunder, 1976): 180 by 85 m, 32 m high, two solid outer blocks and a middle piece
-       (German Wikipedia, its coordinates too), its long side along the Spree; the front to Marx-Engels-Platz copper-brown
-       mirrored glass (dpa). The blocks' lengths (62, 56, 62 m), the middle's 28 m and the white ends are ours. No asbestos closure of 1990 in this world: it stands in use */
+    /* the Palast der Republik (Graffunder, 1976) for the Humboldt Forum: a hero model since 2026-12-22 (data/heroes.js
+       ber_palast, tools/hero/ber_palast.py); no asbestos closure of 1990 in this world: it stands in use */
     { id: 'berlin_palast', label: 'The Palast der Republik, no Humboldt Forum', on: true, status: 'decided',
       why: 'The creator, 2026-12-13: Berlin is divided in 2035; the Palast stands, not the rebuilt palace.',
-      hide: ['e4700c18-1e58-45dd-8aa6-a813dcc0832f'],
-      build: [
-        { name: 'Palast der Republik', mesh: true, lm: { cls: 'civic', wall: { col: '#8a5f3c', mat: 'glass', win: 'curtain', floor: 4, ground: 5 }, roof: { shape: 'flat', mat: 'membrane', col: '#b9b6ae' } }, parts: [
-          { foot: [[13.400881, 52.517887], [13.401400, 52.517449], [13.402417, 52.517896], [13.401899, 52.518334]], h: 32, h0: 0, colour: '#8a5f3c' },
-          { foot: [[13.401883, 52.517041], [13.402401, 52.516603], [13.403419, 52.517050], [13.402901, 52.517488]], h: 32, h0: 0, colour: '#8a5f3c' },
-          { foot: [[13.401429, 52.517462], [13.401913, 52.517054], [13.402871, 52.517475], [13.402387, 52.517883]], h: 28, h0: 0, colour: '#8a5f3c' }] },
-        { name: 'Palast der Republik', mesh: true, lm: { cls: 'civic', wall: { col: '#efece4', mat: 'stone', win: 'none' }, roof: { shape: 'flat', mat: 'membrane', col: '#b9b6ae' } }, parts: [
-          { foot: [[13.400864, 52.517901], [13.400881, 52.517887], [13.401899, 52.518334], [13.401882, 52.518348]], h: 32, h0: 0, colour: '#efece4' },
-          { foot: [[13.402401, 52.516603], [13.402419, 52.516588], [13.403436, 52.517036], [13.403419, 52.517050]], h: 32, h0: 0, colour: '#efece4' }] }
-      ] },
+      hide: ['e4700c18-1e58-45dd-8aa6-a813dcc0832f'] },
     { id: 'wtc_twin_towers', label: 'The World Trade Center\'s Twin Towers', on: true, status: 'provisional',
       why: 'The creator, 2026-12-12 (provisional): the towers stand in 2035. Switch off to restore today\'s site.',
       hide: ['619188bb-d1a3-4dae-9399-b971a791a5d4',   /* One World Trade Center */

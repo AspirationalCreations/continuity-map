@@ -19,15 +19,18 @@
   var F = {};
   /* (2026-12-22) KEPT GROUNDS, boxes [west, south, east, north]: the 2035 layer (data/growth.js) adds nothing in them, whatever land the archive
      has there (Washington's Mall with the memorials and the Capitol's grounds; the White House's; the Navy Memorial; the park
-     south of the Willard; Arlington's Air Force Memorial, the cemetery's southern expansion and Henderson Hall); the pipeline takes their small unnamed buildings for huts (tools/slice/07_seeds.sql) */
+     south of the Willard; Arlington's Air Force Memorial, the cemetery's southern expansion and Henderson Hall; London's royal parks, Parliament and the Tower); the pipeline takes their small unnamed buildings for huts (tools/slice/07_seeds.sql) */
   F.KEPT = [[-77.056, 38.8785, -77.0035, 38.8935], [-77.0395, 38.8935, -77.0335, 38.9005], [-77.0237, 38.8934, -77.0221, 38.8944],
     [-77.0337, 38.8953, -77.0317, 38.8965],
-    [-77.0765, 38.8675, -77.0610, 38.8725], [-77.0690, 38.8658, -77.0610, 38.8675]];
+    [-77.0765, 38.8675, -77.0610, 38.8725], [-77.0690, 38.8658, -77.0610, 38.8675],
+    /* London: Buckingham Palace with its garden and the Mall, St James's Park, Horse Guards; Trafalgar Square; Parliament Square and the Abbey; the Tower */
+    [-0.1510, 51.4990, -0.1290, 51.5060], [-0.1291, 51.5073, -0.1270, 51.5086], [-0.1300, 51.4970, -0.1235, 51.5012], [-0.0790, 51.5070, -0.0740, 51.5095]];
   F.ZONES = [
     { id: 'rome_centro', label: 'Rome: the centro storico, the Forum, the Palatine, Trastevere', box: [12.462, 41.882, 12.506, 41.912] },
     { id: 'vienna_innere', label: 'Vienna: the Innere Stadt and the Ring', box: [16.355, 48.199, 16.384, 48.218] },
     { id: 'paris_centre', label: 'Paris: the islands, the Louvre, the Marais, the Latin Quarter', box: [2.320, 48.846, 2.366, 48.866] },
-    { id: 'london_core', label: 'London: Westminster, the Strand, the City', box: [-0.145, 51.497, -0.075, 51.520] },
+    { id: 'london_core', label: 'London: Westminster, the Strand, the City', box: [-0.160, 51.494, -0.070, 51.5235] },   /* (2026-12-22: Mayfair, Buckingham Palace, the British Museum, the Tower) */
+    { id: 'london_kensington', label: 'London: Knightsbridge, South Kensington, Belgravia', box: [-0.200, 51.489, -0.160, 51.508] },
     { id: 'berlin_mitte', label: 'Berlin: Mitte, the Museum Island, Unter den Linden', box: [13.372, 52.510, 13.415, 52.526] },
     { id: 'istanbul_old', label: 'Istanbul: Sultanahmet and the Grand Bazaar', box: [28.962, 41.000, 28.986, 41.016] },
     { id: 'istanbul_galata', label: 'Istanbul: Galata, Karakoy and the Golden Horn\'s north shore', box: [28.968, 41.019, 28.986, 41.031] },

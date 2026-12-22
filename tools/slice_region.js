@@ -39,6 +39,7 @@ const REGIONS = {
   dc: { label: 'Washington, DC', style: 'us', country: 'US', region: 'US-DC' },
   rome: { label: 'Rome', style: 'generic', country: 'IT', region: null },
   berlin: { label: 'Berlin', style: 'generic', country: 'DE', region: null },
+  london: { label: 'London', style: 'generic', country: 'GB', region: null, city: true },   /* (2026-12-22: notes/A_london.md) */
   /* G5's test areas (a look each; tools/slice_build.py's REGIONS) */
   g5_concord: { label: 'Concord, Massachusetts', style: 'us', country: 'US', region: 'US-MA' },
   g5_athens: { label: 'Athens, Georgia', style: 'us', country: 'US', region: 'US-GA' },

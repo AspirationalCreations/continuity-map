@@ -1570,7 +1570,8 @@
      roof: [[share, mat, col]] (shares sum to 100). */
   var W_ = function (share, col, mat) { return [share, col, mat]; }, R_ = function (share, mat, col) { return [share, mat, col]; };
   var A = [
-    { id: 'london', at: [-0.118, 51.509], r: 9000, wall: [W_(55, PORTLAND, 'stone'), W_(20, '#d9cfb8', 'stone'), W_(15, '#a65a45', 'brick_red'), W_(10, '#c7a98c', 'stone')], roof: [R_(50, 'slate', SLATE), R_(35, 'metal_roof', LEAD), R_(15, 'metal_roof', COPPER_OLD)] },
+    { id: 'london', at: [-0.118, 51.509], r: 9000, wall: [W_(55, PORTLAND, 'stone'), W_(20, '#d9cfb8', 'stone'), W_(15, '#94604e', 'brick_red'), W_(10, '#c7a98c', 'stone')], roof: [R_(50, 'slate', SLATE), R_(35, 'metal_roof', LEAD), R_(15, 'membrane', '#a3a29c')], tile: '#8f5a47', tags: { '#778899': '#5c5d60', '#000000': '#4a4b4e', '#8b4513': '#75645a', '#ff0000': '#8f5546', '#008000': '#6f8a7c', '#0000ff': '#5d6b78' },
+      wallTags: { '#8b4513': '#8d6a52', '#778899': '#8b8f93', '#ff0000': '#94604e', '#b52222': '#94604e', '#ffff00': '#c2ab7c', '#000000': '#3a3b3d', '#b03060': '#8a5450', '#0000ff': '#5a6f86' } },
     { id: 'edinburgh', at: [-3.19, 55.951], r: 4000, wall: [W_(80, '#a39a88', 'stone'), W_(20, '#8f8676', 'stone')], roof: [R_(80, 'slate', SLATE), R_(20, 'metal_roof', COPPER_OLD)] },
     { id: 'dublin', at: [-6.26, 53.345], r: 4000, wall: [W_(50, GRANITE, 'stone'), W_(30, PORTLAND, 'stone'), W_(20, '#9b5a44', 'brick_red')], roof: [R_(70, 'slate', SLATE), R_(30, 'metal_roof', COPPER_OLD)] },
     { id: 'paris', at: [2.340, 48.859], r: 8000, wall: [W_(80, '#e3d9c0', 'stone'), W_(20, '#d6cbb0', 'stone')], roof: [R_(55, 'metal_roof', ZINC), R_(35, 'slate', SLATE), R_(10, 'metal_roof', COPPER_OLD)] },

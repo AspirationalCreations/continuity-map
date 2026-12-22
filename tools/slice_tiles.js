@@ -122,6 +122,20 @@ const ROOF_SHAPES = { flat: 1, dome: 2, onion: 3, pyramidal: 4, cone: 5, spire: 
 const ROOF_MATS = { roof_tiles: 1, tile: 1, tiles: 1, slate: 2, copper: 3, metal: 4, steel: 4, tin: 4, zinc: 4, concrete: 5, tar_paper: 5, asphalt: 5, gravel: 5, plastic: 5, glass: 6, grass: 7, thatch: 8, wood: 9, eternit: 10, stone: 11, solar_panels: 4 };
 const MATERIALS = { stone: 1, brick: 2, concrete: 3, glass: 4, metal: 5, plaster: 6, wood: 7, marble: 1, sandstone: 1, limestone: 1, cement_block: 3, timber_framing: 7 };
 /* a color as #rrggbb (Overture's are mostly that; a few names) or undefined */
+/* (2026-12-22) a city whose mappers name roofs by a web color (data/landmarks.js AREAS' `tags`: London's 2,000 slate roofs tagged
+   'lightslategray', a pale blue): the real material's color in its place, inside that city only */
+const TAGGED = LM_AREAS.filter(a => a.tags || a.wallTags);
+function hexAt(c, lon, lat, k) {
+  const h = hexOf(c); if (!h || !TAGGED.length) return h;
+  const a = TAGGED.find(a => (a[k || 'tags'] || {})[h.toLowerCase()] && Math.hypot((lon - a.at[0]) * 111320 * Math.cos(a.at[1] * Math.PI / 180), (lat - a.at[1]) * 111320) < a.r);
+  return a ? (a[k || 'tags'] || {})[h.toLowerCase()] : h;
+}
+/* (a roof tagged as tiles with no color: that city's own tile, AREAS' tile) */
+function roofHexAt(c, rm, lon, lat) {
+  const h = hexAt(c, lon, lat); if (h || !/^roof_?tiles$/.test(rm || '')) return h;
+  const a = TAGGED.find(a => a.tile && Math.hypot((lon - a.at[0]) * 111320 * Math.cos(a.at[1] * Math.PI / 180), (lat - a.at[1]) * 111320) < a.r);
+  return a ? a.tile : h;
+}
 function hexOf(c) {
   if (!c) return undefined; c = String(c).trim().toLowerCase();
   if (/^#[0-9a-f]{6}$/.test(c)) return SF.realColor(c);   /* (a name's pure CSS color read as its material: seed_format.js) */
@@ -314,7 +328,7 @@ function make(id, A, D, release, pin, o) {
     const LE = REG.get(q.b), LW = LE && LE.e.wall || {}, LR = LE && LE.e.roof || {};
     /* (2026-12-13) the registry's corrections to the map's roof shapes (Notre-Dame's chevet mapped as an onion: a cone) */
     const rs = (LE && LE.e.roofFix && LE.e.roofFix[q.rs]) || q.rs;
-    const props = { b: LORE.shortId(q.b), pi: q.pid ? LORE.shortId(q.pid) : undefined, render_height: q.h, render_min_height: q.h0 > 0 ? q.h0 : undefined, colour: hexOf(q.fc), roof: ROOF_SHAPES[rs] || undefined, rh: q.rh > 0 ? q.rh : undefined, m: MATERIALS[q.fm] || undefined, rc: hexOf(q.rc), rm: ROOF_MATS[q.rm] || undefined };
+    const props = { b: LORE.shortId(q.b), pi: q.pid ? LORE.shortId(q.pid) : undefined, render_height: q.h, render_min_height: q.h0 > 0 ? q.h0 : undefined, colour: hexAt(q.fc, polys.length ? polys[0][0][0][0] : 0, polys.length ? polys[0][0][0][1] : 0, 'wallTags'), roof: ROOF_SHAPES[rs] || undefined, rh: q.rh > 0 ? q.rh : undefined, m: MATERIALS[q.fm] || undefined, rc: roofHexAt(q.rc, q.rm, polys.length ? polys[0][0][0][0] : 0, polys.length ? polys[0][0][0][1] : 0), rm: ROOF_MATS[q.rm] || undefined };
     /* (the registry's stone and metal on the building's body: the parts in its main color or none; a part the map gives
        another color keeps it (the Elizabeth Tower's gilding, its blue, its white dials)) */
     if (LW.col && (!q.fc || q.fc === BODY.get(q.b))) props.colour = LW.col; if (LR.col && (!q.rc || q.rc === BODYR.get(q.b))) props.rc = LR.col;
@@ -365,7 +379,7 @@ function make(id, A, D, release, pin, o) {
       /* (its map attributes, where it has them: the roof's shape code, height, color and material, the facade's color and
          material; a dome or a spire raised as tiers over its walls, as a part's) */
       const bp = { render_height: Math.round(h * 10) / 10, class: OFF ? 'office' : p.s.role || p.s.class || (p.s.prot || p.s.morph === 'tower' ? 'civic' : 'building'), name: p.s.name || undefined, g: p.s.g, hp,
-        roof: hk ? undefined : ROOF_SHAPES[p.s.rs] || undefined, rh: !hk && p.s.rh > 0 ? p.s.rh : undefined, rc: hexOf(p.s.rc), rm: ROOF_MATS[p.s.rm] || undefined, colour: hexOf(p.s.fc), m: MATERIALS[p.s.fm] || undefined };
+        roof: hk ? undefined : ROOF_SHAPES[p.s.rs] || undefined, rh: !hk && p.s.rh > 0 ? p.s.rh : undefined, rc: roofHexAt(p.s.rc, p.s.rm, p.s.lon, p.s.lat), rm: ROOF_MATS[p.s.rm] || undefined, colour: hexAt(p.s.fc, p.s.lon, p.s.lat, 'wallTags'), m: MATERIALS[p.s.fm] || undefined };
       if (!REG.has(p.s.g) && p.s.prot && !OFF && !bp.colour) {   /* (a city's landmark palette: data/landmarks.js AREAS) */
         let ar = null, bd = Infinity;
         LM_AREAS.forEach(a => { const d = Math.hypot((p.s.lon - a.at[0]) * 111320 * Math.cos(a.at[1] * Math.PI / 180), (p.s.lat - a.at[1]) * 111320); if (d < a.r && d < bd) { bd = d; ar = a; } });

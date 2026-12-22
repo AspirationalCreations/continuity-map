@@ -78,6 +78,8 @@ REGIONS = {
     # (2026-12-21) divided Berlin whole: the ring of the Wall (13.11-13.63, 52.38-52.66) and the city about it, Potsdam's edge
     'berlin':   dict(label='Berlin', country='DE', region=None, subtype='cell', style='generic', prefix='bl',
                      box=(13.08, 52.33, 13.77, 52.69), cells=1000000),
+    'london':   dict(label='London', country='GB', region=None, subtype='cell', style='generic', prefix='ld',   # (2026-12-22; notes/A_london.md)
+                     box=(-0.205, 51.479, -0.060, 51.538), cells=1000000),
     # G5 (notes/PLAN_GLOBAL_MAP.md: every region's look): a small test area per look, outputs outside the repository,
     # screenshots for the creator's review (the USA first: its sub-regions)
     'g5_concord':  dict(label='Concord, Massachusetts (us_northeast)', country='US', region='US-MA', subtype='cell', style='us', prefix='gc',
