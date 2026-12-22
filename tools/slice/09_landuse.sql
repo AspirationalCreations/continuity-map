@@ -24,7 +24,9 @@ UNION ALL
 SELECT CASE WHEN class = 'platform' THEN 'f' ELSE 'a' END AS k,
   CASE WHEN ST_GeometryType(geometry) = 'LINESTRING' THEN ST_Buffer(geometry, 2.2 / sqrt(${KX} * ${KY}), 2) ELSE geometry END AS geometry
 FROM ${INFRA}
-WHERE class = 'platform' OR (class = 'parking' AND ST_GeometryType(geometry) <> 'LINESTRING');
+WHERE (class = 'platform' AND coalesce(level, 0) >= 0)   -- (2026-12-22: a subway's platform is not on the street)
+  OR (class = 'parking' AND coalesce(level, 0) = 0 AND ST_GeometryType(geometry) <> 'LINESTRING')   -- (nor a garage's under it, nor a roof's)
+;
 
 CREATE OR REPLACE TEMP TABLE lu_env AS SELECT ST_Expand(ST_Envelope(geom), 0.01) AS e FROM read_parquet('${DIR}/area.parquet');
 

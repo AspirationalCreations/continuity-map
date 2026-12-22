@@ -180,7 +180,7 @@ PARTS_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS building_id, NULL::
               "NULL::GEOMETRY AS geometry WHERE false)")
 ADDRESSES_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS number, NULL::VARCHAR AS street, NULL::VARCHAR AS src, "
                   "NULL::VARCHAR AS lic, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)")
-INFRA_NONE = "(SELECT NULL::VARCHAR AS subtype, NULL::VARCHAR AS class, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)"
+INFRA_NONE = "(SELECT NULL::VARCHAR AS subtype, NULL::VARCHAR AS class, NULL::INTEGER AS level, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)"
 COUNTY_LIST = 'https://www2.census.gov/geo/docs/reference/codes2020/national_county2020.txt'
 
 
@@ -294,6 +294,8 @@ def typed(con, d):
         if cols.get('geometry') == 'BLOB': out[q] = '(SELECT * REPLACE (ST_GeomFromWKB(geometry) AS geometry) FROM %s)' % q
         # (2026-12-12) a cell extracted before the railroads' flags: none (its rail drawn as before, no bridge or tunnel)
         # (2026-12-21: nor the roads' flags: its road tunnels drawn as streets, as before; --themes segments fetches them)
+        # (2026-12-22: an extract without the platforms' levels: all on the ground, as before; --themes infrastructure)
+        if f == 'infrastructure.parquet' and 'level' not in cols: out[q] = '(SELECT *, CAST(NULL AS INTEGER) AS level FROM %s)' % out.get(q, q)
         if f == 'segments.parquet':
             for k in ('rail_flags', 'road_flags'):
                 if k not in cols: out[q] = '(SELECT *, CAST(NULL AS STRUCT("values" VARCHAR[], "between" DOUBLE[])[]) AS %s FROM %s)' % (k, out.get(q, q))
