@@ -19,13 +19,18 @@ WHERE (class IN ('park', 'garden', 'cemetery', 'grave_yard', 'recreation_ground'
   AND ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON') AND ST_Area(geometry) * ${KX} * ${KY} < 6e6;
 CREATE OR REPLACE TEMP TABLE park_hut AS
 WITH small AS (
-  SELECT id, name, lon, lat, coalesce(height, 0) AS h, id IN (SELECT id FROM snum WHERE how = 'in') AS addressed FROM seeds0
+  SELECT id, name, lon, lat, area, class, coalesce(height, 0) AS h, id IN (SELECT id FROM snum WHERE how = 'in') AS addressed FROM seeds0
   WHERE area < 250 AND NOT has_parts AND coalesce(floors, 1) <= 2 AND coalesce(height, 0) < 9
     AND (subtype IS NULL OR subtype IN ('service', 'outbuilding')) AND coalesce(class, '') IN ('', 'service', 'guardhouse', 'hut', 'shed', 'roof', 'toilets', 'transformer_tower'))
 SELECT DISTINCT s.id FROM small s JOIN park_ground p ON ST_Contains(p.g, ST_Point(s.lon, s.lat))
-WHERE NOT s.addressed OR s.name IS NOT NULL OR (s.h > 0 AND s.h < 5.5)          -- (a park's own kiosks have address points too)
+WHERE NOT s.addressed OR s.name IS NOT NULL OR (s.h > 0 AND s.h < 5.5) OR s.area < 60          -- (a park's own kiosks have address points too)
 UNION
-SELECT id FROM small WHERE regexp_matches(lower(coalesce(name, '')), '(gatehouse|guard ?house|comfort station|restroom|public toilet|refreshments|air vent|information|kiosk|ticket booth|pump house|monument$|memorial$|statue)');
+SELECT id FROM small WHERE class = 'guardhouse'          -- (a guard's booth is one anywhere: the White House's gates)
+UNION
+-- (data/fidelity.js's kept grounds, where the map may have no park outline: the Mall's huts)
+SELECT id FROM small WHERE area < 60 AND name IS NULL AND class IS NULL AND NOT addressed AND (${KEPT})
+UNION
+SELECT id FROM small WHERE regexp_matches(lower(coalesce(name, '')), '(gate ?house|guard ?house|comfort station|restroom|public toilet|refreshments|air vent|information|kiosk|ticket booth|pump house|monument$|memorial$|statue)');
 
 CREATE OR REPLACE TABLE seeds AS
 WITH f AS (

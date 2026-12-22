@@ -734,6 +734,14 @@ def keep_zone_sql():
     return subprocess.run(['node', '-e', js], check=True, capture_output=True, text=True).stdout
 
 
+def kept_sql():
+    """src/data/fidelity.js's kept grounds as a predicate on lon, lat (07_seeds.sql: their small huts), through node"""
+    import subprocess
+    js = "process.stdout.write(JSON.stringify(require(%r).KEPT || []))" % os.path.join(ROOT, 'src', 'data', 'fidelity.js')
+    B = json.loads(subprocess.run(['node', '-e', js], check=True, capture_output=True, text=True).stdout)
+    return ' OR '.join('(lon BETWEEN %r AND %r AND lat BETWEEN %r AND %r)' % (b[0], b[2], b[1], b[3]) for b in B) or 'false'
+
+
 def derive(area, A, rel, data):
     d = os.path.join(data, rel, area); o = os.path.join(d, 'out'); os.makedirs(o, exist_ok=True)
     ex = json.load(open(os.path.join(d, 'extract.json')))
@@ -763,6 +771,7 @@ def derive(area, A, rel, data):
     V['INFRA'] = ("read_parquet('%s')" % inf) if os.path.exists(inf) else INFRA_NONE
     V['_TYPED'] = typed(con, d)
     V['KEEP_ZONE'] = keep_zone_sql()   # (2026-12-12: the fidelity zones, data/fidelity.js: every footprint kept there)
+    V['KEPT'] = kept_sql()   # (2026-12-22: data/fidelity.js's kept grounds)
     for s in DERIVE:
         run(con, s, V)
         if s == '06_addresses.sql': street_numbers(con, A, d, data, V)   # (G2: Russia's numbers by the register and made)
