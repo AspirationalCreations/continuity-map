@@ -234,6 +234,10 @@
     bronze: ['#5c4a38', 'metal_wall', 'curtain', 'membrane', '#6b6158', 'flat'], deco: ['#cfc7b6', 'stone', 'grid', 'membrane', '#8c8c88', 'flat'], usgran: ['#c9c3b6', 'stone', 'tall', 'membrane', '#a8a59d', 'flat'],
     usgran_g: ['#c9c3b6', 'stone', 'tall', 'metal_roof', COPPER_OLD], usmarble: ['#ecebe6', 'stone', 'tall', 'membrane', '#b8b6ae', 'flat'], tennessee: ['#e6cfc0', 'stone', 'none', 'membrane', '#b8b0a6', 'flat'],
     brownstone: ['#8a5a44', 'stone', 'tall', 'slate', SLATE],
+    /* Washington's public buildings (2026-12-22, the roofs' colors off the District's orthophoto); [6]: the roof's pitch and rise */
+    fed_tile: ['#dcd5c5', 'limestone', 'tall', 'terracotta', '#a3766a', '', [21, 3.6]], fed_cu: ['#e6e2d8', 'stone', 'tall', 'metal_roof', '#93b5af', '', [18, 3.2]], fed_white: ['#e2ddd1', 'stone', 'tall', 'membrane', '#e4e4e0', 'flat'],
+    fed_lime: ['#ddd5c4', 'limestone', 'tall', 'membrane', '#b8ab95', 'flat'], fed_gray: ['#d2ccc0', 'limestone', 'grid', 'membrane', '#a3a19c', 'flat'], fed_blind: ['#e9e4da', 'stone', 'none', 'membrane', '#b9a88d', 'flat'],
+    eeob: ['#b7b6b1', 'stone', 'tall', 'metal_roof', '#7f9f98', '', [38, 5]], pension: ['#a5553f', 'brick_red', 'tall', 'terracotta', '#8d4a40', '', [20, 5]],
     /* Rome and Italy */
     trav: ['#ddd2b8', 'stone', 'tall', 'terracotta', '#a5553a'], ochre: ['#d9a066', 'plaster', 'tall', 'terracotta', '#a5553a'], roman_w: ['#ece4d0', 'plaster', 'tall', 'terracotta', '#a5553a'],
     colos: ['#cdb48a', 'stone', 'none', 'membrane', '#b8a27c', 'flat'], vitt: [MARBLE, 'stone', 'none', 'membrane', '#d0cdc4', 'flat'], castel: ['#b09a7c', 'stone', 'small', 'terracotta', '#a5553a'],
@@ -1030,30 +1034,56 @@
     ['was', 'National Gallery of Art', -77.01991, 38.89132, 'museum', 'tennessee'],
     ['was', 'East Wing National Gallery of Art', -77.01662, 38.89124, 'museum', 'tennessee'],
     ['was', 'National Air and Space Museum', -77.01983, 38.88813, 'museum', 'tennessee'],
-    ['was', 'National Museum of American History', -77.03002, 38.89122, 'museum', 'usmarble'],
+    ['was', 'National Museum of American History', -77.03002, 38.89122, 'museum', 'fed_blind'],
     ['was', 'U.S. National Archives', -77.02292, 38.89282, 'civic', 'usmarble'],
     ['was', 'United States Department of the Treasury', -77.03431, 38.89759, 'civic', 'usgran'],
-    ['was', 'Russell Senate Office Building', -77.00686, 38.89281, 'civic', 'usmarble'],
-    ['was', 'Cannon House Office Building', -77.00688, 38.88683, 'civic', 'usmarble'],
-    ['was', 'U.S. Department of Commerce', -77.03282, 38.89381, 'civic', 'usmarble'],
-    ['was', 'Ronald Reagan Building and International Trade Center', -77.03063, 38.89408, 'civic', 'usmarble'],
+    ['was', 'Russell Senate Office Building', -77.00686, 38.89281, 'civic', 'fed_cu'],
+    ['was', 'Cannon House Office Building', -77.00688, 38.88683, 'civic', 'fed_white'],
+    ['was', 'U.S. Department of Commerce', -77.03282, 38.89381, 'civic', 'fed_tile'],
+    ['was', 'Ronald Reagan Building and International Trade Center', -77.03063, 38.89408, 'civic', 'fed_lime'],
     ['was', 'J. Edgar Hoover Building', -77.02495, 38.89532, 'civic', 'concrete'],
-    ['was', 'Robert F. Kennedy Department of Justice Building', -77.02501, 38.89309, 'civic', 'usmarble'],
-    ['was', 'National Building Museum', -77.01755, 38.89775, 'museum', 'redbrick'],
-    ['was', 'National Postal Museum', -77.00817, 38.89818, 'museum', 'usmarble'],
-    ['was', 'DAR Constitution Hall', -77.04061, 38.89394, 'culture', 'usmarble'],
-    ['was', 'Internal Revenue Service Building', -77.02697, 38.8932, 'civic', 'usmarble'],
-    ['was', 'Smithsonian Institute Donald W. Reynolds Center for American Art and Portraiture', -77.02296, 38.89785, 'museum', 'usgran'],
+    ['was', 'Robert F. Kennedy Department of Justice Building', -77.02501, 38.89309, 'civic', 'fed_tile'],
+    ['was', 'National Building Museum', -77.01755, 38.89775, 'museum', 'pension'],
+    ['was', 'National Postal Museum', -77.00817, 38.89818, 'museum', 'fed_white'],
+    ['was', 'DAR Constitution Hall', -77.04061, 38.89394, 'culture', 'fed_cu'],
+    ['was', 'Internal Revenue Service Building', -77.02697, 38.8932, 'civic', 'fed_tile'],
+    ['was', 'Smithsonian Institute Donald W. Reynolds Center for American Art and Portraiture', -77.02296, 38.89785, 'museum', 'fed_cu'],
     ['was', 'Martin Luther King Jr. Memorial Library', -77.02477, 38.89869, 'civic', 'glass'],
-    ['was', 'Eisenhower Executive Office Building', -77.03871, 38.89758, 'civic', 'usmarble'],
+    ['was', 'Eisenhower Executive Office Building', -77.03871, 38.89758, 'civic', 'eeob'],
     ['was', 'Smithsonian Institution Building', -77.02595, 38.88878, 'civic', 'usmarble'],
     ['was', 'Lincoln Memorial', -77.05017, 38.88927, 'civic', 'usmarble'],
-    ['was', 'Hirshhorn Museum', -77.02295, 38.88817, 'civic', 'usmarble'],
+    ['was', 'Hirshhorn Museum', -77.02295, 38.88817, 'civic', 'concrete_w'],
     ['was', 'U.S. Department of Agriculture South Building', -77.02994, 38.88676, 'civic', 'redbrick'],
     ['was', 'Jamie L. Whitten Building', -77.03002, 38.88805, 'civic', 'usmarble'],
     ['was', 'National Museum of the American Latino', -77.02448, 38.88818, 'museum', 'usmarble'],
     ['was', 'U.S. Bureau of Engraving and Printing', -77.03073, 38.88546, 'civic', 'usgran'],
     ['was', 'U.S. Bureau of Engraving and Printing', -77.03284, 38.88559, 'civic', 'usgran'],
+    ['was', 'U.S. Department of State', -77.04839, 38.89446, 'civic', 'fed_gray'],
+    ['was', 'US Environmental Protection Agency', -77.02957, 38.89328, 'civic', 'fed_tile'],
+    ['was', 'John F. Kennedy Center for the Performing Arts', -77.05576, 38.8959, 'culture', 'fed_blind'],
+    ['was', 'Frances Perkins Department of Labor Building', -77.01445, 38.89369, 'civic', 'fed_gray'],
+    ['was', 'Library of Congress, James Madison Memorial Building', -77.0047, 38.88674, 'civic', 'fed_gray'],
+    ['was', 'Rayburn House Office Building', -77.01055, 38.88675, 'civic', 'fed_white'],
+    ['was', 'Wilbur J. Cohen Building', -77.01637, 38.88685, 'civic', 'fed_gray'],
+    ['was', 'Main Interior Building', -77.04261, 38.89444, 'civic', 'fed_lime'],
+    ['was', 'Government Publishing Office', -77.01004, 38.89953, 'civic', 'brick_mod'],
+    ['was', 'James Forrestal Energy Department Building', -77.02539, 38.8867, 'civic', 'concrete_w'],
+    ['was', 'E. Barrett Prettyman Federal Courthouse', -77.01615, 38.89295, 'civic', 'fed_lime'],
+    ['was', 'Dirksen Senate Office Building', -77.00517, 38.89286, 'civic', 'fed_cu'],
+    ['was', 'General Services Administration', -77.04258, 38.8967, 'civic', 'fed_lime'],
+    ['was', 'Ford House Office Building', -77.01437, 38.88449, 'civic', 'fed_white'],
+    ['was', 'U.S. Department of Housing and Urban Development', -77.02282, 38.88393, 'civic', 'concrete_w'],
+    ['was', 'U.S. Department of Health and Human Services', -77.01439, 38.88664, 'civic', 'concrete_w'],
+    ['was', 'Hart Senate Office Building', -77.00428, 38.89285, 'civic', 'fed_white'],
+    ['was', 'Federal Aviation Administration', -77.02295, 38.88686, 'civic', 'fed_gray'],
+    ['was', 'Library of Congress, John Adams Building', -77.0028, 38.88849, 'civic', 'fed_cu'],
+    ['was', 'Longworth House Office Building', -77.00849, 38.88673, 'civic', 'fed_cu'],
+    ['was', 'Office of Personnel Management', -77.04412, 38.8947, 'civic', 'concrete_w'],
+    ['was', 'Mary E. Switzer Building', -77.01638, 38.88547, 'civic', 'fed_gray'],
+    ['was', 'Lyndon Baines Johnson U.S. Department of Education Building', -77.01873, 38.88649, 'civic', 'fed_gray'],
+    ['was', 'Henry J. Daly Building', -77.01658, 38.89415, 'civic', 'fed_lime'],
+    ['was', 'Federal Trade Commission', -77.0212, 38.8926, 'civic', 'fed_tile'],
+    ['was', 'John A. Wilson Building', -77.0313, 38.895, 'civic', 'usmarble'],
     /* New York */
     ['nyc', 'Grand Central Terminal', -73.97551, 40.75476, 'culture', 'usgran'],
     ['nyc', 'Grand Central Terminal', -73.97728, 40.75265, 'culture', 'usgran'],
@@ -1513,7 +1543,7 @@
      shape into a drum, a colonnade or a minaret): a look's windows ('tall', 'small') become its style's, and the hand
      entries' by their id */
   var FAC = {
-    classical: 'lime limez limeg limel opera portland portland_g portland_cu bath usgran usgran_g usmarble capitol trav madrid_w madrid_p dam_palace zwinger slott bru_stone ' +
+    classical: 'lime limez limeg limel opera portland portland_g portland_cu bath usgran usgran_g usmarble fed_tile fed_cu fed_white fed_lime eeob capitol trav madrid_w madrid_p dam_palace zwinger slott bru_stone ' +
       'stucco_y stucco_w stucco_wr stucco_p stucco_g stucco_g2 stucco_r stucco_o stucco_b stucco_hf winter kremp bolshoi kazan isaac marble_p smolny bellas havana_cap phl_ch rio_tm ' +
       'theatiner zsol salute cbs ceausescu wawel zamek pombal lis_stone diet greek sand_cu sand_sl stone_cu grey_cu elbe frauend ntheatre obecni sophia hel_cath edi_stone granite_sl',
     gothic: 'gothic gothic_d koelndom neogothic_m bru_gp sxb_cath edi_dark ducale sev_cath mariacki',
@@ -1597,6 +1627,7 @@
   function fromX(x) {
     var L = LOOK[x[5]], nm = x[1], roof = { mat: L[3], col: L[4] }, h = 0x811c9dc5, k = nm + x[2];
     if (L[5]) roof.shape = L[5];
+    if (L[6]) { roof.pitch = L[6][0]; roof.rise = L[6][1]; }
     if (L[5] === 'pyramidal') { roof.pitch = 52; roof.rise = 140; }
     for (var i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     var o = x[6] || {};   /* (a row's own: h, its walls' height where the map's is wrong or missing; roof: its pitch and rise) */
