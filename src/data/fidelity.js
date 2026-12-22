@@ -19,9 +19,10 @@
   var F = {};
   /* (2026-12-22) KEPT GROUNDS, boxes [west, south, east, north]: the 2035 layer (data/growth.js) adds nothing in them, whatever land the archive
      has there (Washington's Mall with the memorials and the Capitol's grounds; the White House's; the Navy Memorial; the park
-     south of the Willard); the pipeline takes their small unnamed buildings for huts (tools/slice/07_seeds.sql) */
+     south of the Willard; Arlington's Air Force Memorial, the cemetery's southern expansion and Henderson Hall); the pipeline takes their small unnamed buildings for huts (tools/slice/07_seeds.sql) */
   F.KEPT = [[-77.056, 38.8785, -77.0035, 38.8935], [-77.0395, 38.8935, -77.0335, 38.9005], [-77.0237, 38.8934, -77.0221, 38.8944],
-    [-77.0337, 38.8953, -77.0317, 38.8965]];
+    [-77.0337, 38.8953, -77.0317, 38.8965],
+    [-77.0765, 38.8675, -77.0610, 38.8725], [-77.0690, 38.8658, -77.0610, 38.8675]];
   F.ZONES = [
     { id: 'rome_centro', label: 'Rome: the centro storico, the Forum, the Palatine, Trastevere', box: [12.462, 41.882, 12.506, 41.912] },
     { id: 'vienna_innere', label: 'Vienna: the Innere Stadt and the Ring', box: [16.355, 48.199, 16.384, 48.218] },
