@@ -146,6 +146,8 @@ REGIONS = {
                         box=(19.030, 47.490, 19.065, 47.512), cells=1000000),
     'g5_paris_lm': dict(label='The Louvre and the Cité, Paris (the landmarks)', country='FR', region='FR-IDF', subtype='cell', style='generic', prefix='pl',
                         box=(2.325, 48.850, 2.355, 48.865), cells=1000000),
+    'g5_pariscenter': dict(label='The center of Paris: the Eiffel Tower and the Etoile to the Marais (the landmarks)', country='FR', region='FR-IDF', subtype='cell', style='generic', prefix='pc',
+                        box=(2.285, 48.845, 2.365, 48.878), cells=1000000),
     'g5_kremlin':  dict(label='The Kremlin and Red Square, Moscow (the landmarks)', country='RU', region=None, subtype='cell', style='generic', prefix='kr',
                         box=(37.608, 55.747, 37.628, 55.757), cells=1000000),
     'g5_gardenring': dict(label='Moscow within the Garden Ring (the landmarks beyond the Kremlin)', country='RU', region=None, subtype='cell', style='generic', prefix='mw',
