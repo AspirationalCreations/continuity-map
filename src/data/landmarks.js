@@ -256,7 +256,7 @@
     /* Russia, Ukraine, the East */
     krem: ['#a8403a', 'brick_red', 'tall', 'metal_roof', '#4f7a5a'], kremp: ['#e9dcc0', 'plaster', 'tall', 'metal_roof', '#4f7a5a'], kremw: ['#efece4', 'plaster', 'tall', 'metal_roof', GOLD], gum: ['#d8cdb5', 'stone', 'tall', 'glass', '#9fb4bf'],
     bolshoi: ['#e8dcc0', 'plaster', 'tall', 'metal_roof', '#7d8187'], basil: ['#b5463c', 'brick_red', 'tall', 'metal_roof', '#4f7a5a'], stalin: ['#d6cdb8', 'stone', 'tall', 'membrane', '#a8a59d', 'flat'],
-    soviet_g: ['#a8a59d', 'panel', 'grid', 'membrane', '#8c8c88', 'flat'], soviet_m: ['#e3e0d8', 'stone', 'curtain', 'membrane', '#a8a59d', 'flat'], mausoleum: ['#7a3b33', 'stone', 'none', 'membrane', '#5a3a33', 'flat'],
+    soviet_w: ['#e4e1d8', 'stone', 'modern', 'membrane', '#a9a8a2', 'flat'], soviet_g: ['#a8a59d', 'panel', 'grid', 'membrane', '#8c8c88', 'flat'], soviet_m: ['#e3e0d8', 'stone', 'curtain', 'membrane', '#a8a59d', 'flat'], mausoleum: ['#7a3b33', 'stone', 'none', 'membrane', '#5a3a33', 'flat'],
     winter: ['#8fb39a', 'plaster', 'tall', 'metal_roof', '#5b6f62'], isaac: ['#9a9890', 'stone', 'tall', 'metal_roof', GOLD], kazan: ['#b9ad94', 'stone', 'tall', 'metal_roof', '#6f8a6e'],
     spilled: ['#a8574a', 'brick_red', 'tall', 'metal_roof', '#6f8a6e'], marble_p: ['#c9b9a8', 'stone', 'tall', 'metal_roof', '#6f8a6e'], smolny: ['#9fb4d4', 'plaster', 'tall', 'metal_roof', '#5d7a68'],
     sophia: ['#efece4', 'plaster', 'tall', 'metal_roof', '#5f8f7a'], ceausescu: ['#e8e2d4', 'stone', 'tall', 'membrane', '#a8a59d', 'flat'], zamek: ['#cf8a5a', 'plaster', 'tall', 'terracotta', TILE],
@@ -668,6 +668,21 @@
     ['mos', 'Мавзолей В. И. Ленина', 37.61991, 55.75373, 'monument', 'mausoleum'],
     ['mos', 'Факультет журналистики МГУ', 37.61054, 55.75435, 'university', 'stucco_y'],
     ['mos', 'Зоологический музей МГУ', 37.60943, 55.75584, 'museum', 'stucco_y'],
+    /* (2026-12-23) the university on the Lenin Hills (its parts and heights are the map's; the walls' color is an estimate) */
+    ['mos', 'Дом Правительства Российской Федерации', 37.57334, 55.7551, 'civic', 'soviet_w'],   /* (the House of Soviets of the Russian republic: flat, pale; the color an estimate) */
+    ['mos', 'корпус А', 37.53116, 55.70316, 'university', 'stalin'],
+    ['mos', 'корпус Б', 37.5318, 55.70236, 'university', 'stalin'],
+    ['mos', 'корпус В', 37.52982, 55.70347, 'university', 'stalin'],
+    ['mos', 'корпус Г', 37.53181, 55.70154, 'university', 'stalin'],
+    ['mos', 'корпус Д', 37.52833, 55.7035, 'university', 'stalin'],
+    ['mos', 'корпус Е', 37.53326, 55.70234, 'university', 'stalin'],
+    ['mos', 'корпус Ж', 37.5298, 55.70431, 'university', 'stalin'],
+    ['mos', 'корпус И', 37.53234, 55.70108, 'university', 'stalin'],
+    ['mos', 'корпус К', 37.52756, 55.70379, 'university', 'stalin'],
+    ['mos', 'корпус Л', 37.53408, 55.70204, 'university', 'stalin'],
+    ['mos', 'корпус М', 37.52929, 55.70475, 'university', 'stalin'],
+    ['mos', 'Корпус физического факультета', 37.52957, 55.7001, 'university', 'stalin'],
+    ['mos', 'Корпус химического факультета', 37.52571, 55.70228, 'university', 'stalin'],
     /* Leningrad */
     ['spb', 'Большой Гостиный Двор', 30.3308, 59.93321, 'culture', 'stucco_y'],
     ['spb', 'Адмиралтейство', 30.30802, 59.93783, 'civic', 'stucco_y'],

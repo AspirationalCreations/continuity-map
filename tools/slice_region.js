@@ -76,6 +76,7 @@ const REGIONS = {
   g5_pariscenter: { label: 'The center of Paris', style: 'generic', country: 'FR', region: 'FR-IDF', city: true },
   g5_kremlin: { label: 'The Kremlin and Red Square, Moscow', style: 'generic', country: 'RU', region: null },
   g5_gardenring: { label: 'Moscow within the Garden Ring', style: 'generic', country: 'RU', region: null, city: true },
+  g5_leninhills: { label: 'The Lenin Hills and Luzhniki, Moscow', style: 'generic', country: 'RU', region: null, city: true },
   g5_spb: { label: 'The Winter Palace and the Spilled Blood, St. Petersburg', style: 'generic', country: 'RU', region: null },
   g5_leningrad: { label: 'The center of Leningrad', style: 'generic', country: 'RU', region: null, city: true },
   g5_istanbul: { label: 'Hagia Sophia and the Blue Mosque, Istanbul', style: 'generic', country: 'TR', region: null },

@@ -27,6 +27,13 @@
     [-0.1510, 51.4990, -0.1290, 51.5060], [-0.1291, 51.5073, -0.1270, 51.5086], [-0.1300, 51.4970, -0.1235, 51.5012], [-0.0790, 51.5070, -0.0740, 51.5095],
     /* Paris: the Trocadero's gardens and the Eiffel Tower's; the Champ de Mars; the Etoile; the Esplanade des Invalides; the Concorde and the Tuileries to the Louvre */
     [2.2870, 48.8560, 2.2975, 48.8625], [2.2950, 48.8520, 2.3045, 48.8580], [2.2932, 48.8726, 2.2969, 48.8750], [2.3112, 48.8568, 2.3150, 48.8625], [2.3185, 48.8605, 2.3345, 48.8668]];
+  /* (2026-12-23) GONE: outlines [[lon, lat], ...] of parks and footbridges laid out only after 1989 where this world went another way: the archive leaves out
+     their walks, lawns, beds, ponds and paths (tools/slice_tiles.js; whatever lies in the outline whole). The buildings: heroes.js `drop`; the decks: NO_SPANS */
+  F.GONE = [
+    { id: 'zaryadye', label: 'Zaryadye Park, Moscow (2017): the Hotel Rossiya\'s ground', ring: [[37.6248, 55.7523], [37.6250, 55.7487], [37.6322, 55.7487], [37.6330, 55.7521], [37.6312, 55.7525]] },
+    { id: 'patriarch', label: 'The Patriarch\'s Bridge, Moscow (2004)', ring: [[37.6052, 55.7443], [37.6066, 55.7451], [37.6106, 55.7434], [37.6093, 55.7424]] },
+    { id: 'patriarch_canal', label: 'The Patriarch\'s Bridge over the canal (2007)', ring: [[37.6080, 55.7418], [37.6093, 55.7424], [37.6119, 55.7408], [37.6109, 55.7401]] }
+  ];
   F.ZONES = [
     { id: 'rome_centro', label: 'Rome: the centro storico, the Forum, the Palatine, Trastevere', box: [12.462, 41.882, 12.506, 41.912] },
     { id: 'vienna_innere', label: 'Vienna: the Innere Stadt and the Ring', box: [16.355, 48.199, 16.384, 48.218] },
@@ -37,6 +44,9 @@
     { id: 'istanbul_old', label: 'Istanbul: Sultanahmet and the Grand Bazaar', box: [28.962, 41.000, 28.986, 41.016] },
     { id: 'istanbul_galata', label: 'Istanbul: Galata, Karakoy and the Golden Horn\'s north shore', box: [28.968, 41.019, 28.986, 41.031] },
     { id: 'moscow_center', label: 'Moscow: the Kremlin, Kitay-gorod, the Arbat', box: [37.592, 55.744, 37.636, 55.762] },
+    { id: 'moscow_university', label: 'Moscow: the university on the Lenin Hills', box: [37.520, 55.697, 37.540, 55.709] },   /* (2026-12-23) */
+    { id: 'moscow_novodevichy', label: 'Moscow: the Novodevichy Convent', box: [37.5525, 55.7245, 37.5595, 55.7280] },
+    { id: 'moscow_stations', label: 'Moscow: the three stations on Komsomolskaya Square', box: [37.6500, 55.7710, 37.6620, 55.7785] },
     { id: 'manhattan_core', label: 'New York: Lower and Midtown Manhattan', box: [-74.020, 40.700, -73.965, 40.770] },
     { id: 'washington_mall', label: 'Washington: the White House, the Mall, the Capitol', box: [-77.054, 38.885, -77.000, 38.905] },
     { id: 'washington_tidal', label: 'Washington: the Tidal Basin, the Southwest', box: [-77.054, 38.876, -77.000, 38.885] },

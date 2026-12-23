@@ -108,6 +108,10 @@ const OVERTURE = 'Overture Maps Foundation (overturemaps.org), release ';
 
 function ndjson(f) { if (!fs.existsSync(f)) return []; return fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)); }
 const LORE = require('../src/data/lore_map.js');
+/* (2026-12-23, data/fidelity.js GONE) parks and footbridges laid out after 1989 that this world never had: a shape that lies in such an outline whole is left out */
+const GONE = (require('../src/data/fidelity.js').GONE || []).map(e => { const x = e.ring.map(p => p[0]), y = e.ring.map(p => p[1]); return { ring: e.ring, box: [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)] }; });
+const inGone = pts => GONE.some(o => pts.every(p => { if (p[0] < o.box[0] || p[0] > o.box[2] || p[1] < o.box[1] || p[1] > o.box[3]) return false;
+  let c = false; const R = o.ring; for (let i = 0, j = R.length - 1; i < R.length; j = i++) if ((R[i][1] > p[1]) !== (R[j][1] > p[1]) && p[0] < (R[j][0] - R[i][0]) * (p[1] - R[i][1]) / (R[j][1] - R[i][1]) + R[i][0]) c = !c; return c; }));
 const LM_AREAS = require('../src/data/landmarks.js').AREAS || [];
 /* (data/map_sites.js, 2026-12-13) the fields of ruins: a kept footprint there that the registry does not name is a ruin
    too (the Acropolis's unnamed foundations and sheds): its height in the field's range, its stone, ru (the page: no
@@ -425,7 +429,7 @@ function make(id, A, D, release, pin, o) {
     const g = geo(r.geom); if (!g) return;
     const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : g.type === 'GeometryCollection' ? g.geometries.filter(x => x.type === 'LineString').map(x => x.coordinates) : [];
     lines.forEach(l => {
-      if (l.length < 2) return;
+      if (l.length < 2 || inGone(l)) return;
       const w = l.map(c => W.lonLatToWorld(c[0], c[1]));
       const mz = Math.min(MZ[r.class] || 13, maxzoom);
       /* (2026-12-12, the railroads) a railway's piece on a bridge or in a tunnel says so (from zoom 13: the lines are joined
@@ -464,10 +468,14 @@ function make(id, A, D, release, pin, o) {
   const WL = [];
   /* (2026-12-23, notes/A_london.md) inner London's buried rivers (sewers since the 19th century) and the canal's tunnel, which the map gives as plain
      streams: no blue line over the streets and Green Park. The extract has no tunnel flag, so by name, in this box only */
-  const buried = (r, c) => c[0][0] > -0.21 && c[0][0] < -0.05 && c[0][1] > 51.47 && c[0][1] < 51.545 && (/^((River |The )?(Tyburn|Fleet|Walbrook|Neckinger|Effra|Westbourne)$|Islington Tunnel)/.test(r.name || '') || (r.subtype === 'stream' && !r.name));
+  const buried = (r, c) => c[0][0] > -0.21 && c[0][0] < -0.05 && c[0][1] > 51.47 && c[0][1] < 51.545 && (/^((River |The )?(Tyburn|Fleet|Walbrook|Neckinger|Effra|Westbourne)$|Islington Tunnel)/.test(r.name || '') || (r.subtype === 'stream' && !r.name))
+    /* (Moscow's small rivers run in pipes: the Neglinnaya, the Rachka, the Sorochka, the Chernogryazka, the Olkhovets; an open one here is the Moskva, the Yauza or the canal) */
+    || r.name === 'Пресня' && c[0][0] > 37.55 && c[0][0] < 37.59 && c[0][1] > 55.74 && c[0][1] < 55.80
+    || c[0][0] > 37.56 && c[0][0] < 37.67 && c[0][1] > 55.728 && c[0][1] < 55.78 && (r.name === 'Неглинная' || r.subtype === 'stream' || r.class === 'drain');
   water.forEach(r => {
     const g = geo(r.geom); if (!g) return;
     const add = (t, c) => {
+      if (t === 'Polygon' && inGone(c[0])) return;
       if (t === 'Polygon') T.add('water', { type: 'polygon', geom: c.map(rr => rr.map(p => W.lonLatToWorld(p[0], p[1]))), props: { class: r.subtype || 'lake' }, minzoom: 8, maxzoom });
       else if (t === 'LineString' && c.length > 1 && !buried(r, c)) WL.push({ type: 'line', geom: c.map(p => W.lonLatToWorld(p[0], p[1])), props: { class: r.subtype || 'river', name: r.name || undefined }, minzoom: r.subtype === 'river' ? 10 : 12, maxzoom });
     };
@@ -491,11 +499,11 @@ function make(id, A, D, release, pin, o) {
     const WK = []; nGround = D.ground.length;
     'gltcyb'.split('').forEach(k => D.ground.forEach(r => {
       if (r.k !== k) return; const g = geo(r.geom); if (!g) return;
-      (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []).forEach(pl => T.add('ground', { type: 'polygon', geom: pl.map(rr => rr.map(p => W.lonLatToWorld(p[0], p[1]))), props: { k }, minzoom: maxzoom, maxzoom }));
+      (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []).filter(pl => !inGone(pl[0])).forEach(pl => T.add('ground', { type: 'polygon', geom: pl.map(rr => rr.map(p => W.lonLatToWorld(p[0], p[1]))), props: { k }, minzoom: maxzoom, maxzoom }));
     }));
     D.ground.forEach(r => {
       if (r.k !== 'w') return; const g = geo(r.geom); if (!g) return;
-      (g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []).forEach(l => { if (l.length > 1) WK.push({ type: 'line', geom: l.map(p => W.lonLatToWorld(p[0], p[1])), props: { k: r.c }, minzoom: maxzoom, maxzoom }); });
+      (g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []).forEach(l => { if (l.length > 1 && !inGone(l)) WK.push({ type: 'line', geom: l.map(p => W.lonLatToWorld(p[0], p[1])), props: { k: r.c }, minzoom: maxzoom, maxzoom }); });
     });
     joinLines(WK).forEach(f => T.add('ground', f));
   }

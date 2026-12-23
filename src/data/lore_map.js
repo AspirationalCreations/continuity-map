@@ -52,6 +52,8 @@
         '38c79aee-f277-48e8-9d49-7efd5d33e5a5',   /* the Perelman Center */
         'eeac1e1b-df53-4bc0-ba76-c3975430b8e2',   /* 7 World Trade Center of 2006 (that of 1987 stands: data/heroes.js nyc_7wtc) */
         '2d66dee8-1f6d-4086-b3f4-52a87b730f32',   /* the memorial's vent building on West Street */
+        'c950eaba-4252-4e6f-bcce-96dd51f2659c',   /* (2026-12-23) the memorial's other vent building beside it */
+        '572a852c-898f-4d36-9364-6b13e86f3193',   /* the entry pavilion of 2013 before the Winter Garden: the head of the passage under West Street of the rebuilding (archpaper.com, pcparch.com) */
         /* (2026-12-23, provisional with the towers: notes/A_nyc.md has the sources) what stands round the site only because they fell */
         'bd059042-f9ae-4599-af9e-027d86fd27ee',   /* St. Nicholas Church on its new site (2022) */
         '9120de48-346a-45d1-98e1-c9478b0d7453',   /* two stair heads of Liberty Park (2016, on the vehicle security center) */
@@ -76,7 +78,10 @@
         { name: 'Fiterman Hall', mesh: true, lm: { cls: 'office', wall: { col: '#a3978a', mat: 'brick_brown', win: 'ribbon', bay: 3, floor: 3.7 }, roof: { shape: 'flat', col: '#7a5f52', mat: 'membrane' } }, parts: [
           { foot: [[-74.011447, 40.713862], [-74.011502, 40.713669], [-74.011039, 40.713455], [-74.010762, 40.713829], [-74.011039, 40.71395], [-74.011089, 40.713886], [-74.011354, 40.714001]], h: 56, h0: 0, colour: '#a3978a' }] },
         { name: 'St. Nicholas Greek Orthodox Church', mesh: true, lm: { cls: 'church', wall: { col: '#dcd8cd', mat: 'plaster', win: 'small', bay: 2.6, floor: 3.4 }, roof: { shape: 'flat', col: '#b9b2a4', mat: 'membrane' } }, parts: [
-          { foot: [[-74.014029, 40.710478], [-74.014123, 40.710342], [-74.01405, 40.710328], [-74.013956, 40.710464]], h: 10.7, h0: 0, colour: '#dcd8cd' }] }
+          { foot: [[-74.014029, 40.710478], [-74.014123, 40.710342], [-74.01405, 40.710328], [-74.013956, 40.710464]], h: 10.7, h0: 0, colour: '#dcd8cd' }] },
+        /* (2026-12-23) the paved ground about them, over the plazas and planting beds of Liberty Park (its edges off the map's own Liberty and Cedar Streets) */
+        { name: '130 Liberty Street', mesh: true, lm: { cls: 'office', wall: { col: '#a8a49b', mat: 'plaster', win: 'none', bay: 4, floor: 4 }, roof: { shape: 'flat', col: '#a8a49b', mat: 'membrane' } }, parts: [
+          { foot: [[-74.014555, 40.711109], [-74.013859, 40.710719], [-74.013206, 40.710438], [-74.012312, 40.710035], [-74.012372, 40.709605], [-74.012542, 40.709643], [-74.013594, 40.709871], [-74.013894, 40.710153], [-74.014300, 40.710330], [-74.014710, 40.710462]], h: 0.15, h0: 0, colour: '#a8a49b' }] }
       ] },
     /* the White House's East Wing: the 2025 ballroom (OpenStreetMap's "State Ballroom", its site from the East Wing to
        the south lawn's drive) never built in this world; the East Wing of 1942 (two storeys and its balustrade, the
@@ -97,7 +102,7 @@
             [-73.9772, 40.7527, 120, 'Grand Central and the Chrysler'], [-73.9857, 40.7484, 60, 'the Empire State'],
             [-73.9702, 40.7585, 75, 'the Citicorp Center'], [-73.9734, 40.7565, 75, 'the Waldorf-Astoria'], [-73.9745, 40.7645, 60, 'the Plaza'], [-73.9935, 40.7505, 100, 'Madison Square Garden']], area: [[-73.9990, 40.7530], [-73.9745, 40.7428], [-73.9605, 40.7610], [-73.9850, 40.7712]], core: [-73.9805, 40.7560], r: 1500, share: 0.30, minA: 250, floors: [40, 115], towers: 0.5 },
         { name: 'Financial District', keep: [[-74.0097, 40.7070, 45, '40 Wall Street'], [-74.0113, 40.7069, 60, 'the Stock Exchange'], [-74.0103, 40.7073, 40, 'Federal Hall'], [-74.0122, 40.7080, 60, 'Trinity Church'], [-74.0037, 40.7130, 65, 'the Municipal Building'],
-            [-74.0060, 40.7127, 90, 'City Hall and its park']], area: [[-74.0170, 40.7030], [-74.0110, 40.7005], [-74.0040, 40.7040], [-73.9990, 40.7085], [-74.0050, 40.7150], [-74.0105, 40.7170], [-74.0160, 40.7140]], core: [-74.0090, 40.7075], r: 900, share: 0.30, minA: 250, floors: [40, 105], towers: 0.45 },
+            [-74.0060, 40.7127, 90, 'City Hall and its park'], [-74.0137, 40.7041, 60, 'the Custom House'], [-74.0042, 40.7136, 50, 'the Surrogate\'s Courthouse'], [-74.0092, 40.7113, 45, 'Saint Paul\'s Chapel']], area: [[-74.0170, 40.7030], [-74.0110, 40.7005], [-74.0040, 40.7040], [-73.9990, 40.7085], [-74.0050, 40.7150], [-74.0105, 40.7170], [-74.0160, 40.7140]], core: [-74.0090, 40.7075], r: 900, share: 0.30, minA: 250, floors: [40, 105], towers: 0.45 },
         { name: 'Hudson Yards', area: [[-74.0085, 40.7500], [-74.0015, 40.7470], [-73.9945, 40.7560], [-74.0020, 40.7600]], core: [-74.0010, 40.7535], r: 600, share: 0.40, minA: 250, floors: [45, 110], towers: 0.6 },
         { name: 'Jersey City', area: [[-74.0445, 40.7110], [-74.0310, 40.7110], [-74.0290, 40.7300], [-74.0420, 40.7310]], core: [-74.0350, 40.7190], r: 900, share: 0.25, minA: 250, floors: [35, 85], towers: 0.5 },
         { name: 'Long Island City', area: [[-73.9590, 40.7400], [-73.9395, 40.7400], [-73.9360, 40.7525], [-73.9520, 40.7565]], core: [-73.9440, 40.7475], r: 700, share: 0.25, minA: 250, floors: [35, 80], towers: 0.5 },
@@ -125,7 +130,8 @@
       'Манежная площадь': 'площадь 50-летия Октября', 'Никитский переулок': 'улица Белинского', 'Газетный переулок': 'улица Огарёва', 'Большой Кисловский переулок': 'улица Семашко', 'Романов переулок': 'улица Грановского',
       'Большая Никитская улица': 'улица Герцена', 'улица Большая Дмитровка': 'Пушкинская улица', 'улица Воздвиженка': 'проспект Калинина', 'улица Знаменка': 'улица Фрунзе', 'Никольская улица': 'улица 25 Октября',
       'улица Варварка': 'улица Разина', 'улица Ильинка': 'улица Куйбышева', 'Софийская набережная': 'набережная Мориса Тореза', 'Садовническая улица': 'улица Осипенко', 'площадь Васильевский Спуск': '', 'Кудринская площадь': 'площадь Восстания', 'площадь Галины Улановой': '',
-      'Многофункциональный жилой комплекс "Золотой"': '' } },
+      'Многофункциональный жилой комплекс "Золотой"': '' ,
+      'площадь Донецкой Народной Республики': '', 'площадь Луганской Народной Республики': '', 'улица Александра Солженицына': 'Большая Коммунистическая улица', 'проспект Академика Сахарова': 'Новокировский проспект' } },
     { id: 'berlin', box: [13.08, 52.33, 13.77, 52.69], names: { 'Platz des 9. November 1989': '' } },
     { id: 'prague', box: [14.22, 49.94, 14.71, 50.18], names: { 'náměstí Václava Havla': '', 'Náměstí Václava Havla': '' } },
     { id: 'london', box: [-0.52, 51.28, 0.34, 51.70], names: { 'Kyiv Road': 'Bayswater Road' } },
@@ -177,7 +183,7 @@
     return { clear: clear, sky: sky, build: build };
   };
   /* (2026-12-23) the cleared sites' ground: no walk, lawn or tree of today's park there (ui/ui_map_slice.js noParks) */
-  L.clearAreas = function () { var o = []; L.entries().forEach(function (e) { (e.clear || []).forEach(function (pl) { o.push(pl); }); }); return o; };
+  L.clearAreas = function () { var o = []; L.entries().forEach(function (e) { (e.clear || []).forEach(function (pl) { o.push(pl.map(world)); }); }); return o; };   /* (world units, as data/ruins.js gives them) */
   L.lawnGeoJSON = function () {
     var f = [];
     L.entries().forEach(function (e) { (e.lawn || []).forEach(function (pl) { f.push({ type: 'Feature', properties: { lore: e.id }, geometry: { type: 'Polygon', coordinates: [pl.concat([pl[0]])] } }); }); });

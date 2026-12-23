@@ -151,7 +151,9 @@ REGIONS = {
     'g5_kremlin':  dict(label='The Kremlin and Red Square, Moscow (the landmarks)', country='RU', region=None, subtype='cell', style='generic', prefix='kr',
                         box=(37.608, 55.747, 37.628, 55.757), cells=1000000),
     'g5_gardenring': dict(label='Moscow within the Garden Ring (the landmarks beyond the Kremlin)', country='RU', region=None, subtype='cell', style='generic', prefix='mw',
-                        box=(37.562, 55.729, 37.662, 55.7765), cells=1000000),
+                        box=(37.562, 55.729, 37.662, 55.7795), cells=1000000),   # (2026-12-23: the three stations on Komsomolskaya Square whole)
+    'g5_leninhills': dict(label='The university on the Lenin Hills, Luzhniki, the Novodevichy Convent, Moscow (the landmarks)', country='RU', region=None, subtype='cell', style='generic', prefix='lh',
+                        box=(37.508, 55.692, 37.562, 55.729), cells=1000000),
     'g5_spb':      dict(label='The Winter Palace and the Spilled Blood, Leningrad (the landmarks)', country='RU', region=None, subtype='cell', style='generic', prefix='sp',
                         box=(30.300, 59.932, 30.335, 59.944), cells=1000000),
     'g5_leningrad': dict(label='The center of Leningrad: the fortress, the Spit, Nevsky Prospect to Vosstaniya Square, Smolny (the landmarks)', country='RU', region=None, subtype='cell', style='generic', prefix='ln',
