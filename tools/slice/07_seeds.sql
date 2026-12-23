@@ -62,7 +62,10 @@ SELECT *,
     -- (2026-12-23) what the map names as no house is none, however many floors it has: no home for sale in a parking garage, a station or a shed
     WHEN coalesce(class, '') IN ('train_station', 'transportation', 'stadium', 'grandstand', 'sports_hall', 'sports_centre', 'pavilion', 'toilets') THEN 'civic_institutional'
     WHEN coalesce(class, '') IN ('parking', 'garage', 'garages', 'carport', 'roof', 'service', 'shed', 'shelter', 'outbuilding', 'boathouse', 'bridge_structure', 'transformer_tower') THEN 'heavy_industrial'
-    WHEN coalesce(height, 0) >= 50 OR coalesce(floors, 0) >= 16 THEN 'tower'
+    -- (2026-12-23) an office block or a hotel is no housing either, tall or in a row; nor is a tall works, silo or shop
+    WHEN coalesce(class, '') IN ('office', 'hotel') THEN 'commercial_retail'
+    WHEN (coalesce(height, 0) >= 50 OR coalesce(floors, 0) >= 16) AND (subtype = 'commercial' OR coalesce(class, '') IN ('commercial', 'retail', 'supermarket')) THEN 'commercial_retail'
+    WHEN (coalesce(height, 0) >= 50 OR coalesce(floors, 0) >= 16) AND coalesce(subtype, '') NOT IN ('industrial', 'agricultural') AND coalesce(class, '') NOT IN ('industrial', 'warehouse', 'storage_tank', 'hangar', 'silo') THEN 'tower'
     WHEN subtype = 'industrial' OR coalesce(class, '') IN ('industrial', 'warehouse', 'storage_tank', 'hangar') THEN 'heavy_industrial'
     WHEN subtype = 'agricultural' OR coalesce(class, '') IN ('barn', 'farm_auxiliary', 'greenhouse', 'stable', 'cowshed', 'silo') THEN 'agricultural'
     WHEN subtype = 'commercial' OR coalesce(class, '') IN ('commercial', 'retail', 'office', 'supermarket', 'hotel', 'kiosk') THEN
