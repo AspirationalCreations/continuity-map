@@ -132,6 +132,9 @@ REGIONS = {
                         box=(-77.044, 38.893, -77.028, 38.903), cells=1000000),
     'g5_wallst':   dict(label='Wall Street and Trinity Church, New York (the landmarks)', country='US', region='US-NY', subtype='cell', style='us', prefix='ws',
                         box=(-74.016, 40.703, -74.005, 40.712), cells=1000000),
+    # (2026-12-23, notes/A_nyc.md: the hero models' page; Manhattan below 72nd Street, the bridges, the Statue of Liberty)
+    'g5_manhattan': dict(label='Manhattan below 72nd Street and the Statue of Liberty, New York (the heroes)', country='US', region='US-NY', subtype='cell', style='us', prefix='mh',
+                        box=(-74.050, 40.684, -73.955, 40.770), cells=1000000),
     'g5_prague':   dict(label='Old Town and the Castle, Prague (central_europe: a countries-pack zone)', country='CZ', region=None, subtype='cell', style='generic', prefix='pq',
                         box=(14.386, 50.078, 14.442, 50.096), cells=1000000),
     # (the landmarks' test areas: Westminster and the City, Berlin's Mitte, Budapest's Parliament and castle, Paris, the Kremlin, Leningrad, Giza)

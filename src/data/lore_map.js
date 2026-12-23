@@ -10,6 +10,7 @@
      clear   polygons [[lon, lat], …]: the seeds there (and the 2035 layer's buildings) are not raised
      lawn    polygons [[lon, lat], …]: the land up close drawn over the map's pavements there (a lawn paved in our world)
      build   the lore's buildings: { name, parts: [{ foot: [[lon, lat], …], h, h0, colour }] }, drawn as landmarks; with
+             hero: 'id' the hero model (data/heroes.js) that draws it from zoom 15: this block stands for it from farther away;
              mesh: true also by the street-level mesh (walls, windows, roof) as a landmark entry lm ({ cls, wall, roof }: data/landmarks.js's)
     skyline districts where the lore's 2035 raised more towers than today's: [{ name, area: [[lon, lat], …], core: [lon,
             lat], r (m: the core's reach), share (of the area's raisable seeds: post-1976, not houses, at least minA m²),
@@ -48,13 +49,16 @@
         'cdb1d399-4595-4ccd-987a-abc5bb29c5fa',   /* 4 World Trade Center */
         'b63251e6-3c2b-44cb-8fb9-dd5de3984930',   /* the Oculus */
         '386b00c7-e5cc-484d-bed3-ccbb159b5409',   /* the 9/11 Memorial & Museum */
-        '38c79aee-f277-48e8-9d49-7efd5d33e5a5'],  /* the Perelman Center */
-      clear: [[[-74.0138, 40.7102], [-74.0112, 40.7102], [-74.0112, 40.7128], [-74.0138, 40.7128]]],
+        '38c79aee-f277-48e8-9d49-7efd5d33e5a5',   /* the Perelman Center */
+        'eeac1e1b-df53-4bc0-ba76-c3975430b8e2',   /* 7 World Trade Center of 2006 (that of 1987 stands: data/heroes.js nyc_7wtc) */
+        '2d66dee8-1f6d-4086-b3f4-52a87b730f32'],  /* the memorial's vent building on West Street */
+      /* (the whole block, 1973's, from West Street to Church Street, Liberty Street to Vesey Street) */
+      clear: [[[-74.01365, 40.71339], [-74.01382, 40.71198], [-74.01404, 40.71112], [-74.01302, 40.7105], [-74.01181, 40.71011], [-74.01148, 40.71053], [-74.01053, 40.71198], [-74.01252, 40.71306]]],
       build: [
-        { name: '1 World Trade Center (North Tower)', parts: [
+        { name: '1 World Trade Center (North Tower)', hero: 'nyc_wtc', parts: [
           { foot: [[-74.0133213, 40.7125267], [-74.0136869, 40.7120291], [-74.0130299, 40.7117517], [-74.0126643, 40.7122493]], h: 417, h0: 0, colour: SKIN },
           { foot: [[-74.013185, 40.7121641], [-74.0132084, 40.7121321], [-74.0131662, 40.7121143], [-74.0131428, 40.7121463]], h: 526, h0: 417, colour: '#d0d0d0' }] },
-        { name: '2 World Trade Center (South Tower)', parts: [
+        { name: '2 World Trade Center (South Tower)', hero: 'nyc_wtc', parts: [
           { foot: [[-74.0132262, 40.7114171], [-74.0135918, 40.7109195], [-74.0129348, 40.7106421], [-74.0125692, 40.7111397]], h: 415, h0: 0, colour: SKIN }] }
       ] },
     /* the White House's East Wing: the 2025 ballroom (OpenStreetMap's "State Ballroom", its site from the East Wing to
@@ -165,6 +169,7 @@
           var ring = p.foot.concat([p.foot[0]]);
           var pp = { render_height: p.h, render_min_height: p.h0 || 0, colour: p.colour, name: b.name, lore: e.id };
           if (b.lm && b.lm.roof && b.lm.roof.col) pp.rc = b.lm.roof.col;   /* (its roof's color: the top the map still draws over the mesh's walls) */
+          if (b.hero) pp.hero = b.hero;
           f.push({ type: 'Feature', properties: pp,
             geometry: { type: 'Polygon', coordinates: [ring] } });
         });

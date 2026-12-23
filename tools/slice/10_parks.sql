@@ -67,6 +67,13 @@ SELECT h.id, CASE WHEN w.w IS NULL THEN h.g ELSE ST_Difference(h.g, w.w) END AS 
 WHERE h.m2 < 500000 AND x.a >= 0.4 * h.m2 AND y.onlawn <= 0.2 * y.len AND h.m2 - x.a <= 9 * y.len;
 CREATE OR REPLACE TEMP TABLE pk_gone AS SELECT DISTINCT l.n FROM pk_ln l JOIN pk_gr g ON ST_Intersects(l.g, g.g) WHERE ST_Length(ST_Intersection(l.g, g.g)) > 0.7 * ST_Length(l.g);
 DELETE FROM pk_ln WHERE n IN (SELECT n FROM pk_gone);
+-- the parks whose grass nobody mapped (under a tenth of them has a lawn, a bed or a field): their own ground is the lawn, less what is mapped on it, the water, a square's
+-- paving (2026-12-23; not the national parks, a wood as often as a lawn, nor what is over 1 km2)
+CREATE OR REPLACE TEMP TABLE pk_bare AS SELECT h.id, h.g FROM pk_host h LEFT JOIN pk_hl x ON x.id = h.id
+WHERE NOT h.wild AND h.m2 BETWEEN 400 AND 1000000 AND coalesce(x.a, 0) < 0.1 * h.m2 AND h.id NOT IN (SELECT id FROM pk_gr);
+CREATE OR REPLACE TEMP TABLE pk_bcut AS SELECT b.id, ST_Union_Agg(c.g) AS g FROM pk_bare b JOIN (SELECT g FROM pk_area UNION ALL SELECT g FROM pk_wat UNION ALL SELECT g FROM pk_sq) c
+  ON ST_Intersects(b.g, c.g) GROUP BY b.id;
+CREATE OR REPLACE TEMP TABLE pk_self AS SELECT b.id, CASE WHEN c.g IS NULL THEN b.g ELSE ST_Difference(b.g, c.g) END AS g FROM pk_bare b LEFT JOIN pk_bcut c ON c.id = b.id;
 -- the stubs: a piece under 10 m with a loose end
 CREATE OR REPLACE TEMP TABLE pk_end AS SELECT n, round(ST_X(p), 1) AS x, round(ST_Y(p), 1) AS y FROM (SELECT n, ST_StartPoint(g) AS p FROM pk_ln UNION ALL SELECT n, ST_EndPoint(g) FROM pk_ln);
 CREATE OR REPLACE TEMP TABLE pk_loose AS SELECT n FROM pk_end e JOIN (SELECT x, y FROM pk_end GROUP BY x, y HAVING count(*) = 1) o ON o.x = e.x AND o.y = e.y;
@@ -75,6 +82,7 @@ DELETE FROM pk_ln WHERE ST_Length(g) < 10 AND n IN (SELECT n FROM pk_loose);
 CREATE OR REPLACE TEMP TABLE pk_out AS
 SELECT 'w' AS k, CASE class WHEN 'path' THEN 1 WHEN 'footway' THEN 2 WHEN 'cycleway' THEN 3 ELSE 4 END AS c, id, ST_Simplify(g, 0.4) AS g FROM pk_ln
 UNION ALL SELECT k, NULL, id, geom FROM (SELECT k, id, unnest(ST_Dump(ST_SimplifyPreserveTopology(g, 0.5))).geom AS geom FROM pk_area) WHERE ST_GeometryType(geom) = 'POLYGON' AND ST_Area(geom) >= 12
+UNION ALL SELECT 'l', NULL, id, geom FROM (SELECT id, unnest(ST_Dump(ST_SimplifyPreserveTopology(g, 1))).geom AS geom FROM pk_self) WHERE ST_GeometryType(geom) = 'POLYGON' AND ST_Area(geom) >= 100
 UNION ALL SELECT 'g', NULL, id, geom FROM (SELECT id, unnest(ST_Dump(ST_SimplifyPreserveTopology(g, 0.5))).geom AS geom FROM pk_gr) WHERE ST_GeometryType(geom) = 'POLYGON' AND ST_Area(geom) >= 100;
 COPY (
   SELECT k, c, ST_AsGeoJSON(ST_ReducePrecision(unloc(g), 0.000001)) AS geom FROM pk_out
