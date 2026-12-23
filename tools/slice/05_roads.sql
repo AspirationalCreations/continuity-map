@@ -87,6 +87,16 @@ INSERT INTO roads SELECT w.id, w.name, w.omt, w.class, w.src, w.lic, loc(o.lg), 
 INSERT INTO roads SELECT w.id, NULL, w.omt, w.class, w.src, w.lic, NULL, 'tunnel', ST_Intersection(t.g, (SELECT buf FROM ab)) FROM ow w JOIN tu t ON t.id = w.id ORDER BY w.id, t.a0;
 DELETE FROM roads WHERE ST_IsEmpty(g);
 CREATE OR REPLACE TABLE counts AS SELECT *, (SELECT count(*) FROM tu) AS road_tunnels, (SELECT count(*) FROM planned) AS rail_planned FROM counts;
+-- (2026-12-23, tools/slice_levels.js, after stage 11) the freeways whole and every road and railroad that meets one, with the
+-- stretches flagged as a bridge or a tunnel (fl: [[flag, from, to], …], fractions of the line): which freeway lies below the streets
+CREATE OR REPLACE TEMP TABLE mw AS SELECT id, g FROM seg WHERE omt = 'motorway';
+CREATE OR REPLACE TEMP TABLE lvf AS SELECT id, to_json(list([to_json(v), to_json(coalesce(f.between[1], 0.0::DOUBLE)), to_json(coalesce(f.between[2], 1.0::DOUBLE))] ORDER BY v, f.between[1])) AS fl
+  FROM (SELECT id, f, unnest(f.values) AS v FROM (SELECT p.id, unnest(p.road_flags) AS f FROM read_parquet('${DIR}/segments.parquet') p WHERE p.road_flags IS NOT NULL AND len(p.road_flags) > 0))
+  WHERE v IN ('is_bridge', 'is_tunnel') GROUP BY id;
+COPY (SELECT s.id, s.omt AS c, s.omt = 'motorway' AND s.subclass = 'link' AS link, s.omt IN ('rail', 'transit') AS rail, s.brunnel AS b, f.fl, ST_AsGeoJSON(s.g) AS geom
+  FROM seg s LEFT JOIN lvf f ON f.id = s.id
+  WHERE s.omt = 'motorway' OR (s.omt NOT IN ('ferry', 'path') AND s.id IN (SELECT o.id FROM seg o JOIN mw ON ST_Intersects(o.g, mw.g) WHERE o.omt <> 'motorway'))
+  ORDER BY s.id, ST_XMin(s.g), ST_YMin(s.g)) TO '${OUT}/levels.ndjson' (FORMAT json);
 -- the named roads an address can lie on (not rail, not ferries), with their names normalized
 CREATE OR REPLACE TABLE rd AS SELECT id, name, norm(name) AS ns, gm0 FROM roads WHERE name IS NOT NULL AND omt NOT IN ('rail', 'transit', 'ferry', 'path');
 

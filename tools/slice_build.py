@@ -806,6 +806,8 @@ def derive(area, A, rel, data):
         run(con, s, V)
         if s == '06_addresses.sql': street_numbers(con, A, d, data, V)   # (G2: Russia's numbers by the register and made)
     counts = json.loads(con.execute("SELECT to_json(c) FROM counts c").fetchone()[0])
+    # (2026-12-23) the freeways' cuts and viaducts: roads.ndjson rewritten where one changes level (tools/slice_levels.js)
+    counts['levels'] = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tools', 'slice_levels.js'), o], check=True, capture_output=True, text=True).stdout.split('levels: ')[1])
     counts['seconds'] = round(time.time() - t0, 1)
     json.dump(counts, open(os.path.join(d, 'derive.json'), 'w'), indent=1)
     print('  ' + json.dumps(counts), flush=True)

@@ -1,0 +1,163 @@
+#!/usr/bin/env node
+/* THE FREEWAYS' LEVELS (2026-12-23, after stage 11): which stretch of a freeway lies in a cut below the streets, which on a viaduct
+   over them. The map says only which stretch of a road is a bridge (Overture's road_flags), never a height, so the heights
+   here are WORKED OUT, not measured:
+   - a street on a bridge over a freeway, with a crossing of its own within 90 m of the freeway: the houses stand at the
+     street's level, so the freeway goes down (6 m); with no crossing near (an overpass in the fields, its street on a bank
+     of its own) nothing is changed;
+   - a freeway on a bridge over a street or a railroad: the freeway goes up (6 m);
+   - of two freeways the one on the bridge is kept 6 m above the other;
+   - a freeway comes back to the ground at 5% (a ramp 8%); where a ramp meets a street, and over the water, it is at
+     the ground; between two crossings less than 700 m apart the main line stays down (or up); a tunnel's mouth is 6.5 m down.
+     A crossing that these slopes cannot reach is left flat, as before.
+   In: <out>/levels.ndjson (05_roads.sql: the freeways whole, and every road and railroad that meets one), roads.ndjson, water.ndjson.
+   Out: roads.ndjson again: a freeway's row that changes level says `nz` (the last zoom takes its pieces instead), each piece a row
+   with `zp` and, off the ground, `z`: ((2 z0 + 20) * 64 + (2 z1 + 20)) * 2 + (1: a bridge, open below); z0, z1 m at its two ends, straight between.
+   Pieces end at the zoom 14 tiles' edges, so a tile holds whole pieces (but for its buffer).
+     node tools/slice_levels.js <area's out folder>                   Run twice, it changes nothing the second time. */
+'use strict';
+const fs = require('fs'), path = require('path');
+const H = 6, MIN = 4.7, SM = 0.05, SL = 0.08, STEP = 12, HOLD = 350, NEARX = 90, Z = 14;
+const read = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
+const linesOf = g => { g = typeof g === 'string' ? JSON.parse(g) : g; return !g ? [] : g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : g.type === 'GeometryCollection' ? g.geometries.filter(x => x.type === 'LineString').map(x => x.coordinates) : []; };
+const key = c => Math.round(c[0] * 1e7) + ',' + Math.round(c[1] * 1e7);
+
+function levels(LV, roads, water) {
+  const M = LV.filter(r => r.c === 'motorway'), O = LV.filter(r => r.c !== 'motorway');
+  if (!M.length || !M.some(r => r.fl && r.fl.length) && !O.some(r => r.fl && r.fl.length)) return null;
+  const lat0 = linesOf(M[0].geom)[0][0][1], KX = 111320 * Math.cos(lat0 * Math.PI / 180), KY = 110574;
+  const D = (a, b) => Math.hypot((a[0] - b[0]) * KX, (a[1] - b[1]) * KY);
+  /* flags: [[value, from, to], …] over a line's length */
+  const on = (r, v, f) => (r.fl || []).some(q => q[0] === v && f >= q[1] - 1e-9 && f <= q[2] + 1e-9);
+  const prep = r => { const c = linesOf(r.geom)[0], s = [0]; for (let i = 1; i < c.length; i++) s.push(s[i - 1] + D(c[i - 1], c[i])); return Object.assign(r, { co: c, s, len: s[s.length - 1] }); };
+  M.forEach(prep); O.forEach(prep);
+  /* the nodes: every vertex, and one each 12 m at most between them */
+  const N = [], AT = new Map(), node = c => { const k = key(c); let i = AT.get(k); if (i === undefined) { i = N.length; AT.set(k, i); N.push({ c, e: [], main: false }); } return i; };
+  M.forEach(r => {
+    r.n = []; const main = !r.link;
+    r.co.forEach((c, i) => {
+      if (i) { const a = r.co[i - 1], d = r.s[i] - r.s[i - 1], k = Math.max(1, Math.ceil(d / STEP)); for (let j = 1; j < k; j++) r.n.push([N.push({ c: [a[0] + (c[0] - a[0]) * j / k, a[1] + (c[1] - a[1]) * j / k], e: [], main }) - 1, r.s[i - 1] + d * j / k]); }
+      const q = node(c); if (main) N[q].main = true; r.n.push([q, r.s[i]]);
+    });
+    for (let i = 1; i < r.n.length; i++) { const a = r.n[i - 1], b = r.n[i], d = b[1] - a[1]; N[a[0]].e.push([b[0], d * (main ? SM : SL), d, main]); N[b[0]].e.push([a[0], d * (main ? SM : SL), d, main]); }
+  });
+  const n = N.length, L = new Float64Array(n).fill(-1e9), U = new Float64Array(n).fill(1e9);
+  /* a bound let out from a node along the network, a little less strict each meter (sg 1: at least v, -1: at most v) */
+  const spread = (i, v, sg) => {
+    const A = sg > 0 ? L : U, B = sg > 0 ? v : -v, get = j => sg > 0 ? A[j] : -A[j], set = (j, x) => { A[j] = sg > 0 ? x : -x; };
+    if (get(i) >= B) return; set(i, B); const q = [i];
+    while (q.length) { const j = q.shift(), x = get(j); N[j].e.forEach(e => { const y = x - e[1]; if (y > -12 && y > get(e[0]) + 1e-9) { set(e[0], y); q.push(e[0]); } }); }
+  };
+  const pin = (I, v, sg) => {   /* (every node of I or none; as much as the slopes allow, MIN at least) */
+    let w = v; I.forEach(i => { w = sg > 0 ? Math.min(w, U[i]) : Math.max(w, L[i]); });
+    if (Math.abs(w) < MIN || w * v < 0) return false; I.forEach(i => spread(i, w, sg)); return true;
+  };
+  const cnt = { sunk: 0, raised: 0, over: 0, flat: 0, far: 0 };
+  /* the ground: where a ramp meets a street (not a police crossover, a yard's gate: service lanes) */
+  const SV = new Set(); O.forEach(r => { if (r.rail || r.c === 'service' || r.c === 'track') return; r.co.forEach(c => SV.add(key(c))); });
+  SV.forEach(k => { const i = AT.get(k); if (i !== undefined) { spread(i, 0, 1); spread(i, 0, -1); N[i].fix = 1; } });
+  /* the water: each bank and all between */
+  const WP = []; water.forEach(w => { if (['river', 'canal', 'water', 'lake', 'ocean', 'stream'].indexOf(w.subtype || 'lake') < 0) return; const g = typeof w.geom === 'string' ? JSON.parse(w.geom) : w.geom; if (!g) return;
+    (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []).forEach(p => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; p[0].forEach(c => { x0 = Math.min(x0, c[0]); x1 = Math.max(x1, c[0]); y0 = Math.min(y0, c[1]); y1 = Math.max(y1, c[1]); }); WP.push({ p, x0, y0, x1, y1 }); }); });
+  const wet = c => WP.some(w => { if (c[0] < w.x0 || c[0] > w.x1 || c[1] < w.y0 || c[1] > w.y1) return false; let I = false; w.p.forEach(R => { for (let i = 0, j = R.length - 1; i < R.length; j = i++) if ((R[i][1] > c[1]) !== (R[j][1] > c[1]) && c[0] < (R[j][0] - R[i][0]) * (c[1] - R[i][1]) / (R[j][1] - R[i][1]) + R[i][0]) I = !I; }); return I; });
+  M.forEach(r => r.n.forEach(q => { const i = q[0]; if (N[i].w === undefined) { N[i].w = wet(N[i].c); if (N[i].w && !on(r, 'is_tunnel', q[1] / r.len)) { spread(i, 0, 1); spread(i, 0, -1); } } }));
+  /* the tunnels of 60 m and more (stage 05 takes them off the map): their mouths down */
+  M.forEach(r => (r.fl || []).forEach(f => { if (f[0] !== 'is_tunnel' || (f[2] - f[1]) * r.len < 60) return; const I = r.n.filter(q => q[1] >= f[1] * r.len - 0.5 && q[1] <= f[2] * r.len + 0.5).map(q => q[0]); if (I.length) pin(I, -6.5, -1); }));
+  /* the crossings, by a grid of 100 m cells */
+  const G = new Map(), CELL = 100, cells = (a, b, fn) => { const x0 = Math.floor(Math.min(a[0], b[0]) * KX / CELL), x1 = Math.floor(Math.max(a[0], b[0]) * KX / CELL), y0 = Math.floor(Math.min(a[1], b[1]) * KY / CELL), y1 = Math.floor(Math.max(a[1], b[1]) * KY / CELL); for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) fn(x + ',' + y); };
+  M.forEach((r, ri) => { for (let i = 0; i + 1 < r.co.length; i++) cells(r.co[i], r.co[i + 1], k => { const g = G.get(k); if (g) g.push([ri, i]); else G.set(k, [[ri, i]]); }); });
+  const X = [], cross = (r, self) => {
+    const seen = new Set();
+    for (let i = 0; i + 1 < r.co.length; i++) cells(r.co[i], r.co[i + 1], k => (G.get(k) || []).forEach(([mi, j]) => {
+      const id = i + '|' + mi + '|' + j; if (seen.has(id)) return; seen.add(id); const m = M[mi]; if (m === r || (self != null && mi <= self)) return;
+      const a = r.co[i], b = r.co[i + 1], c = m.co[j], d = m.co[j + 1], ux = b[0] - a[0], uy = b[1] - a[1], vx = d[0] - c[0], vy = d[1] - c[1], den = ux * vy - uy * vx; if (!den) return;
+      const t = ((c[0] - a[0]) * vy - (c[1] - a[1]) * vx) / den, s = ((c[0] - a[0]) * uy - (c[1] - a[1]) * ux) / den; if (t < 0 || t > 1 || s < 0 || s > 1) return;
+      const p = [a[0] + ux * t, a[1] + uy * t]; if ([a, b].some(q => D(p, q) < 0.3 && [c, d].some(w => key(w) === key(q)))) return;   /* (they meet there: no crossing) */
+      X.push({ r, sr: r.s[i] + (r.s[i + 1] - r.s[i]) * t, m, sm: m.s[j] + (m.s[j + 1] - m.s[j]) * s });
+    }));
+  };
+  O.forEach(r => cross(r)); const nO = X.length; M.forEach((r, i) => cross(r, i));
+  /* a street's own crossings: the points where three streets' ends or more meet */
+  const DEG = new Map(); roads.forEach(r => { if (['motorway', 'rail', 'transit', 'ferry', 'path', 'service', 'track'].indexOf(r.class) >= 0 || r.brunnel) return; linesOf(r.geom).forEach(l => l.forEach((c, i) => { const k = key(c); DEG.set(k, (DEG.get(k) || 0) + (i === 0 || i === l.length - 1 ? 1 : 2)); })); });
+  const JX = new Map(); DEG.forEach((v, k) => { if (v < 3) return; const p = k.split(',').map(q => q / 1e7), g = Math.floor(p[0] * KX / CELL) + ',' + Math.floor(p[1] * KY / CELL), a = JX.get(g); if (a) a.push(p); else JX.set(g, [p]); });
+  const jNear = p => { const x = Math.floor(p[0] * KX / CELL), y = Math.floor(p[1] * KY / CELL); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if ((JX.get((x + i) + ',' + (y + j)) || []).some(q => D(p, q) < NEARX)) return true; return false; };
+  const about = (m, s, w) => { let I = m.n.filter(q => Math.abs(q[1] - s) <= w).map(q => q[0]); if (!I.length) { let b = m.n[0]; m.n.forEach(q => { if (Math.abs(q[1] - s) < Math.abs(b[1] - s)) b = q; }); I = [b[0]]; } return I; };
+  const ptOf = (r, s) => { let i = 0; while (i < r.s.length - 2 && r.s[i + 1] < s) i++; const f = (s - r.s[i]) / ((r.s[i + 1] - r.s[i]) || 1); return [r.co[i][0] + (r.co[i + 1][0] - r.co[i][0]) * f, r.co[i][1] + (r.co[i + 1][1] - r.co[i][1]) * f]; };
+  const core = { 1: [], '-1': [] }, C = X.slice(0, nO).sort((a, b) => (a.m.link ? 1 : 0) - (b.m.link ? 1 : 0));
+  C.forEach(x => {
+    const rb = x.r.rail ? x.r.b === 'bridge' : on(x.r, 'is_bridge', x.sr / x.r.len), mb = on(x.m, 'is_bridge', x.sm / x.m.len), mt = on(x.m, 'is_tunnel', x.sm / x.m.len);
+    if (x.r.rail && (rb || x.r.b === 'tunnel')) return; if (!x.r.rail && on(x.r, 'is_tunnel', x.sr / x.r.len)) return;
+    const down = mt || rb && !mb, up = mb && !rb; if (!down && !up) return;
+    const I = about(x.m, x.sm, 13);
+    if (down && !mt && !jNear(ptOf(x.r, x.sr))) { cnt.far++; return; }
+    if (pin(I, down ? -H : H, down ? -1 : 1)) { cnt[down ? 'sunk' : 'raised']++; if (!x.m.link) core[down ? -1 : 1].push(...I); } else cnt.flat++;
+  });
+  /* the main line stays down (up) between two crossings: what lies within HOLD of one, less what lies within HOLD of the rest */
+  const dist = src => { const d = new Float64Array(n).fill(1e9), q = src.slice(); src.forEach(i => { d[i] = 0; }); while (q.length) { const j = q.shift(); N[j].e.forEach(e => { if (!e[3]) return; const y = d[j] + e[2]; if (y <= HOLD * 1.02 && y < d[e[0]] - 1e-6) { d[e[0]] = y; q.push(e[0]); } }); } return d; };
+  [-1, 1].forEach(sg => {
+    if (!core[sg].length) return; const d = dist(core[sg]), out = []; for (let i = 0; i < n; i++) if (N[i].main && d[i] > HOLD) out.push(i);
+    N.forEach((a, i) => { if (a.main && a.e.filter(e => e[3]).length < 2 && d[i] < 1e9) out.push(i); });   /* (a line's end: nothing holds beyond it) */
+    const e = dist(out); for (let i = 0; i < n; i++) if (N[i].main && d[i] <= HOLD && e[i] >= HOLD - 1 && d[i] > 0) { const v = sg > 0 ? Math.min(H, U[i]) : Math.max(-H, L[i]); if (sg * v > 0) spread(i, v, sg); }
+  });
+  const zOf = i => Math.max(L[i], Math.min(U[i], 0));
+  /* freeway over freeway: the upper raised, or the lower put down, until 6 m part them */
+  const MM = X.slice(nO).map(x => { const a = on(x.r, 'is_bridge', x.sr / x.r.len), b = on(x.m, 'is_bridge', x.sm / x.m.len), ta = on(x.r, 'is_tunnel', x.sr / x.r.len), tb = on(x.m, 'is_tunnel', x.sm / x.m.len);
+    if (a === b && ta === tb) return null; const rUp = ta !== tb ? tb : a; return { up: about(rUp ? x.r : x.m, rUp ? x.sr : x.sm, 13), lo: about(rUp ? x.m : x.r, rUp ? x.sm : x.sr, 13) }; }).filter(Boolean);
+  for (let round = 0; round < 8; round++) {
+    let done = true;
+    MM.forEach(x => {
+      if (x.off) return; const zu = Math.min(...x.up.map(zOf)), zl = Math.max(...x.lo.map(zOf)), lack = H - (zu - zl); if (lack < 0.3) return; done = false;
+      const upRoom = Math.min(...x.up.map(i => U[i])) - zu, dnRoom = zl - Math.max(...x.lo.map(i => L[i]));
+      const u = Math.min(lack, upRoom), d = Math.min(lack - u, dnRoom); if (u + d < lack - (H - MIN)) { x.off = true; return; }
+      if (u > 0) x.up.forEach(i => spread(i, zu + u, 1)); if (d > 0) x.lo.forEach(i => spread(i, zl - d, -1));
+    });
+    if (done) break;
+  }
+  MM.forEach(x => { if (Math.min(...x.up.map(zOf)) - Math.max(...x.lo.map(zOf)) >= MIN) { cnt.over++; x.up.forEach(i => { N[i].span = 1; }); } else cnt.flat++; });
+  /* each freeway's profile: [[s, z], …] with what lies on a line left out, the heights to the half meter; its bridges; the tiles' edges */
+  const PROF = new Map();
+  M.forEach(r => {
+    const P = r.n.map(q => [q[1], zOf(q[0])]); if (!P.some(p => Math.abs(p[1]) > 0.3) && !r.n.some(q => N[q[0]].span)) return;
+    const keep = [0, P.length - 1], cut = (a, b) => { let w = 0.2, at = -1; for (let i = a + 1; i < b; i++) { const e = Math.abs(P[i][1] - (P[a][1] + (P[b][1] - P[a][1]) * (P[i][0] - P[a][0]) / ((P[b][0] - P[a][0]) || 1))); if (e > w) { w = e; at = i; } } if (at > 0) { keep.push(at); cut(a, at); cut(at, b); } };
+    cut(0, P.length - 1); const K = keep.sort((a, b) => a - b).filter((v, i, a) => !i || v !== a[i - 1]).map(i => [P[i][0], Math.round(P[i][1] * 2) / 2]);
+    const zAt = s => { let i = 0; while (i < K.length - 2 && K[i + 1][0] < s) i++; const f = (s - K[i][0]) / ((K[i + 1][0] - K[i][0]) || 1); return K[i][1] + (K[i + 1][1] - K[i][1]) * Math.max(0, Math.min(1, f)); };
+    const B = []; (r.fl || []).forEach(f => { if (f[0] !== 'is_bridge') return; const a = f[1] * r.len, b = f[2] * r.len, mid = zAt((a + b) / 2); if (mid >= 1.5 || mid > -0.3 && r.n.some(q => N[q[0]].span && q[1] >= a - 1 && q[1] <= b + 1)) B.push([a, b]); });
+    PROF.set(r.id, { r, K, zAt, B });
+  });
+  return { PROF, cnt, D, KX, KY };
+}
+/* a row's line cut into its pieces */
+function piecesOf(l, V, T) {
+  const { r, K, zAt, B } = V;
+  const sAt = (c, from) => { let bd = 1e18, bs = 0; for (let i = 0; i + 1 < r.co.length; i++) { const a = r.co[i], b = r.co[i + 1], vx = (b[0] - a[0]) * T.KX, vy = (b[1] - a[1]) * T.KY, ll = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((c[0] - a[0]) * T.KX * vx + (c[1] - a[1]) * T.KY * vy) / ll)), d = Math.hypot((c[0] - a[0]) * T.KX - vx * t, (c[1] - a[1]) * T.KY - vy * t), s = r.s[i] + Math.sqrt(ll) * t; if (d < bd - 0.05 && s >= from - 0.01) { bd = d; bs = s; } } return bs; };
+  const S = []; l.forEach((c, i) => S.push(i ? Math.max(S[i - 1], sAt(c, S[i - 1])) : sAt(c, 0)));
+  const s0 = S[0], s1 = S[S.length - 1]; if (s1 - s0 < 0.5) return null;
+  const at = s => { let i = 0; while (i < S.length - 2 && S[i + 1] < s) i++; const f = Math.max(0, Math.min(1, (s - S[i]) / ((S[i + 1] - S[i]) || 1))); return [l[i][0] + (l[i + 1][0] - l[i][0]) * f, l[i][1] + (l[i + 1][1] - l[i][1]) * f]; };
+  const cuts = [s0, s1], n = Math.pow(2, Z), tx = c => (c[0] + 180) / 360 * n, ty = c => (1 - Math.asinh(Math.tan(c[1] * Math.PI / 180)) / Math.PI) / 2 * n;
+  K.forEach(k => cuts.push(k[0])); B.forEach(b => cuts.push(b[0], b[1]));
+  for (let i = 0; i + 1 < l.length; i++) [tx, ty].forEach(f => { const a = f(l[i]), b = f(l[i + 1]); for (let v = Math.ceil(Math.min(a, b)); v <= Math.max(a, b); v++) if (a !== b) cuts.push(S[i] + (S[i + 1] - S[i]) * (v - a) / (b - a)); });
+  const Q = cuts.filter(s => s >= s0 && s <= s1).sort((a, b) => a - b).filter((v, i, a) => !i || v - a[i - 1] > 0.5); if (s1 - Q[Q.length - 1] > 1e-6) { if (Q.length > 1) Q[Q.length - 1] = s1; else Q.push(s1); }
+  const out = [], r7 = c => [Math.round(c[0] * 1e7) / 1e7, Math.round(c[1] * 1e7) / 1e7];
+  for (let i = 0; i + 1 < Q.length; i++) {
+    const a = Q[i], b = Q[i + 1], h = v => Math.max(0, Math.min(63, Math.round(v * 2) + 20)), za = h(zAt(a)), zb = h(zAt(b)), op = B.some(q => (a + b) / 2 > q[0] && (a + b) / 2 < q[1]) ? 1 : 0;
+    const g = [i ? r7(at(a)) : l[0]]; S.forEach((s, j) => { if (s > a + 0.01 && s < b - 0.01) g.push(l[j]); }); g.push(i + 2 < Q.length ? r7(at(b)) : l[l.length - 1]);
+    out.push({ g, z: za === 20 && zb === 20 && !op ? undefined : (za * 64 + zb) * 2 + op });
+  }
+  return out.some(p => p.z !== undefined) ? out : null;
+}
+function run(dir) {
+  const LV = read(path.join(dir, 'levels.ndjson')), f = path.join(dir, 'roads.ndjson'); if (!LV.length) return { none: true };
+  const roads = read(f).filter(r => !r.zp).map(r => { delete r.nz; return r; }), T = levels(LV, roads, read(path.join(dir, 'water.ndjson')));
+  if (!T) return { none: true };
+  const out = []; let np = 0;
+  roads.forEach(r => {
+    const V = r.class === 'motorway' && !r.brunnel && T.PROF.get(r.id); if (!V) { out.push(r); return; }
+    const L = linesOf(r.geom).filter(l => l.length > 1).map(l => [l, piecesOf(l, V, T)]); if (!L.some(q => q[1])) { out.push(r); return; }
+    out.push(Object.assign({}, r, { nz: 1 }));
+    L.forEach(q => (q[1] || [{ g: q[0] }]).forEach(p => { np++; const o = Object.assign({}, r, { zp: 1, geom: { type: 'LineString', coordinates: p.g } }); if (p.z !== undefined) o.z = p.z; out.push(o); }));
+  });
+  fs.writeFileSync(f, out.map(r => JSON.stringify(r)).join('\n') + '\n');
+  return Object.assign({ freeways: LV.filter(r => r.c === 'motorway').length, leveled: T.PROF.size, pieces: np }, T.cnt);
+}
+module.exports = { levels, piecesOf, run };
+if (require.main === module) { const r = run(process.argv[2]); console.log('levels: ' + JSON.stringify(r)); }

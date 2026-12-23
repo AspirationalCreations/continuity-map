@@ -441,7 +441,7 @@ function make(id, A, D, release, pin, o) {
   /* roads */
   const MZ = { motorway: 8, trunk: 8, primary: 8, rail: 9, ferry: 8, secondary: 10, tertiary: 10, transit: 11, minor: 12, service: 13, track: 13 };
   const NZ = { motorway: 11, trunk: 11, primary: 11, secondary: 12, tertiary: 12, minor: 13, service: 14, track: 14 };
-  let ranged = 0; const RL = [];
+  let ranged = 0; const RL = [], SLOPE = [];
   const addRoad = (f) => RL.push(f);
   roads.forEach(r => {
     const g = geo(r.geom); if (!g) return;
@@ -466,6 +466,18 @@ function make(id, A, D, release, pin, o) {
       }
       /* (2026-12-23) a one-way street says so at the max zoom (ow: its markings; the lower zooms keep one line); a freeway: 1 one way, 2 a ramp, 3 both */
       const ow = r.ow ? { ow: r.ow } : null;
+      /* (2026-12-23, tools/slice_levels.js) a freeway that leaves the ground: its line whole below the last zoom (nz), its pieces there (zp), each
+         with its two heights (z); a sloping piece is joined to no other */
+      if (r.zp) {
+        const pr = { class: r.class }; if (r.name) pr.name = r.name; if (r.ow) pr.ow = r.ow; if (r.z != null) pr.z = r.z;
+        const f = { type: 'line', geom: w, props: pr, minzoom: maxzoom, maxzoom }; if (r.z != null && (r.z >> 7) !== (r.z >> 1 & 63)) SLOPE.push(f); else addRoad(f); return;
+      }
+      if (r.nz) {
+        const nz = r.name ? Math.max(mz, Math.min(NZ[r.class], maxzoom)) : maxzoom;
+        if (mz < nz) addRoad({ type: 'line', geom: w, props: { class: r.class }, minzoom: mz, maxzoom: nz - 1 });
+        if (nz < maxzoom) addRoad({ type: 'line', geom: w, props: { class: r.class, name: r.name }, minzoom: nz, maxzoom: maxzoom - 1 });
+        return;
+      }
       if (!(r.name && NZ[r.class] != null)) {
         if (ow) { if (mz < maxzoom) addRoad({ type: 'line', geom: w, props: { class: r.class }, minzoom: mz, maxzoom: maxzoom - 1 }); addRoad({ type: 'line', geom: w, props: { class: r.class, ow: r.ow }, minzoom: maxzoom, maxzoom }); return; }
         addRoad({ type: 'line', geom: w, props: { class: r.class }, minzoom: mz, maxzoom }); return; }
@@ -481,7 +493,7 @@ function make(id, A, D, release, pin, o) {
     });
   });
   const RJ = JOIN ? joinLines(RL) : RL;
-  RJ.forEach(f => T.add('transportation', f));
+  RJ.concat(SLOPE).forEach(f => T.add('transportation', f));
   /* water (the rivers' and streams' pieces joined, as the roads') */
   const WL = [];
   /* (2026-12-23, notes/A_london.md) inner London's buried rivers (sewers since the 19th century) and the canal's tunnel, which the map gives as plain
