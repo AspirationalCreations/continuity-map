@@ -418,6 +418,7 @@ function make(id, A, D, release, pin, o) {
       if (!hk && !(p.s.height > 0) && p.s.area > 0 && p.s.area < 25 && !p.s.role && !HASP.has(p.s.g) && HUT.test(p.s.class || '')) h = Math.min(h, 2.6 + Math.sqrt(p.s.area) / 8);
       /* (2026-12-23) a roof on posts with no height (a platform's, a filling station's, a carport): a canopy, no house of five floors; the great train sheds (5,000 m2 and more) keep theirs */
       if (!hk && !(p.s.height > 0) && (p.s.class === 'roof' || p.s.class === 'carport') && p.s.area < 5000 && !HASP.has(p.s.g)) h = Math.min(h, 4.4);
+      if (!hk && !(p.s.height > 0) && FIDELITY.KNOWN[p.s.g.slice(0, 8)] && !REG.has(p.s.g)) h = FIDELITY.KNOWN[p.s.g.slice(0, 8)];   /* (2026-12-23: measured, building by building: data/fidelity.js) */
       if (p.s.class === 'boat') h = 1.2 + Math.sqrt(p.s.area || 0) / 14;   /* (stage 07: a moored boat: its deck; the page raises its cabin) */
       const OFF = p.s.class === 'office' && !REG.has(p.s.g) && (!p.s.role || p.s.role === 'civic') && (p.s.floors >= 5 || p.s.height >= 18);   /* (2026-12-22: an office block with a firm's name on it, no public monument: the city's ordinary block, not its landmarks' marble and copper) */
       if (RF) { const gh = h31(p.s.g); h = Math.min(h, RF.h[0] + (RF.h[1] - RF.h[0]) * ((gh >>> 3) % 100) / 100); }

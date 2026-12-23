@@ -20,7 +20,7 @@
      (Vienna) ridge: m from a mapped height down to the walls, where the city's mapped heights were measured to be the roof's top (not all are: Paris's and
        Berlin's stop at the eaves, notes/A_heroes.md): the page puts its roof on the walls. Less under a narrow or a low house, the map's own roof height
        where it gives one; none under a flat roof.
-     .ZONES · .zoneAt(lon, lat) · .wallOf(heights, floors, area, r) · .underRoof(heights, h, area, perimeter, roofHeight) · .sql(lonExpr, latExpr) (the pipeline's predicate) · .validate()
+     .KNOWN: single buildings' heights · .ZONES · .zoneAt(lon, lat) · .wallOf(heights, floors, area, r) · .underRoof(heights, h, area, perimeter, roofHeight) · .sql(lonExpr, latExpr) (the pipeline's predicate) · .validate()
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -38,12 +38,22 @@
   /* (2026-12-23) GONE: outlines [[lon, lat], ...] of parks and footbridges laid out only after 1989 where this world went another way: the archive leaves out
      their walks, lawns, beds, ponds and paths (tools/slice_tiles.js; whatever lies in the outline whole). The buildings: heroes.js `drop`; the decks: NO_SPANS */
   F.GONE = [
+    { id: 'liberty_park', label: 'Liberty Park, New York (2016): over the vehicle security center of the rebuilding, provisional with the towers (data/lore_map.js wtc_twin_towers)', ring: [[-74.01485, 40.71050], [-74.01462, 40.71135], [-74.01215, 40.71022], [-74.01224, 40.70945], [-74.01362, 40.70975], [-74.01400, 40.71012]] },
     { id: 'zaryadye', label: 'Zaryadye Park, Moscow (2017): the Hotel Rossiya\'s ground', ring: [[37.6248, 55.7523], [37.6250, 55.7487], [37.6322, 55.7487], [37.6330, 55.7521], [37.6312, 55.7525]] },
     { id: 'patriarch', label: 'The Patriarch\'s Bridge, Moscow (2004)', ring: [[37.6052, 55.7443], [37.6066, 55.7451], [37.6106, 55.7434], [37.6093, 55.7424]] },
     { id: 'patriarch_canal', label: 'The Patriarch\'s Bridge over the canal (2007)', ring: [[37.6080, 55.7418], [37.6093, 55.7424], [37.6119, 55.7408], [37.6109, 55.7401]] },
     { id: 'manege', label: 'The fountains and the mock Neglinnaya by the Alexander Garden, the lawns over the mall (1996-97): the open 50 Years of October Square', ring: [[37.6129, 55.7547], [37.6136, 55.7542], [37.6156, 55.7553], [37.6159, 55.7560], [37.6153, 55.7567], [37.6128, 55.7553]] },
     { id: 'europe', label: 'The Rape of Europa fountain by Kiev Station (2002)', ring: [[37.5688, 55.74285], [37.5701, 55.74285], [37.5701, 55.74352], [37.5688, 55.74352]] }
   ];
+  /* (2026-12-23) KNOWN: walls (m) of kept buildings to which the map gives no height, by the first 8 digits of their id: New York's, measured
+     (NYC Open Data's building footprints 5zhs-2jue, height_roof, matched by outline over 0.5; notes/A_nyc.md, round 5). Read by tools/slice_tiles.js; a height on the map wins */
+  F.KNOWN = {
+    '027c3056': 12.5, '04e6e75d': 55.5, '050fcb9c': 21, '0648dbe0': 20.7, '067299ee': 19.5, '087b791c': 100.6, '0a66e52d': 50.6, '0d9a5e69': 35.7, '0e56fc23': 22.9, '151dbdb4': 7.2, '18efed6a': 18.3,
+    '1c9e2076': 20.1, '1ec5d193': 38.7, '29d9ca3a': 15, '2fd22ff0': 22.9, '364b244d': 37.4, '3d1af45d': 13.7, '4117d49c': 126.5, '44eeee18': 8.7, '4bd07d10': 97.5, '5226dc78': 20.8, '522764d3': 5.9,
+    '538af350': 6.1, '62bb5f90': 23.8, '68183308': 19.2, '6a181f3a': 39.6, '6c5d527b': 22, '76f674fb': 34.4, '7dcf00d4': 63.1, '813c0d99': 6.4, '87ef0fd7': 41.1, '8ea89b1c': 7.6, '8ec60be9': 33.5,
+    '993af6dc': 26.5, 'a7f0fb0b': 36.9, 'b3c6767b': 7.3, 'bf24c22b': 25.9, 'c1474b58': 35, 'c5586c4d': 137.2, 'ca35f621': 119.5, 'cf57049b': 50.6, 'd5fa9f52': 48.7, 'd63d6f82': 24.4, 'dbe7eaa0': 7.6,
+    'dd1d1293': 32.9, 'dd7abde9': 138.7, 'e9dfc00d': 49.4, 'f6022465': 45.5
+  };
   F.ZONES = [
     { id: 'rome_centro', label: 'Rome: the centro storico, the Forum, the Palatine, Trastevere', box: [12.462, 41.882, 12.506, 41.912] },
     { id: 'vienna_innere', label: 'Vienna: the Innere Stadt and the Ring', box: [16.355, 48.199, 16.384, 48.218], heights: { floors: [2.9, 8, 11.5, 17, 22, 23, 23, 23], ridge: 3.6 } },

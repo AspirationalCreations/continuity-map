@@ -741,7 +741,12 @@ TIGER_NONE = ("(SELECT NULL::BIGINT AS tlid, NULL::VARCHAR AS street, NULL::INTE
 
 GHSL_NONE = "(SELECT NULL::INTEGER AS ix, NULL::INTEGER AS iy, NULL::DOUBLE AS b75, NULL::DOUBLE AS b20 WHERE false)"
 
-DERIVE = ['00_common.sql', '03_buildings.sql', '04_outbuildings.sql', '05_roads.sql', '06_addresses.sql', '07_seeds.sql', '08_places.sql', '09_landuse.sql', '10_parks.sql', '11_airports.sql']
+DERIVE = ['00_common.sql', '03_buildings.sql', '04_outbuildings.sql', '05_roads.sql', '06_addresses.sql', '07_seeds.sql', '08_places.sql', '09_landuse.sql', '09b_yards.sql', '10_parks.sql', '11_airports.sql']
+
+# (2026-12-23, notes/A_nyc.md, round 5) the yards of stage 09b: where the rows and tenements stand with their backs to a yard: Manhattan with inner Brooklyn (data/vernacular.js's box of us_newyork);
+# within it, OFFICE: Midtown, the Financial District with Tribeca and Chinatown, SoHo: mostly paved
+YARDS = [(-74.026, 40.660, -73.915, 40.880)]
+YARDS_OFFICE = [(-74.010, 40.747, -73.965, 40.764), (-74.022, 40.700, -73.996, 40.7185), (-74.006, 40.7185, -73.9965, 40.7255)]
 
 
 def keep_zone_sql():
@@ -792,7 +797,12 @@ def derive(area, A, rel, data):
     V['_TYPED'] = typed(con, d)
     V['KEEP_ZONE'] = keep_zone_sql()   # (2026-12-12: the fidelity zones, data/fidelity.js: every footprint kept there)
     V['KEPT'] = kept_sql()   # (2026-12-22: data/fidelity.js's kept grounds)
+    bx = lambda B: ' OR '.join('(lon BETWEEN %r AND %r AND lat BETWEEN %r AND %r)' % (b[0], b[2], b[1], b[3]) for b in B)
+    V.update(BOX=bx(YARDS), OFFICE=bx(YARDS_OFFICE))
+    yards = A.get('region') == 'US-NY' and any(x0 < b[2] and x1 > b[0] and y0 < b[3] and y1 > b[1] for b in YARDS)
     for s in DERIVE:
+        if s == '09b_yards.sql' and not yards:
+            con.execute('CREATE OR REPLACE TEMP TABLE pk_yard (id VARCHAR, k VARCHAR, geom GEOMETRY)'); continue
         run(con, s, V)
         if s == '06_addresses.sql': street_numbers(con, A, d, data, V)   # (G2: Russia's numbers by the register and made)
     counts = json.loads(con.execute("SELECT to_json(c) FROM counts c").fetchone()[0])
