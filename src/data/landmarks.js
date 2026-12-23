@@ -13,7 +13,7 @@
      wall   { col, mat (an atlas material: stone, plaster, brick_red, brick_brown, panel, glass…), win (tall, prewar,
             casement, curtain, none…), bay (m), floor and ground (m: its storeys' and its ground floor's height, where the style's guess is wrong) }
      roof   { shape ('hipped': the skeleton over its outline; 'flat'), mat (slate, terracotta, metal_roof, tile_gray,
-            membrane), col, pitch (deg), rise (m) }
+            membrane), col, pitch (deg), rise (m), flat (the color of its parts' flat tops, over the map's) }
      dir    compass deg the outline's long side points to (its kit's frame: +u toward it; +v is to its right)
      h      the outline's own height (m) over the map's: a low plinth where the kit is the building (the pyramids)
      kit    tier 3's pieces (ui/ui_map_mesh.js hero()): { t: 'tower' | 'dome' | 'block' | 'spire' | 'portico' |
@@ -225,10 +225,11 @@
     lime: ['#e3dac6', 'limestone', 'tall', 'slate', '#5b6168'], limez: ['#e3dac6', 'limestone', 'tall', 'metal_roof', ZINC], limeg: ['#e5dccb', 'limestone', 'tall', 'metal_roof', '#8f9a95'],
     limel: ['#e3dac6', 'limestone', 'tall', 'metal_roof', LEAD], opera: ['#d9cdb0', 'stone', 'tall', 'metal_roof', COPPER], gothic: ['#cbbf9f', 'stone', 'tall', 'metal_roof', LEAD],
     gothic_d: ['#a99d86', 'stone', 'tall', 'tile_gray', '#5f6166'], portland: [PORTLAND, 'stone', 'tall', 'slate', SLATE], portland_g: ['#ddd3bd', 'stone', 'tall', 'slate', '#4a4e57'],
-    portland_cu: [PORTLAND, 'stone', 'tall', 'metal_roof', COPPER], bath: [BATH, 'stone', 'tall', 'slate', SLATE], marble: [MARBLE, 'stone', 'none', 'membrane', '#b8b6ae', 'flat'],
+    portland_l: [PORTLAND, 'stone', 'tall', 'metal_roof', '#9b9f9f'], portland_cu: [PORTLAND, 'stone', 'tall', 'metal_roof', COPPER], bath: [BATH, 'stone', 'tall', 'slate', SLATE], marble: [MARBLE, 'stone', 'none', 'membrane', '#b8b6ae', 'flat'],
     nhm: ['#c9b48f', 'stone', 'tall', 'slate', SLATE], redbrick: ['#a65a45', 'brick_red', 'tall', 'slate', SLATE], redbrick_p: ['#b2654c', 'brick_red', 'tall', 'slate', SLATE],
     redbrick_t: ['#a3553c', 'brick_red', 'tall', 'terracotta', TILE], redbrick_z: ['#a65a45', 'brick_red', 'tall', 'terracotta', '#c9a440'], brick_mod: ['#8a4a3a', 'brick_red', 'modern', 'membrane', '#8c8c88', 'flat'],
     tudor: ['#efe9dc', 'timber', 'casement', 'terracotta', TILE], terracotta_l: ['#c06c4a', 'brick_red', 'tall', 'slate', SLATE], globe: ['#efe9dc', 'timber', 'none', 'thatch', '#b59a6a'],
+    warship: ['#87929a', 'metal_wall', 'none', 'membrane', '#8d9294', 'flat'],
     lloyds: ['#9aa2a8', 'metal_wall', 'curtain', 'membrane', '#8c8c88', 'flat'], concrete: [CONCRETE, 'panel', 'modern', 'membrane', '#8c8c88', 'flat'], concrete_w: ['#dcd9d0', 'panel', 'modern', 'membrane', '#a6a49c', 'flat'],
     glass: ['#7f97a8', 'glass', 'curtain', 'membrane', '#8c8c88', 'flat'], metal: ['#8c9196', 'metal_wall', 'curtain', 'membrane', '#8c8c88', 'flat'], white: ['#f1efe9', 'plaster', 'modern', 'membrane', '#c9c6bd', 'flat'],
     bronze: ['#5c4a38', 'metal_wall', 'curtain', 'membrane', '#6b6158', 'flat'], deco: ['#cfc7b6', 'stone', 'grid', 'membrane', '#8c8c88', 'flat'], usgran: ['#c9c3b6', 'stone', 'tall', 'membrane', '#a8a59d', 'flat'],
@@ -402,7 +403,7 @@
     ['vat', 'Sacristia', 12.45386, 41.90123, 'church', 'trav'],
     /* London */
     ['lon', 'Victoria and Albert Museum', -0.1722, 51.49691, 'museum', 'redbrick_p'],
-    ['lon', 'British Museum', -0.12711, 51.51936, 'museum', 'portland'],
+    ['lon', 'British Museum', -0.12711, 51.51936, 'museum', 'portland_l', { roof: { flat: '#a9aaa5' } }],
     ['lon', 'Royal Albert Hall', -0.1774, 51.50101, 'culture', 'redbrick'],
     ['lon', 'Tate Britain', -0.12766, 51.49115, 'museum', 'portland'],
     ['lon', 'Royal Courts of Justice', -0.1132, 51.5142, 'civic', 'portland_g'],
@@ -439,6 +440,7 @@
     ['lon', 'County Hall', -0.11885, 51.502, 'civic', 'portland'],
     ['lon', 'Shakespeare\'s Globe', -0.09712, 51.5081, 'culture', 'globe'],
     ['lon', 'Tate Modern', -0.09951, 51.50755, 'museum', 'redbrick'],
+    ['lon', 'HMS Belfast', -0.08129, 51.50657, 'culture', 'warship', { roof: { flat: '#8d9294' } }],
     ['lon', 'Royal Institution of Chartered Surveyors', -0.1281, 51.5009, 'civic', 'portland'],
     ['lon', 'St Pancras International Station', -0.12661, 51.532, 'culture', 'redbrick'],
     ['lon', 'London Waterloo Station', -0.11363, 51.50242, 'culture', 'portland'],
@@ -1631,7 +1633,7 @@
     if (L[6]) { roof.pitch = L[6][0]; roof.rise = L[6][1]; }
     if (L[5] === 'pyramidal') { roof.pitch = 52; roof.rise = 140; }
     for (var i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
-    var o = x[6] || {};   /* (a row's own: h, its walls' height where the map's is wrong or missing; roof: its pitch and rise) */
+    var o = x[6] || {};   /* (a row's own: h, its walls' height where the map's is wrong or missing; roof: its pitch and rise, flat: its flat parts' color) */
     if (o.roof) for (var rk in o.roof) roof[rk] = o.roof[rk];
     var e = { id: x[0] + '_' + h.toString(36), label: nm + ', ' + CITY[x[0]], at: [x[2], x[3]], r: 150, name: '^' + nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$',
       cls: x[4], wall: { col: L[0], mat: L[1], win: FACL[x[5]] && /^(tall|small)$/.test(L[2]) ? FACL[x[5]] : L[2] }, roof: roof, gen: 1 };

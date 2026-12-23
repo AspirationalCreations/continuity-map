@@ -373,6 +373,7 @@ function make(id, A, D, release, pin, o) {
       const RF = !hk && !REG.has(p.s.g) && !HASP.has(p.s.g) ? inField(p.s.lon, p.s.lat) : null;
       let h = hk || (p.s.height > 0 ? p.s.height : Math.max(SF.TIER_FLOORS[(p.d >> 7) & 7] * 3.6 + (p.s.morph === 'historic_heritage' ? 2 : 0), p.s.floors > 0 ? 0 : Math.min(25, 6 + Math.sqrt(p.s.area || 0) / 4)));
       if (p.s.class === 'kiosk') h = p.s.height > 0 ? Math.min(h, p.s.height) : 3.6;   /* (stage 07: a park's small building) */
+      if (p.s.class === 'boat') h = 1.2 + Math.sqrt(p.s.area || 0) / 14;   /* (stage 07: a moored boat: its deck; the page raises its cabin) */
       const OFF = p.s.class === 'office' && !REG.has(p.s.g) && (!p.s.role || p.s.role === 'civic') && (p.s.floors >= 5 || p.s.height >= 18);   /* (2026-12-22: an office block with a firm's name on it, no public monument: the city's ordinary block, not its landmarks' marble and copper) */
       if (RF) { const gh = h31(p.s.g); h = Math.min(h, RF.h[0] + (RF.h[1] - RF.h[0]) * ((gh >>> 3) % 100) / 100); }
       const hp = HASP.has(p.s.g) ? 1 : undefined;   /* (a building with parts: its parts are drawn in its place; its footprint stays for picking and the plan view) */
@@ -380,6 +381,7 @@ function make(id, A, D, release, pin, o) {
          material; a dome or a spire raised as tiers over its walls, as a part's) */
       const bp = { render_height: Math.round(h * 10) / 10, class: OFF ? 'office' : p.s.role || p.s.class || (p.s.prot || p.s.morph === 'tower' ? 'civic' : 'building'), name: p.s.name || undefined, g: p.s.g, hp,
         roof: hk ? undefined : ROOF_SHAPES[p.s.rs] || undefined, rh: !hk && p.s.rh > 0 ? p.s.rh : undefined, rc: roofHexAt(p.s.rc, p.s.rm, p.s.lon, p.s.lat), rm: ROOF_MATS[p.s.rm] || undefined, colour: hexAt(p.s.fc, p.s.lon, p.s.lat, 'wallTags'), m: MATERIALS[p.s.fm] || undefined };
+      if (p.s.class === 'boat') { bp.colour = bp.colour || ['#2b3138', '#1f3b4d', '#4a2a26', '#2f4536', '#3a3a3a'][h31(p.s.g) % 5]; bp.rc = bp.rc || '#8d8371'; }
       if (!REG.has(p.s.g) && p.s.prot && !OFF && !bp.colour) {   /* (a city's landmark palette: data/landmarks.js AREAS) */
         let ar = null, bd = Infinity;
         LM_AREAS.forEach(a => { const d = Math.hypot((p.s.lon - a.at[0]) * 111320 * Math.cos(a.at[1] * Math.PI / 180), (p.s.lat - a.at[1]) * 111320); if (d < a.r && d < bd) { bd = d; ar = a; } });

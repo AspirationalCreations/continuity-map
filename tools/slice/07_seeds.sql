@@ -32,6 +32,14 @@ SELECT id FROM small WHERE area < 60 AND name IS NULL AND class IS NULL AND NOT 
 UNION
 SELECT id FROM small WHERE regexp_matches(lower(coalesce(name, '')), '(gate ?house|guard ?house|comfort station|restroom|public toilet|refreshments|air vent|information|kiosk|ticket booth|pump house|monument$|memorial$|statue)');
 
+-- (2026-12-23) THE MOORED BOATS: a houseboat, or a long slim shape (3.5 times its width) of no kind lying whole in a river,
+-- a canal or a dock with no height of its own: class 'boat', its outline kept, drawn as a hull with its cabin (London's
+-- Embankment and Chelsea Reach were rows of brick houses in the river). A pier's or a station's building stays one.
+CREATE OR REPLACE TEMP TABLE boat AS
+SELECT s.id FROM seeds0 s WHERE s.id NOT IN (SELECT building_id FROM ${PARTS} WHERE building_id IS NOT NULL AND (height IS NOT NULL OR num_floors IS NOT NULL OR min_height IS NOT NULL)) AND (s.class = 'houseboat' OR (s.class IS NULL AND coalesce(s.subtype, 'commercial') IN ('commercial', 'entertainment')
+  AND s.height IS NULL AND s.area BETWEEN 60 AND 3000 AND s.len >= 3.5 * s.wid AND NOT regexp_matches(lower(coalesce(s.name, '')), 'station|pier\b')
+  AND EXISTS (SELECT 1 FROM wpoly WHERE ST_Contains(wpoly.w, s.g))));
+
 CREATE OR REPLACE TABLE seeds AS
 WITH f AS (
   SELECT *,
@@ -73,8 +81,8 @@ COPY (
          (s.morph = 'historic_heritage') AS pre,
          -- (2026-12-13: and a building its mappers modeled in parts, named or not: the White House's North Portico, its
          -- columns and its slab, is a building of its own; a seed in its place hid them)
-         CASE WHEN coalesce(gh.b20, 0) > 0 THEN round(least(1.0, gh.b75 / gh.b20), 4) ELSE 0 END AS r75, n.n AS a, n.street AS st, n.how, coalesce(s.name, s.pname) AS name, s.role, CASE WHEN s.id IN (SELECT id FROM park_hut) THEN 'kiosk' ELSE s.class END AS class,
-         CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN ST_AsGeoJSON(ST_SimplifyPreserveTopology(s.g, 0.000004)) END AS foot,
+         CASE WHEN coalesce(gh.b20, 0) > 0 THEN round(least(1.0, gh.b75 / gh.b20), 4) ELSE 0 END AS r75, n.n AS a, n.street AS st, n.how, coalesce(s.name, s.pname) AS name, s.role, CASE WHEN s.id IN (SELECT id FROM boat) THEN 'boat' WHEN s.id IN (SELECT id FROM park_hut) THEN 'kiosk' ELSE s.class END AS class,
+         CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR s.id IN (SELECT id FROM boat) OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN ST_AsGeoJSON(ST_SimplifyPreserveTopology(s.g, 0.000004)) END AS foot,
          -- (a kept footprint's map attributes: its roof's shape, height, color and material, its facade's color and material)
          CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN s.rsh END AS rs, CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN round(s.roof_height, 1) END AS rh,
          CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN s.roof_color END AS rc, CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN s.roof_material END AS rm,
@@ -96,7 +104,7 @@ COPY (
          -- are mapped to the decimeter) is thickened to it, or the tiles' grid (~0.3 m at zoom 13) drops it
          ST_AsGeoJSON(ST_SimplifyPreserveTopology(CASE WHEN ST_IsEmpty(ST_Buffer(p.geometry, -0.0000025)) THEN ST_Buffer(p.geometry, 0.0000025, 2) ELSE p.geometry END, 0.000004)) AS foot
   FROM ${PARTS} p JOIN seeds s ON s.id = p.building_id
-  WHERE (s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000)) AND p.geometry IS NOT NULL
+  WHERE (s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000)) AND p.geometry IS NOT NULL AND s.id NOT IN (SELECT id FROM boat)   -- (a boat's parts have no heights)
   UNION ALL
   -- (2026-12-15, Helsinki) a train shed: a footprint of class 'roof' (an open roof on posts) of 5,000 m2 and more with
   -- no parts of its own is its own raised part, a 0.5 m slab at its height (7.5 m where the map gives none, 4-25 m):
