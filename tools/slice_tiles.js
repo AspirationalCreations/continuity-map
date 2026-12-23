@@ -51,6 +51,9 @@ const ROAD_TOL = +(ARG('road-tol') || 1);   /* (the roads' own simplification, �
 const BROTLI = ARG('tiles') !== 'gzip';
 /* (G1b: the geometry kept past a tile's edge, in its 4096 units: 64 by default; --buffer to measure) */
 const BUFFER = +(ARG('buffer') || 64);
+/* (2026-12-23, notes/A_parks.md) the ground inside the parks (stage 10: walks, lawns, beds, playgrounds, pitches, gravel), a
+   layer of its own at the max zoom: --parks off leaves it out (to measure) */
+const PARKS = ARG('parks') !== 'off';
 /* (G1b: below the max zoom, water smaller than a quarter of a pixel left out (16 units², lines 8 units long), and a
    river's pieces joined end to end as the roads' are: --water-tiny 0 keeps every pond) */
 const WATER_TINY = +(ARG('water-tiny') != null ? ARG('water-tiny') : 16);
@@ -155,6 +158,7 @@ function load(id, dir) {
     seeds: ndjson(path.join(out, 'seeds.ndjson')), roads: ndjson(path.join(out, 'roads.ndjson')), water: ndjson(path.join(out, 'water.ndjson')),
     sets: ndjson(path.join(out, 'settlements.ndjson')), streets: ndjson(path.join(out, 'streets.ndjson')),
     landuse: fs.existsSync(path.join(out, 'landuse.ndjson')) ? ndjson(path.join(out, 'landuse.ndjson')) : [],   /* (0.8.4, B3: stage 09) */
+    ground: ndjson(path.join(out, 'ground.ndjson')),   /* (2026-12-23, stage 10: the ground inside the parks; none in an older output) */
     parts: ndjson(path.join(out, 'parts.ndjson')),   /* (the landmarks' parts, 2026-12-12: none before) */
     transit: fs.existsSync(path.join(out, 'transit.ndjson')) ? ndjson(path.join(out, 'transit.ndjson')) : [] };   /* (B3, 2026-12-15: the metro's stations) */
 }
@@ -165,7 +169,7 @@ function make(id, A, D, release, pin, o) {
   const { ex, der, seeds, roads, water, sets, streets, landuse } = D, parts = D.parts || [];
   const bounds = o.bounds || ex.bbox, km2 = ex.km2, maxzoom = o.maxzoom || (seeds.length / km2 > URBAN ? 14 : 13), gers = !o.maxzoom && seeds.length <= GERS_MAX;
   const T = new W.Tiler({ maxzoom, buffer: BUFFER, tol: 1 });
-  ['water', 'waterway', 'transportation', 'building', 'building_part', 'place', 'seeds', 'landuse'].forEach(n => T.layer(n, { noIds: true, sortValues: SORTV, tolMul: n === 'water' || n === 'waterway' ? WATER_TOL : n === 'transportation' ? ROAD_TOL : n === 'building_part' ? 0.25 : 1, extent: n === 'building_part' ? 16384 : undefined, tiny: n === 'water' || n === 'waterway' ? WATER_TINY : 0 }));   /* (value tables by frequency: Part B1) */
+  ['water', 'waterway', 'transportation', 'building', 'building_part', 'place', 'seeds', 'landuse', 'ground'].forEach(n => T.layer(n, { noIds: true, sortValues: SORTV, tolMul: n === 'water' || n === 'waterway' ? WATER_TOL : n === 'transportation' ? ROAD_TOL : n === 'building_part' ? 0.25 : 1, extent: n === 'building_part' ? 16384 : undefined, tiny: n === 'water' || n === 'waterway' ? WATER_TINY : 0 }));   /* (value tables by frequency: Part B1) */
   /* the streets: every name a seed or a road gives, sorted; s is the index */
   const names = o.names || Array.from(new Set(streets.map(s => s.name).concat(seeds.map(s => s.st).filter(Boolean)))).sort();
   const SIX = new Map(names.map((n, i) => [n, i]));
@@ -458,6 +462,22 @@ function make(id, A, D, release, pin, o) {
     const g = geo(r.geom); if (!g || g.type !== 'Polygon') return;
     T.add('landuse', { type: 'polygon', geom: g.coordinates.map(rr => rr.map(p => W.lonLatToWorld(p[0], p[1]))), props: { k: r.k }, minzoom: maxzoom, maxzoom });
   });
+  /* (2026-12-23) the ground inside the parks (stage 10, tools/slice/10_parks.sql): polygons k 'g' the gravel, 'l' a lawn, 'b' a
+     bed, 'y' a playground, 't' a pitch, 'c' a small one (a court); the walks (k 'w') as lines, k 1 a path, 2 a footway, 3 a cycleway, 4 steps, joined
+     end to end; in that order in a tile (the later over the earlier), at the max zoom only */
+  let nGround = 0;
+  if (PARKS && D.ground && D.ground.length) {
+    const WK = []; nGround = D.ground.length;
+    'gltcyb'.split('').forEach(k => D.ground.forEach(r => {
+      if (r.k !== k) return; const g = geo(r.geom); if (!g) return;
+      (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []).forEach(pl => T.add('ground', { type: 'polygon', geom: pl.map(rr => rr.map(p => W.lonLatToWorld(p[0], p[1]))), props: { k }, minzoom: maxzoom, maxzoom }));
+    }));
+    D.ground.forEach(r => {
+      if (r.k !== 'w') return; const g = geo(r.geom); if (!g) return;
+      (g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []).forEach(l => { if (l.length > 1) WK.push({ type: 'line', geom: l.map(p => W.lonLatToWorld(p[0], p[1])), props: { k: r.c }, minzoom: maxzoom, maxzoom }); });
+    });
+    joinLines(WK).forEach(f => T.add('ground', f));
+  }
   /* (2026-12-13) the paved ground: where the buildings crowd (their footprints over 40% of the land within 40 m), the
      town's pavement, not the suburb's lawn (the map's light look up close: ui/ui_map_slice.js). A grid of 16 m cells in
      world units at the area's middle latitude; each cell its seeds' footprint areas; a cell paved when its 5 x 5
@@ -510,7 +530,7 @@ function make(id, A, D, release, pin, o) {
       if (!o.tilesOnly) L.forEach(l => { layerBytes[l.name] = (layerBytes[l.name] || 0) + zlib.gzipSync(tileBytes([l], SEED_FORMAT), { level: 9 }).length; });   /* (each layer alone, gzipped: its share) */
     }
   }
-  if (o.tilesOnly) return { tiles, perZ, maxzoom, counts: { seeds: pts.length, twins, pre1976: pts.filter(p => p.d & 0x8000).length, numbered: withA, streeted: withS, ranged, morphology: byMorph, shapes: byShape } };
+  if (o.tilesOnly) return { tiles, perZ, maxzoom, counts: { seeds: pts.length, twins, pre1976: pts.filter(p => p.d & 0x8000).length, numbered: withA, streeted: withS, ranged, morphology: byMorph, shapes: byShape, ...(nGround ? { ground: nGround } : {}) } };
   const center = [R2((bounds[0] + bounds[2]) / 2), R2((bounds[1] + bounds[3]) / 2), maxzoom - 1];
   const srcs = (der.sources || []).join('; ');
   const meta = {
@@ -519,7 +539,7 @@ function make(id, A, D, release, pin, o) {
     attribution: '© ' + OVERTURE + release + ': OpenStreetMap contributors (ODbL), and ' + srcs +
       (ex.tiger ? '; house-number ranges: US Census Bureau, TIGER/Line ' + ex.tiger.file.replace(/\.zip$/, '') + ' (public domain)' : '') +   /* (0.8.3, B2) */
       (ex.ghsl ? '; building ages: GHS-BUILT-S R2023A, European Commission JRC (CC BY 4.0)' : ''),   /* (0.8.4, B3) */
-    vector_layers: ['water', 'waterway', 'transportation', 'building', 'building_part', 'place', 'seeds', 'landuse'].map(id => ({ id, fields: {}, minzoom: id === 'seeds' || id === 'building' || id === 'building_part' || id === 'landuse' ? maxzoom : MINZOOM, maxzoom })),
+    vector_layers: ['water', 'waterway', 'transportation', 'building', 'building_part', 'place', 'seeds', 'landuse'].concat(nGround ? ['ground'] : []).map(id => ({ id, fields: {}, minzoom: id === 'seeds' || id === 'building' || id === 'building_part' || id === 'landuse' || id === 'ground' ? maxzoom : MINZOOM, maxzoom })),
     bounds: bounds.map(R2), center,
     cw: { area: id, label: A.label, style: A.style, country: A.country, region: A.region, seedFormat: SEED_FORMAT, release, streets: names,
       counts: { seeds: pts.length, twins, pre1976: pts.filter(p => p.d & 0x8000).length, numbered: withA, streeted: withS, roads: roads.length, ranged, places: sets.length, streets: names.length, gers, morphology: byMorph, shapes: byShape } }

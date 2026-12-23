@@ -229,14 +229,14 @@ function bucket(rg, dir, work) {
     eachLine(path.join(out, 'seeds.ndjson'), l => { const s = JSON.parse(l), g = gOf(tileX(s.lon, BZ) + '_' + tileY(s.lat, BZ)); G[g].seeds++; put('seeds', l, [s.lon, s.lat, s.lon, s.lat]).forEach(gg => { if (s.st) G[gg].names.add(s.st); }); });
     eachLine(path.join(out, 'parts.ndjson'), l => { const r = JSON.parse(l), gg = ST.geo(r.foot); if (gg) put('parts', l, bboxOf(gg), false); });   /* (the landmarks' parts: a bucket each meets) */
     eachLine(path.join(out, 'transit.ndjson'), l => { const s = JSON.parse(l); put('transit', l, [s.lon, s.lat, s.lon, s.lat], false); });   /* (B3: the metro's stations) */
-    for (const kind of ['roads', 'water', 'landuse']) eachLine(path.join(out, kind + '.ndjson'), l => {
+    for (const kind of ['roads', 'water', 'landuse', 'ground']) eachLine(path.join(out, kind + '.ndjson'), l => {
       const r = JSON.parse(l), gg = ST.geo(r.geom); if (!gg) return;
       const bb = bboxOf(gg), ks = gg.type === 'GeometryCollection' ? [] : bucketsOf(bb);
-      if (ks.length <= CUT) { put(kind, l, bb, kind !== 'landuse'); return; }
+      if (ks.length <= CUT) { put(kind, l, bb, kind !== 'landuse' && kind !== 'ground'); return; }
       const gs = new Set();
       cutToBuckets(gg, ks, (k, piece) => { const g = gOf(k); gs.add(g); G[g].buckets.add(k); sink.add(path.join(work, g, k, kind + '.ndjson'), JSON.stringify(Object.assign({}, r, { geom: piece }))); });
       gs.forEach(hit);
-      if (kind !== 'landuse') sink.add(path.join(work, 'z13', 'low', kind + '.ndjson'), l);
+      if (kind !== 'landuse' && kind !== 'ground') sink.add(path.join(work, 'z13', 'low', kind + '.ndjson'), l);
     });
     eachLine(path.join(out, 'settlements.ndjson'), l => { const s = JSON.parse(l); put('settlements', l, [s.lon, s.lat, s.lon, s.lat], true); sink.add(path.join(work, g0, 'search', 'settlements.ndjson'), JSON.stringify(Object.assign({ unit: u.id }, s))); });
     hit(g0);
@@ -268,7 +268,7 @@ function bucket(rg, dir, work) {
 /* a bucket's data in make()'s shape */
 function loadBucket(d) {
   const L = k => { const a = []; eachLine(path.join(d, k + '.ndjson'), l => a.push(JSON.parse(l))); return a; };
-  return { seeds: L('seeds'), roads: L('roads'), water: L('water'), sets: L('settlements'), streets: [], landuse: L('landuse'), parts: L('parts'), transit: L('transit') };
+  return { seeds: L('seeds'), roads: L('roads'), water: L('water'), sets: L('settlements'), streets: [], landuse: L('landuse'), ground: L('ground'), parts: L('parts'), transit: L('transit') };
 }
 function writeTiles(f, tiles) {
   const parts = [];
@@ -333,7 +333,7 @@ function archive(rg, work, out, release) {
       description: 'This world\'s archive for ' + label + ' (the scale test: ' + grp.units.length + ' units; tools/slice_region.js)',
       attribution: '© ' + ST.OVERTURE + release + ': OpenStreetMap contributors (ODbL), and ' + grp.sources.join('; ') +
         (grp.tiger ? '; house-number ranges: US Census Bureau, TIGER/Line (public domain)' : '') + (grp.ghsl ? '; building ages: GHS-BUILT-S R2023A, European Commission JRC (CC BY 4.0)' : ''),
-      vector_layers: ['water', 'waterway', 'transportation', 'building', 'building_part', 'place', 'seeds', 'landuse'].map(l => ({ id: l, fields: {}, minzoom: l === 'seeds' || l === 'building' || l === 'building_part' || l === 'landuse' ? maxzoom : ST.MINZOOM, maxzoom })),
+      vector_layers: ['water', 'waterway', 'transportation', 'building', 'building_part', 'place', 'seeds', 'landuse'].concat(counts.ground ? ['ground'] : []).map(l => ({ id: l, fields: {}, minzoom: l === 'ground' || l === 'seeds' || l === 'building' || l === 'building_part' || l === 'landuse' ? maxzoom : ST.MINZOOM, maxzoom })),
       bounds, center,
       cw: { area: id, label, style: R.style, country: R.country, region: R.region, seedFormat: SF.VERSION, release, streets: grp.names, counts: Object.assign({ units: grp.units.length, km2: grp.km2, streets: grp.names.length, gers: false }, counts) }
     };

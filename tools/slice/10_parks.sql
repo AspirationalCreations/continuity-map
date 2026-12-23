@@ -1,0 +1,85 @@
+-- Stage 10 (local; 2026-12-23, notes/A_parks.md): the ground inside the parks, written for the tiler (OUT/ground.ndjson), at
+-- the max zoom only. Hosts: parks, gardens of 400 m2 and more, cemeteries, recreation grounds, zoos and theme parks, and
+-- the national parks and nature reserves under 0.5 km2 (Washington's squares are national parks; Rock Creek's trails stay out).
+-- k 'w' (lines): the walks inside a host, c 1 a path, 2 a footway, 3 a cycleway, 4 steps; no sidewalk nor crossing, none
+--   of stage 05's kept lines (footbridges, pedestrian streets), nothing on a street or its sidewalk (the near detail makes
+--   those), none on a square's paving (the lines there only route) but across its lawns; stubs under 10 m left out.
+-- k 'l' the lawns (grass) that lie in a host or a square, 'b' the flower beds (a small garden inside a park too), 'y' the
+--   playgrounds, 't' the pitches, 'c' those under 1,200 m2 (a tennis, a basketball court); k 'g' the gravel: a host whose lawns are mapped one by one, so that the walks are what is
+--   left between them (40% lawn at least, the walks off it, 9 m of ground a meter of walk at most): the host's outline less
+--   its water goes under the lawns, and no line inside it.
+-- Overture's land use has no pitch's sport nor a walk's surface in our extract: the page draws them by size and region.
+-- Variables: DIR, OUT, KX, KY, LON0, LAT0
+CREATE OR REPLACE MACRO unloc(g) AS ST_Affine(g, 1 / ${KX}, 0, 0, 1 / ${KY}, ${LON0}, ${LAT0});
+CREATE OR REPLACE TEMP TABLE pk_lu AS
+SELECT id, subtype, class, ST_MakeValid(loc(geometry)) AS g, ST_Area(ST_MakeValid(loc(geometry))) AS m2
+FROM read_parquet('${DIR}/land_use.parquet')
+WHERE (subtype IN ('park', 'cemetery', 'pedestrian') OR class IN ('garden', 'recreation_ground', 'zoo', 'theme_park', 'national_park', 'nature_reserve', 'grass', 'flowerbed', 'playground', 'pitch'))
+  AND ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON');
+CREATE OR REPLACE TEMP TABLE pk_host AS
+SELECT id, g, m2, subtype = 'protected' AS wild FROM pk_lu
+WHERE subtype IN ('park', 'cemetery') OR class IN ('recreation_ground', 'zoo', 'theme_park') OR (class = 'garden' AND m2 >= 400)
+  OR (class IN ('national_park', 'nature_reserve') AND m2 < 500000);
+CREATE OR REPLACE TEMP TABLE pk_sq AS SELECT id, g FROM pk_lu WHERE subtype = 'pedestrian';
+-- the areas: lawns only in a host or on a square; what stands in the water cut from them
+CREATE OR REPLACE TEMP TABLE pk_wat AS SELECT ST_MakeValid(loc(geometry)) AS g FROM read_parquet('${DIR}/water.parquet')
+  WHERE ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON');
+CREATE OR REPLACE TEMP TABLE pk_area0 AS
+SELECT l.id, CASE WHEN l.class = 'grass' THEN 'l' WHEN l.class = 'playground' THEN 'y' WHEN l.class = 'pitch' THEN (CASE WHEN l.m2 < 1200 THEN 'c' ELSE 't' END) ELSE 'b' END AS k, l.g, l.m2
+FROM pk_lu l
+WHERE (l.class = 'flowerbed' AND l.m2 >= 12) OR (l.class = 'playground' AND l.m2 >= 50) OR (l.class = 'pitch' AND l.m2 >= 100)
+  OR (l.class = 'grass' AND l.m2 >= 60 AND EXISTS (SELECT 1 FROM (SELECT g FROM pk_host UNION ALL SELECT g FROM pk_sq) h WHERE ST_Contains(h.g, ST_PointOnSurface(l.g))))
+  OR (l.class = 'garden' AND l.m2 BETWEEN 12 AND 1000 AND EXISTS (SELECT 1 FROM pk_host h WHERE h.id <> l.id AND h.m2 > 4 * l.m2 AND ST_Contains(h.g, ST_PointOnSurface(l.g))));
+CREATE OR REPLACE TEMP TABLE pk_wet AS SELECT a.id, ST_Union_Agg(w.g) AS w FROM (SELECT id, g FROM pk_area0 UNION ALL SELECT id, g FROM pk_host) a JOIN pk_wat w ON ST_Intersects(a.g, w.g) GROUP BY a.id;
+CREATE OR REPLACE TEMP TABLE pk_area AS
+SELECT a.id, a.k, a.m2, CASE WHEN w.w IS NULL THEN a.g ELSE ST_Difference(a.g, w.w) END AS g FROM pk_area0 a LEFT JOIN pk_wet w ON w.id = a.id;
+-- the walks: what is inside a host or on a square's lawn; the streets' ground cut away (a half width and the sidewalk)
+CREATE OR REPLACE TEMP TABLE pk_w0 AS
+SELECT s.id, s.class, loc(s.geometry) AS g FROM read_parquet('${DIR}/segments.parquet') s
+WHERE s.class IN ('footway', 'path', 'cycleway', 'steps') AND s.subclass IS NULL AND ST_GeometryType(s.geometry) = 'LINESTRING'
+  AND s.id NOT IN (SELECT id FROM roads);
+CREATE OR REPLACE TEMP TABLE pk_in AS
+SELECT w.id, any_value(w.class) AS class, ST_Union_Agg(ST_Intersection(w.g, h.g)) AS g
+FROM pk_w0 w JOIN (SELECT id, g, wild FROM pk_host UNION ALL SELECT l.id, l.g, false FROM pk_area l WHERE l.k = 'l') h ON ST_Intersects(w.g, h.g)
+WHERE NOT (h.wild AND w.class NOT IN ('footway', 'steps')) GROUP BY w.id;
+-- (on a square's paving: out, but its lawns')
+CREATE OR REPLACE TEMP TABLE pk_pave AS
+SELECT q.id, ST_Difference(q.g, coalesce(l.g, ST_GeomFromText('POLYGON EMPTY'))) AS g
+FROM pk_sq q LEFT JOIN (SELECT q.id, ST_Union_Agg(l.g) AS g FROM pk_sq q JOIN pk_area l ON l.k = 'l' AND ST_Intersects(q.g, l.g) GROUP BY q.id) l ON l.id = q.id;
+CREATE OR REPLACE TEMP TABLE pk_clear AS
+SELECT i.id, ST_Union_Agg(c.b) AS b FROM pk_in i JOIN (
+    SELECT ST_Buffer(loc(g), CASE omt WHEN 'motorway' THEN 11 WHEN 'trunk' THEN 11 WHEN 'primary' THEN 10 WHEN 'secondary' THEN 8.5 WHEN 'tertiary' THEN 7.5
+      WHEN 'minor' THEN 6.5 WHEN 'path' THEN 2.5 ELSE 2.5 END, 2) AS b
+    FROM roads WHERE omt NOT IN ('rail', 'transit', 'ferry') AND brunnel IS NULL
+    UNION ALL SELECT g FROM pk_pave) c ON ST_Intersects(i.g, c.b) GROUP BY i.id;
+CREATE OR REPLACE TEMP TABLE pk_cut AS
+SELECT i.id, i.class, CASE WHEN c.b IS NULL THEN i.g ELSE ST_Difference(i.g, c.b) END AS g FROM pk_in i LEFT JOIN pk_clear c ON c.id = i.id;
+CREATE OR REPLACE TEMP TABLE pk_ln AS
+SELECT id, class, d.geom AS g, row_number() OVER (ORDER BY id, ST_XMin(d.geom), ST_YMin(d.geom), ST_Length(d.geom)) AS n
+FROM (SELECT id, class, unnest(ST_Dump(g)) AS d FROM pk_cut WHERE NOT ST_IsEmpty(g)) WHERE ST_GeometryType(d.geom) = 'LINESTRING' AND ST_Length(d.geom) > 0.5;
+-- the hosts whose lawns leave their walks between them: the gravel
+CREATE OR REPLACE TEMP TABLE pk_hl AS SELECT h.id, sum(ST_Area(ST_Intersection(h.g, a.g))) AS a, ST_Union_Agg(a.g) AS u
+  FROM pk_host h JOIN pk_area a ON ST_Intersects(h.g, a.g) AND a.id <> h.id GROUP BY h.id;
+CREATE OR REPLACE TEMP TABLE pk_hw AS SELECT h.id, sum(ST_Length(ST_Intersection(l.g, h.g))) AS len, sum(ST_Length(ST_Intersection(ST_Intersection(l.g, h.g), x.u))) AS onlawn
+  FROM pk_host h JOIN pk_hl x ON x.id = h.id JOIN pk_ln l ON ST_Intersects(l.g, h.g) GROUP BY h.id;
+CREATE OR REPLACE TEMP TABLE pk_gr AS
+SELECT h.id, CASE WHEN w.w IS NULL THEN h.g ELSE ST_Difference(h.g, w.w) END AS g FROM pk_host h JOIN pk_hl x ON x.id = h.id JOIN pk_hw y ON y.id = h.id LEFT JOIN pk_wet w ON w.id = h.id
+WHERE h.m2 < 500000 AND x.a >= 0.4 * h.m2 AND y.onlawn <= 0.2 * y.len AND h.m2 - x.a <= 9 * y.len;
+CREATE OR REPLACE TEMP TABLE pk_gone AS SELECT DISTINCT l.n FROM pk_ln l JOIN pk_gr g ON ST_Intersects(l.g, g.g) WHERE ST_Length(ST_Intersection(l.g, g.g)) > 0.7 * ST_Length(l.g);
+DELETE FROM pk_ln WHERE n IN (SELECT n FROM pk_gone);
+-- the stubs: a piece under 10 m with a loose end
+CREATE OR REPLACE TEMP TABLE pk_end AS SELECT n, round(ST_X(p), 1) AS x, round(ST_Y(p), 1) AS y FROM (SELECT n, ST_StartPoint(g) AS p FROM pk_ln UNION ALL SELECT n, ST_EndPoint(g) FROM pk_ln);
+CREATE OR REPLACE TEMP TABLE pk_loose AS SELECT n FROM pk_end e JOIN (SELECT x, y FROM pk_end GROUP BY x, y HAVING count(*) = 1) o ON o.x = e.x AND o.y = e.y;
+DELETE FROM pk_ln WHERE ST_Length(g) < 10 AND n IN (SELECT n FROM pk_loose);
+
+CREATE OR REPLACE TEMP TABLE pk_out AS
+SELECT 'w' AS k, CASE class WHEN 'path' THEN 1 WHEN 'footway' THEN 2 WHEN 'cycleway' THEN 3 ELSE 4 END AS c, id, ST_Simplify(g, 0.4) AS g FROM pk_ln
+UNION ALL SELECT k, NULL, id, geom FROM (SELECT k, id, unnest(ST_Dump(ST_SimplifyPreserveTopology(g, 0.5))).geom AS geom FROM pk_area) WHERE ST_GeometryType(geom) = 'POLYGON' AND ST_Area(geom) >= 12
+UNION ALL SELECT 'g', NULL, id, geom FROM (SELECT id, unnest(ST_Dump(ST_SimplifyPreserveTopology(g, 0.5))).geom AS geom FROM pk_gr) WHERE ST_GeometryType(geom) = 'POLYGON' AND ST_Area(geom) >= 100;
+COPY (
+  SELECT k, c, ST_AsGeoJSON(ST_ReducePrecision(unloc(g), 0.000001)) AS geom FROM pk_out
+  ORDER BY k, id, round(ST_XMin(g), 1), round(ST_YMin(g), 1), round(ST_XMax(g), 1), round(ST_YMax(g), 1)
+) TO '${OUT}/ground.ndjson' (FORMAT json);
+CREATE OR REPLACE TABLE counts AS SELECT *, (SELECT count(*) FROM pk_out WHERE k = 'w') AS park_walks, (SELECT round(sum(ST_Length(g)) / 1000, 1) FROM pk_out WHERE k = 'w') AS park_walk_km,
+  (SELECT count(*) FROM pk_out WHERE k = 'l') AS park_lawns, (SELECT count(*) FROM pk_out WHERE k = 'b') AS park_beds, (SELECT count(*) FROM pk_out WHERE k = 'y') AS park_playgrounds,
+  (SELECT count(*) FROM pk_out WHERE k IN ('t', 'c')) AS park_pitches, (SELECT count(*) FROM pk_out WHERE k = 'g') AS park_gravel FROM counts;
