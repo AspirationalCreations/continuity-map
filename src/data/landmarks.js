@@ -1558,6 +1558,7 @@
   var A = [
     { id: 'london', at: [-0.118, 51.509], r: 9000, wall: [W_(55, PORTLAND, 'stone'), W_(20, '#d9cfb8', 'stone'), W_(15, '#94604e', 'brick_red'), W_(10, '#c7a98c', 'stone')], roof: [R_(50, 'slate', SLATE), R_(35, 'metal_roof', LEAD), R_(15, 'membrane', '#a3a29c')], tile: '#8f5a47', tags: { '#778899': '#5c5d60', '#000000': '#4a4b4e', '#8b4513': '#75645a', '#ff0000': '#8f5546', '#008000': '#6f8a7c', '#0000ff': '#5d6b78' },
       wallTags: { '#8b4513': '#8d6a52', '#778899': '#8b8f93', '#ff0000': '#94604e', '#b52222': '#94604e', '#ffff00': '#c2ab7c', '#000000': '#3a3b3d', '#b03060': '#8a5450', '#0000ff': '#5a6f86' } },
+    { id: 'new_york', at: [-73.975, 40.745], r: 14000, mute: 0.27, wall: [W_(40, '#cbc2b0', 'limestone'), W_(18, '#b3ada2', 'stone'), W_(20, '#a28a72', 'brick_brown'), W_(12, '#7f5a4d', 'brick_red'), W_(10, '#77594b', 'ashlar')], roof: [R_(45, 'membrane', '#8d8c88'), R_(30, 'slate', SLATE), R_(25, 'metal_roof', COPPER_OLD)] },   /* (2026-12-23: limestone, granite, buff and red brick, brownstone; the shares are estimates) */
     { id: 'edinburgh', at: [-3.19, 55.951], r: 4000, wall: [W_(80, '#a39a88', 'stone'), W_(20, '#8f8676', 'stone')], roof: [R_(80, 'slate', SLATE), R_(20, 'metal_roof', COPPER_OLD)] },
     { id: 'dublin', at: [-6.26, 53.345], r: 4000, wall: [W_(50, GRANITE, 'stone'), W_(30, PORTLAND, 'stone'), W_(20, '#9b5a44', 'brick_red')], roof: [R_(70, 'slate', SLATE), R_(30, 'metal_roof', COPPER_OLD)] },
     { id: 'paris', at: [2.340, 48.859], r: 8000, wall: [W_(80, '#e3d9c0', 'stone'), W_(20, '#d6cbb0', 'stone')], roof: [R_(60, 'metal_roof', ZINC), R_(37, 'slate', SLATE), R_(3, 'metal_roof', '#7f9a8c')],
@@ -1634,7 +1635,7 @@
     var s = Math.sin(Math.max(-85.05, Math.min(85.05, p[1])) * Math.PI / 180);
     return [(p[0] + 180) / 360, 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)];
   }
-  D.areas = function () { return D.AREAS.map(function (a) { var w = world(a.at); return { id: a.id, wx: w[0], wy: w[1], r: a.r, wall: a.wall, roof: a.roof }; }); };
+  D.areas = function () { return D.AREAS.map(function (a) { var w = world(a.at); return { id: a.id, wx: w[0], wy: w[1], r: a.r, wall: a.wall, roof: a.roof, mute: a.mute }; }); };
   D.table = function () {
     return D.ENTRIES.map(function (e) {
       var w = world(e.at), o = { id: e.id, wx: w[0], wy: w[1] };

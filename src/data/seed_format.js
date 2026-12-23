@@ -213,6 +213,15 @@
     '#ff00ff': '#8a5a6a', '#800080': '#5e4a5e', '#000080': '#3e4a60', '#008080': '#5f8a85', '#808000': '#7a7650', '#ffc0cb': '#d8b0a8' };
   SF.realColor = function (c) { if (typeof c !== 'string') return c; var k = c.toLowerCase(); return SF.REAL_COLOR[k] || c; };
 
+  /* (2026-12-23) a city whose mappers gave towers web colors by eye (New York: aquamarine and light sea green glass, crimson, coral): data/landmarks.js
+     AREAS' `mute` caps a color's chroma there, the warm hues of brick and stone at `mute`, all others at about a third of it; its lightness stays */
+  SF.muted = function (c, cap) {
+    if (typeof c !== 'string' || !/^#[0-9a-f]{6}$/i.test(c) || !cap) return c;
+    var v = parseInt(c.slice(1), 16), r = v >> 16, g = (v >> 8) & 255, b = v & 255, hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo;
+    var k = 255 * cap * (r === hi && g >= b && g - b >= 0.15 * d ? 1 : 0.35), l = 0.3 * r + 0.55 * g + 0.15 * b; if (d <= k) return c;
+    k /= d; return '#' + [r, g, b].map(function (x) { return ('0' + Math.max(0, Math.min(255, Math.round(l + (x - l) * k))).toString(16)).slice(-2); }).join('');
+  };
+
   if (typeof module !== 'undefined' && module.exports) module.exports = SF;
   if (root && root.CW) root.CW.seedFormat = SF;
 })(typeof window !== 'undefined' ? window : globalThis);

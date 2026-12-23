@@ -129,11 +129,13 @@ const MATERIALS = { stone: 1, brick: 2, concrete: 3, glass: 4, metal: 5, plaster
 /* a color as #rrggbb (Overture's are mostly that; a few names) or undefined */
 /* (2026-12-22) a city whose mappers name roofs by a web color (data/landmarks.js AREAS' `tags`: London's 2,000 slate roofs tagged
    'lightslategray', a pale blue): the real material's color in its place, inside that city only */
-const TAGGED = LM_AREAS.filter(a => a.tags || a.wallTags);
+const TAGGED = LM_AREAS.filter(a => a.tags || a.wallTags || a.mute);
 function hexAt(c, lon, lat, k) {
   const h = hexOf(c); if (!h || !TAGGED.length) return h;
   const a = TAGGED.find(a => (a[k || 'tags'] || {})[h.toLowerCase()] && Math.hypot((lon - a.at[0]) * 111320 * Math.cos(a.at[1] * Math.PI / 180), (lat - a.at[1]) * 111320) < a.r);
-  return a ? (a[k || 'tags'] || {})[h.toLowerCase()] : h;
+  if (a) return (a[k || 'tags'] || {})[h.toLowerCase()];
+  const m = TAGGED.find(a => a.mute && Math.hypot((lon - a.at[0]) * 111320 * Math.cos(a.at[1] * Math.PI / 180), (lat - a.at[1]) * 111320) < a.r);   /* (AREAS' mute: seed_format.js muted) */
+  return m ? SF.muted(h, m.mute) : h;
 }
 /* (a roof tagged as tiles with no color: that city's own tile, AREAS' tile) */
 function roofHexAt(c, rm, lon, lat) {
