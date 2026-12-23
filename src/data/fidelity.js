@@ -14,8 +14,10 @@
    (tools/slice_build.py --stage derive; slice_region.js / region.yml): an extract needs no refetch.
    heights (2026-12-23, read by tools/slice_tiles.js): the walls of a building the map gives no height, measured against the city's laser scan:
      { wall: [a, b]: a + b m a floor; none: [lo, hi] where it gives no floors either, by the building's hash; small: the same under 80 m2 }.
+     (Vienna, Washington) floors: [h1, h2, ...] in place of wall: the walls' height by the count of floors, 3 m a floor over the last;
+       area: [[m2, h], ...] in place of none and small: by the outline's area, straight lines between. What a zone leaves out stays as elsewhere.
      Without it a building is as tall as its floor tier (7 to 11 floors: 32 m), too tall where most stand at the tier's foot.
-     .ZONES · .zoneAt(lon, lat) · .sql(lonExpr, latExpr) (the pipeline's predicate) · .validate()
+     .ZONES · .zoneAt(lon, lat) · .wallOf(heights, floors, area, r) · .sql(lonExpr, latExpr) (the pipeline's predicate) · .validate()
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -39,7 +41,7 @@
   ];
   F.ZONES = [
     { id: 'rome_centro', label: 'Rome: the centro storico, the Forum, the Palatine, Trastevere', box: [12.462, 41.882, 12.506, 41.912] },
-    { id: 'vienna_innere', label: 'Vienna: the Innere Stadt and the Ring', box: [16.355, 48.199, 16.384, 48.218] },
+    { id: 'vienna_innere', label: 'Vienna: the Innere Stadt and the Ring', box: [16.355, 48.199, 16.384, 48.218], heights: { floors: [2.9, 8, 11.5, 17, 22, 23, 23, 23] } },
     { id: 'paris_centre', label: 'Paris: the Eiffel Tower and the Etoile to the Opera, the Louvre, the islands, the Marais, the Latin Quarter, Montmartre, the Gare de Lyon', box: [2.285, 48.838, 2.378, 48.892], heights: { wall: [2.5, 2.4], none: [14, 18], small: [8.5, 13.5] } },   /* (2026-12-23; before: 2.320-2.366, 48.846-48.866) */
     { id: 'london_core', label: 'London: Westminster, the Strand, the City', box: [-0.160, 51.494, -0.070, 51.5235] },   /* (2026-12-22: Mayfair, Buckingham Palace, the British Museum, the Tower) */
     { id: 'london_kensington', label: 'London: Knightsbridge, South Kensington, Belgravia', box: [-0.200, 51.489, -0.160, 51.508] },
@@ -53,7 +55,7 @@
     { id: 'manhattan_core', label: 'New York: Lower and Midtown Manhattan', box: [-74.020, 40.700, -73.965, 40.770] },
     { id: 'washington_mall', label: 'Washington: the White House, the Mall, the Capitol', box: [-77.054, 38.885, -77.000, 38.905] },
     { id: 'washington_tidal', label: 'Washington: the Tidal Basin, the Southwest', box: [-77.054, 38.876, -77.000, 38.885] },
-    { id: 'washington_dupont', label: 'Washington: Dupont Circle, Logan Circle, Embassy Row', box: [-77.054, 38.905, -77.020, 38.920] },
+    { id: 'washington_dupont', label: 'Washington: Dupont Circle, Logan Circle, Embassy Row', box: [-77.054, 38.905, -77.020, 38.920], heights: { area: [[35, 7.8], [60, 9.4], [100, 11.4], [150, 12.8], [300, 14.3]] } },
     { id: 'washington_georgetown', label: 'Washington: Georgetown', box: [-77.075, 38.900, -77.054, 38.916] },
     { id: 'washington_hill', label: 'Washington: Capitol Hill, Eastern Market', box: [-77.000, 38.878, -76.980, 38.900] },
     { id: 'budapest_core', label: 'Budapest: the Castle Hill, the Parliament, the Inner City', box: [19.030, 47.490, 19.062, 47.512] },
@@ -87,6 +89,19 @@
     for (var i = 0; i < F.ZONES.length; i++) { var b = F.ZONES[i].box; if (lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3]) return F.ZONES[i]; }
     return null;
   };
+  /* the walls (m) of a building with no height, by a zone's `heights`: its floors (0 or null: none known), its outline's area (m2), r 0-1 of its id's hash; null: the zone has no rule for it */
+  F.wallOf = function (Z, floors, area, r) {
+    if (floors > 0) {
+      if (Z.floors) { var n = Z.floors.length, f = Math.max(1, Math.round(floors)); return f <= n ? Z.floors[f - 1] : Z.floors[n - 1] + 3 * (f - n); }
+      return Z.wall ? Z.wall[0] + Z.wall[1] * floors : null;
+    }
+    if (Z.area) {
+      var A = Z.area, i = 0; if (!(area > A[0][0])) return A[0][1];
+      while (i < A.length - 1 && area > A[i + 1][0]) i++;
+      return i === A.length - 1 ? A[i][1] : A[i][1] + (A[i + 1][1] - A[i][1]) * (area - A[i][0]) / (A[i + 1][0] - A[i][0]);
+    }
+    var R = area < 80 ? Z.small : Z.none; return R ? R[0] + (R[1] - R[0]) * r : null;
+  };
   /* the pipeline's SQL predicate (07_seeds.sql): true where a building's point is in a zone */
   F.sql = function (lon, lat) {
     if (!F.ZONES.length) return 'FALSE';
@@ -99,6 +114,8 @@
       if (!z.id || seen[z.id]) bad.push('zone id: ' + z.id); seen[z.id] = 1;
       if (b.length !== 4 || !(b[0] < b[2] && b[1] < b[3])) bad.push(z.id + ': box');
       else if ((b[2] - b[0]) * (b[3] - b[1]) > 0.006) bad.push(z.id + ': larger than a center');
+      var Z = z.heights, up = function (a) { return a.every(function (v, i) { return v > 0 && (!i || v >= a[i - 1]); }); };
+      if (Z && ((Z.floors && !up(Z.floors)) || (Z.area && !up(Z.area.map(function (q) { return q[0]; }))) || (Z.none && !Z.small))) bad.push(z.id + ': heights');
     });
     return bad;
   };

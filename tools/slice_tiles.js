@@ -399,9 +399,9 @@ function make(id, A, D, release, pin, o) {
       const LE0 = REG.get(p.s.g), hk = LE0 && LE0.e.h > 0 ? LE0.e.h : 0;   /* (the registry's own height: a plinth under its kit) */
       const RF = !hk && !REG.has(p.s.g) && !HASP.has(p.s.g) ? inField(p.s.lon, p.s.lat) : null;
       let h = hk || (p.s.height > 0 ? p.s.height : Math.max(SF.TIER_FLOORS[(p.d >> 7) & 7] * 3.6 + (p.s.morph === 'historic_heritage' ? 2 : 0), p.s.floors > 0 ? 0 : Math.min(25, 6 + Math.sqrt(p.s.area || 0) / 4)));
-      /* (2026-12-23) a fidelity zone with heights of its own (data/fidelity.js: Paris, measured): the floors the map counts, not their tier; a protected building with no floors keeps its guess */
+      /* (2026-12-23) a fidelity zone with heights of its own (data/fidelity.js: Paris, Vienna, Dupont Circle, measured): the floors the map counts, not their tier; a protected building with no floors keeps its guess */
       const FZ = !hk && !(p.s.height > 0) && (!p.s.prot || p.s.floors > 0) && !REG.has(p.s.g) ? FIDELITY.zoneAt(p.s.lon, p.s.lat) : null;
-      if (FZ && FZ.heights) { const Z = FZ.heights, R = p.s.area < 80 ? Z.small : Z.none; h = p.s.floors > 0 ? Z.wall[0] + Z.wall[1] * p.s.floors : R[0] + (R[1] - R[0]) * ((h31(p.s.g) >>> 3) % 100) / 100; }
+      if (FZ && FZ.heights) { const zh = FIDELITY.wallOf(FZ.heights, p.s.floors, p.s.area, ((h31(p.s.g) >>> 3) % 100) / 100); if (zh != null) h = zh; }
       if (p.s.class === 'kiosk') h = p.s.height > 0 ? Math.min(h, p.s.height) : 3.6;   /* (stage 07: a park's small building) */
       /* (2026-12-23) a footprint under 25 m2 with no height and no word that it is a home: a kiosk, a shelter, a stair's head, a gate: one low storey, no house of 7 m */
       if (!hk && !(p.s.height > 0) && p.s.area > 0 && p.s.area < 25 && !p.s.role && !HASP.has(p.s.g) && HUT.test(p.s.class || '')) h = Math.min(h, 2.6 + Math.sqrt(p.s.area) / 8);
