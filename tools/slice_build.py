@@ -741,12 +741,15 @@ TIGER_NONE = ("(SELECT NULL::BIGINT AS tlid, NULL::VARCHAR AS street, NULL::INTE
 
 GHSL_NONE = "(SELECT NULL::INTEGER AS ix, NULL::INTEGER AS iy, NULL::DOUBLE AS b75, NULL::DOUBLE AS b20 WHERE false)"
 
-DERIVE = ['00_common.sql', '03_buildings.sql', '04_outbuildings.sql', '05_roads.sql', '06_addresses.sql', '07_seeds.sql', '08_places.sql', '09_landuse.sql', '09b_yards.sql', '10_parks.sql', '11_airports.sql']
+DERIVE = ['00_common.sql', '03_buildings.sql', '04_outbuildings.sql', '05_roads.sql', '06_addresses.sql', '07_seeds.sql', '08_places.sql', '09_landuse.sql', '09b_yards.sql', '09c_green.sql', '10_parks.sql', '11_airports.sql']
 
 # (2026-12-23, notes/A_nyc.md, round 5) the yards of stage 09b: where the rows and tenements stand with their backs to a yard: Manhattan with inner Brooklyn (data/vernacular.js's box of us_newyork);
 # within it, OFFICE: Midtown, the Financial District with Tribeca and Chinatown, SoHo: mostly paved
 YARDS = [(-74.026, 40.660, -73.915, 40.880)]
 YARDS_OFFICE = [(-74.010, 40.747, -73.965, 40.764), (-74.022, 40.700, -73.996, 40.7185), (-74.006, 40.7185, -73.9965, 40.7255)]
+
+# (2026-12-23, notes/A_paris.md) the green ground behind the houses, measured from the air (stage 09c): region -> tools/fixtures/green/<file>
+GREEN = {'g5_pariscenter': 'par.csv.gz'}
 
 
 def keep_zone_sql():
@@ -803,6 +806,9 @@ def derive(area, A, rel, data):
     for s in DERIVE:
         if s == '09b_yards.sql' and not yards:
             con.execute('CREATE OR REPLACE TEMP TABLE pk_yard (id VARCHAR, k VARCHAR, geom GEOMETRY)'); continue
+        if s == '09c_green.sql':
+            if A.get('unit_of') not in GREEN: continue
+            V['GREEN'] = os.path.join(ROOT, 'tools', 'fixtures', 'green', GREEN[A['unit_of']]).replace('\\', '/')
         run(con, s, V)
         if s == '06_addresses.sql': street_numbers(con, A, d, data, V)   # (G2: Russia's numbers by the register and made)
     counts = json.loads(con.execute("SELECT to_json(c) FROM counts c").fetchone()[0])

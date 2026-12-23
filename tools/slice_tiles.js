@@ -422,6 +422,7 @@ function make(id, A, D, release, pin, o) {
       if (!hk && !(p.s.height > 0) && (p.s.class === 'roof' || p.s.class === 'carport') && p.s.area < 5000 && !HASP.has(p.s.g)) h = Math.min(h, 4.4);
       if (!hk && !(p.s.height > 0) && FIDELITY.KNOWN[p.s.g.slice(0, 8)] && !REG.has(p.s.g)) h = FIDELITY.KNOWN[p.s.g.slice(0, 8)];   /* (2026-12-23: measured, building by building: data/fidelity.js) */
       if (p.s.class === 'boat') h = 1.2 + Math.sqrt(p.s.area || 0) / 14;   /* (stage 07: a moored boat: its deck; the page raises its cabin) */
+      if (p.s.class === 'raft') h = 0.9;   /* (a pontoon: a deck; a floating garden's is green) */
       const OFF = p.s.class === 'office' && !REG.has(p.s.g) && (!p.s.role || p.s.role === 'civic') && (p.s.floors >= 5 || p.s.height >= 18);   /* (2026-12-22: an office block with a firm's name on it, no public monument: the city's ordinary block, not its landmarks' marble and copper) */
       if (RF) { const gh = h31(p.s.g); h = Math.min(h, RF.h[0] + (RF.h[1] - RF.h[0]) * ((gh >>> 3) % 100) / 100); }
       const hp = HASP.has(p.s.g) ? 1 : undefined;   /* (a building with parts: its parts are drawn in its place; its footprint stays for picking and the plan view) */
@@ -429,6 +430,7 @@ function make(id, A, D, release, pin, o) {
          material; a dome or a spire raised as tiers over its walls, as a part's) */
       const bp = { render_height: Math.round(h * 10) / 10, class: OFF ? 'office' : p.s.role || p.s.class || (p.s.prot || p.s.morph === 'tower' ? 'civic' : 'building'), name: p.s.name || undefined, g: p.s.g, hp,
         roof: hk ? undefined : ROOF_SHAPES[p.s.rs] || undefined, rh: !hk && p.s.rh > 0 ? p.s.rh : undefined, rc: roofHexAt(p.s.rc, p.s.rm, p.s.lon, p.s.lat), rm: ROOF_MATS[p.s.rm] || undefined, colour: hexAt(p.s.fc, p.s.lon, p.s.lat, 'wallTags'), m: MATERIALS[p.s.fm] || undefined };
+      if (p.s.class === 'raft') { bp.colour = '#5f584c'; bp.rc = /^(l['’]île|jardin|garden)/i.test(p.s.name || '') || p.s.g.slice(0, 8) === '3c651db4' ? '#7d9460' : '#8d8371'; }   /* (the id: the fifth of the Seine's gardens, unnamed) */
       if (p.s.class === 'boat') { bp.colour = bp.colour || ['#2b3138', '#1f3b4d', '#4a2a26', '#2f4536', '#3a3a3a'][h31(p.s.g) % 5]; bp.rc = bp.rc || '#8d8371'; }
       if (!REG.has(p.s.g) && p.s.prot && !OFF && !bp.colour) {   /* (a city's landmark palette: data/landmarks.js AREAS) */
         let ar = null, bd = Infinity;
@@ -472,6 +474,7 @@ function make(id, A, D, release, pin, o) {
          with its two heights (z); a sloping piece is joined to no other */
       if (r.zp) {
         const pr = { class: r.class }; if (r.name) pr.name = r.name; if (r.ow) pr.ow = r.ow; if (r.z != null) pr.z = r.z;
+        if (r.class !== 'motorway' && RANGES) { ['lf', 'lt', 'rf', 'rt'].forEach(k => { if (r[k] != null) pr[k] = r[k]; }); if (r.lf != null || r.rf != null) ranged++; }   /* (an ordinary street's piece keeps its numbers) */
         const f = { type: 'line', geom: w, props: pr, minzoom: maxzoom, maxzoom }; if (r.z != null && (r.z >> 7) !== (r.z >> 1 & 63)) SLOPE.push(f); else addRoad(f); return;
       }
       if (r.nz) {

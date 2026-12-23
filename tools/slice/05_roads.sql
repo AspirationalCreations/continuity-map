@@ -97,6 +97,14 @@ COPY (SELECT s.id, s.omt AS c, s.omt = 'motorway' AND s.subclass = 'link' AS lin
   FROM seg s LEFT JOIN lvf f ON f.id = s.id
   WHERE s.omt = 'motorway' OR (s.omt NOT IN ('ferry', 'path') AND s.id IN (SELECT o.id FROM seg o JOIN mw ON ST_Intersects(o.g, mw.g) WHERE o.omt <> 'motorway'))
   ORDER BY s.id, ST_XMin(s.g), ST_YMin(s.g)) TO '${OUT}/levels.ndjson' (FORMAT json);
+-- (2026-12-23) the same for the ordinary streets: those flagged as a bridge or a tunnel, every street that meets one, every street that meets those
+-- (a ramp may run on into them), and the freeways that cross them
+CREATE OR REPLACE TEMP TABLE s0 AS SELECT s.id, s.g FROM seg s JOIN lvf f ON f.id = s.id WHERE s.omt IN ('trunk', 'primary', 'secondary', 'tertiary', 'minor');
+CREATE OR REPLACE TEMP TABLE s1 AS SELECT s.id, s.g FROM seg s WHERE s.omt IN ('trunk', 'primary', 'secondary', 'tertiary', 'minor') AND s.id IN (SELECT o.id FROM seg o JOIN s0 ON ST_Intersects(o.g, s0.g));
+COPY (SELECT s.id, s.omt AS c, s.subclass = 'link' AS link, f.fl, ST_AsGeoJSON(s.g) AS geom
+  FROM seg s LEFT JOIN lvf f ON f.id = s.id
+  WHERE s.omt IN ('motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor') AND s.id IN (SELECT o.id FROM seg o JOIN s1 ON ST_Intersects(o.g, s1.g))
+  ORDER BY s.id, ST_XMin(s.g), ST_YMin(s.g)) TO '${OUT}/levels_st.ndjson' (FORMAT json);
 -- the named roads an address can lie on (not rail, not ferries), with their names normalized
 CREATE OR REPLACE TABLE rd AS SELECT id, name, norm(name) AS ns, gm0 FROM roads WHERE name IS NOT NULL AND omt NOT IN ('rail', 'transit', 'ferry', 'path');
 
