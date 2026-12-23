@@ -314,6 +314,7 @@
     ['par', 'Église Saint-Eustache', 2.34515, 48.86339, 'church', 'gothic'],
     ['par', 'Église Saint-Roch', 2.33267, 48.86538, 'church', 'lime'],
     ['par', 'Théâtre du Châtelet', 2.34624, 48.85779, 'culture', 'limez'],
+    ['par', 'Tour Zamansky', 2.3555, 48.84687, 'university', 'metal'],   /* (2026-12-23: the map says #000000; IGN's orthophotos show pale metal mullions over gray glass) */
     ['par', 'Bourse de Commerce', 2.34283, 48.86282, 'culture', 'limeg'],
     ['par', 'Centre Georges Pompidou', 2.35244, 48.86053, 'museum', 'pompidou'],
     ['par', 'Banque de France', 2.33944, 48.86463, 'civic', 'lime'],

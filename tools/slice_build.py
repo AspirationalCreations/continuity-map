@@ -192,6 +192,8 @@ PARTS_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS building_id, NULL::
 ADDRESSES_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS number, NULL::VARCHAR AS street, NULL::VARCHAR AS src, "
                   "NULL::VARCHAR AS lic, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)")
 INFRA_NONE = "(SELECT NULL::VARCHAR AS subtype, NULL::VARCHAR AS class, NULL::INTEGER AS level, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)"
+AIRPORTS_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS class, NULL::INTEGER AS level, NULL::VARCHAR AS surface, NULL::VARCHAR AS ref, NULL::VARCHAR AS width, "
+                 "NULL::VARCHAR AS part, false AS disused, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)")
 COUNTY_LIST = 'https://www2.census.gov/geo/docs/reference/codes2020/national_county2020.txt'
 
 
@@ -737,7 +739,7 @@ TIGER_NONE = ("(SELECT NULL::BIGINT AS tlid, NULL::VARCHAR AS street, NULL::INTE
 
 GHSL_NONE = "(SELECT NULL::INTEGER AS ix, NULL::INTEGER AS iy, NULL::DOUBLE AS b75, NULL::DOUBLE AS b20 WHERE false)"
 
-DERIVE = ['00_common.sql', '03_buildings.sql', '04_outbuildings.sql', '05_roads.sql', '06_addresses.sql', '07_seeds.sql', '08_places.sql', '09_landuse.sql', '10_parks.sql']
+DERIVE = ['00_common.sql', '03_buildings.sql', '04_outbuildings.sql', '05_roads.sql', '06_addresses.sql', '07_seeds.sql', '08_places.sql', '09_landuse.sql', '10_parks.sql', '11_airports.sql']
 
 
 def keep_zone_sql():
@@ -782,6 +784,9 @@ def derive(area, A, rel, data):
     # (2026-12-13: the platforms and the parking lots; an extract from before has none)
     inf = os.path.join(d, 'infrastructure.parquet').replace('\\', '/')
     V['INFRA'] = ("read_parquet('%s')" % inf) if os.path.exists(inf) else INFRA_NONE
+    # (2026-12-23, notes/A_airports.md: the airports' ground; an extract from before has none; --themes airports)
+    af = os.path.join(d, 'airports.parquet').replace('\\', '/')
+    V['AIRPORTS'] = ("read_parquet('%s')" % af) if os.path.exists(af) else AIRPORTS_NONE
     V['_TYPED'] = typed(con, d)
     V['KEEP_ZONE'] = keep_zone_sql()   # (2026-12-12: the fidelity zones, data/fidelity.js: every footprint kept there)
     V['KEPT'] = kept_sql()   # (2026-12-22: data/fidelity.js's kept grounds)

@@ -103,3 +103,16 @@ COPY (
     AND ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON', 'LINESTRING')
     AND ST_Intersects(geometry, ST_Envelope((SELECT geom FROM a)))
 ) TO '${DIR}/infrastructure.parquet' (FORMAT parquet, COMPRESSION zstd);
+
+
+-- airports (2026-12-23, notes/A_airports.md; its own file: --themes airports fetches it alone, an area without it builds as before): the runways, taxiways,
+-- aprons, helipads and the grounds' outlines meeting the area's bbox grown by B (a runway's ends just past a cell's edge), whole; stage 11 draws them.
+-- Overture gives surface; the width, the number (ref), a displaced threshold and what is out of use are OpenStreetMap's tags (source_tags)
+COPY (
+  SELECT id, class, level, surface, source_tags['ref'] AS ref, source_tags['width'] AS width, source_tags['runway'] AS part,
+    coalesce(source_tags['disused'] = 'yes' OR source_tags['abandoned'] = 'yes' OR source_tags['disused:aeroway'] IS NOT NULL OR source_tags['abandoned:aeroway'] IS NOT NULL, false) AS disused, geometry
+  FROM read_parquet(${F_INFRASTRUCTURE})
+  WHERE bbox.xmin <= ${X1} + ${B} AND bbox.xmax >= ${X0} - ${B} AND bbox.ymin <= ${Y1} + ${B} AND bbox.ymax >= ${Y0} - ${B}
+    AND subtype = 'airport' AND (class IN ('runway', 'taxiway', 'taxilane', 'stopway', 'apron', 'helipad', 'heliport', 'airstrip') OR class LIKE '%airport')
+    AND ST_Intersects(geometry, ST_Buffer(ST_Envelope((SELECT geom FROM a)), ${B}))
+) TO '${DIR}/airports.parquet' (FORMAT parquet, COMPRESSION zstd);
