@@ -14,6 +14,7 @@
             casement, curtain, none…), bay (m), floor and ground (m: its storeys' and its ground floor's height, where the style's guess is wrong) }
      roof   { shape ('hipped': the skeleton over its outline; 'flat'), mat (slate, terracotta, metal_roof, tile_gray,
             membrane), col, pitch (deg), rise (m), flat (the color of its parts' flat tops, over the map's) }
+     noHomes  the building's GERS id, where its seed reads as housing and it is none (an arena, a hotel): tools/heroes_homeless.js finds its seed
      dir    compass deg the outline's long side points to (its kit's frame: +u toward it; +v is to its right)
      h      the outline's own height (m) over the map's: a low plinth where the kit is the building (the pyramids)
      kit    tier 3's pieces (ui/ui_map_mesh.js hero()): { t: 'tower' | 'dome' | 'block' | 'spire' | 'portico' |
@@ -90,6 +91,17 @@
       wall: { col: '#f6f4ee', mat: 'plaster', win: 'classical', floor: 4.4, ground: 4.4 }, roof: { shape: 'flat', mat: 'membrane', col: '#cfd0cc', bal: 0.9 } },
     { id: 'was_west_colonnade', label: 'The West Colonnade of the White House', at: [-77.03701, 38.89769], r: 60, name: '^West Colonnade$', cls: 'palace',
       wall: { col: '#f4f1ea', mat: 'plaster', win: 'tall', floor: 4.5 }, roof: { shape: 'flat', mat: 'membrane', col: '#a68676' } },   /* (its roof terrace's pale terracotta, the orthophoto's) */
+    /* (2026-12-23) four of Washington's big modern buildings, the map's own outlines in their real colors: the hotel of 1965's two curves of white precast,
+       a deep window in every frame (the Library of Congress's photograph of 2010); the arena of 1997's gray panels and glass (its photograph);
+       the convention center of 2003 and the mall and hotel of 1991 at Friendship Heights: their roofs and rose parapets off the orthophoto, their walls an estimate */
+    { id: 'was_hilton', label: 'The hotel on Connecticut Avenue, Washington', at: [-77.044905, 38.91651], noHomes: 'd93b3557-362b-4181-8cb1-c594c90b951d', cls: 'hotel',
+      wall: { col: '#e8e6df', mat: 'plaster', win: 'grid', bay: 4, floor: 3.2, ground: 5 }, roof: { shape: 'flat', mat: 'membrane', col: '#b7b6b0' } },
+    { id: 'was_arena', label: 'The arena on 7th Street, Washington', at: [-77.020944, 38.898084], noHomes: '509e0be2-fc49-41b7-90c1-a1b1418b1c6f', cls: 'culture',
+      wall: { col: '#cdc8bc', mat: 'panel', win: 'curtain', bay: 5, floor: 5.5, ground: 5 }, roof: { shape: 'flat', mat: 'membrane', col: '#dcdad4' } },
+    { id: 'was_convention', label: 'The convention center, Washington', at: [-77.023006, 38.905074], cls: 'culture',
+      wall: { col: '#d6cdbc', mat: 'panel', win: 'curtain', bay: 5, floor: 6, ground: 5 }, roof: { shape: 'flat', mat: 'membrane', col: '#dddcd7' } },
+    { id: 'was_friendship', label: 'The mall and hotel at Wisconsin and Western Avenues, Washington', at: [-77.084855, 38.960445], cls: 'hotel',
+      wall: { col: '#d3ab9e', mat: 'panel', win: 'panel', bay: 3.6 }, roof: { shape: 'flat', mat: 'membrane', col: '#c4b3a9' } },
     /* ---- Moscow: St. Basil's (its nine onions mapped as slices: drawn smooth, each its own glazes) */
     { id: 'mos_basil', label: 'St. Basil\'s Cathedral, Moscow', at: [37.62309, 55.75249], r: 150, name: '^Собор Василия Блаженного$', cls: 'cathedral',
       wall: { col: '#b5463c', mat: 'brick_red', win: 'small' }, roof: { mat: 'metal_roof', col: '#4f7a5a' },
