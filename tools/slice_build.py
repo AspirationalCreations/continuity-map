@@ -123,7 +123,7 @@ REGIONS = {
     'g5_joburg':   dict(label='Johannesburg (africa_southern)', country='ZA', region=None, subtype='cell', style='generic', prefix='jb',
                         box=(28.0, -26.17, 28.03, -26.15), cells=1000000),
     'g5_vienna':   dict(label='Innere Stadt, Vienna (central_europe: the Hofburg)', country='AT', region=None, subtype='cell', style='generic', prefix='vi',
-                        box=(16.352, 48.198, 16.382, 48.216), cells=1000000),
+                        box=(16.352, 48.1965, 16.386, 48.216), cells=1000000),
     'g5_innsbruck': dict(label='Innsbruck (central_europe: the Alps\' terrain)', country='AT', region=None, subtype='cell', style='generic', prefix='ib',
                         box=(11.36, 47.25, 11.43, 47.28), cells=1000000),
     'g5_hallstatt': dict(label='Hallstatt (central_europe: a village under a mountain)', country='AT', region=None, subtype='cell', style='generic', prefix='hs',
