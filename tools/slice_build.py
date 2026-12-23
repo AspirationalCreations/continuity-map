@@ -301,6 +301,8 @@ def typed(con, d):
         if f == 'segments.parquet':
             for k in ('rail_flags', 'road_flags'):
                 if k not in cols: out[q] = '(SELECT *, CAST(NULL AS STRUCT("values" VARCHAR[], "between" DOUBLE[])[]) AS %s FROM %s)' % (k, out.get(q, q))
+            # (2026-12-23: an extract without the one-way streets: none known, their markings as before; --themes segments)
+            if 'oneway' not in cols: out[q] = '(SELECT *, false AS oneway FROM %s)' % out.get(q, q)
     return out
 
 

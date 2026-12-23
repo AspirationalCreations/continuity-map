@@ -418,10 +418,14 @@ function make(id, A, D, release, pin, o) {
         if (maxzoom >= 13) addRoad({ type: 'line', geom: w, props: { class: r.class, brunnel: r.brunnel }, minzoom: Math.max(13, mz), maxzoom });
         return;
       }
-      if (!(r.name && NZ[r.class] != null)) { addRoad({ type: 'line', geom: w, props: { class: r.class }, minzoom: mz, maxzoom }); return; }
+      /* (2026-12-23) a one-way street says so at the max zoom (ow: its markings; the lower zooms keep one line) */
+      const ow = r.ow ? { ow: 1 } : null;
+      if (!(r.name && NZ[r.class] != null)) {
+        if (ow) { if (mz < maxzoom) addRoad({ type: 'line', geom: w, props: { class: r.class }, minzoom: mz, maxzoom: maxzoom - 1 }); addRoad({ type: 'line', geom: w, props: { class: r.class, ow: 1 }, minzoom: maxzoom, maxzoom }); return; }
+        addRoad({ type: 'line', geom: w, props: { class: r.class }, minzoom: mz, maxzoom }); return; }
       /* (0.8.9, G1: a named road's name on its own line in transportation, from the zoom its name shows: no second copy
          of the line in a layer of names; the address ranges at the max zoom) */
-      const pr = { class: r.class, name: r.name }, full = Object.assign({}, pr);
+      const pr = { class: r.class, name: r.name }, full = Object.assign({}, pr, ow);
       if (RANGES) ['lf', 'lt', 'rf', 'rt'].forEach(k => { if (r[k] != null) full[k] = r[k]; });
       if (full.lf != null || full.rf != null) ranged++;
       const nz = Math.max(mz, Math.min(NZ[r.class], maxzoom));
