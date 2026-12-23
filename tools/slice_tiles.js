@@ -143,8 +143,10 @@ const MATERIALS = { stone: 1, brick: 2, concrete: 3, glass: 4, metal: 5, plaster
 const TAGGED = LM_AREAS.filter(a => a.tags || a.wallTags || a.mute);
 function hexAt(c, lon, lat, k) {
   const h = hexOf(c); if (!h || !TAGGED.length) return h;
-  const a = TAGGED.find(a => (a[k || 'tags'] || {})[h.toLowerCase()] && Math.hypot((lon - a.at[0]) * 111320 * Math.cos(a.at[1] * Math.PI / 180), (lat - a.at[1]) * 111320) < a.r);
-  if (a) return (a[k || 'tags'] || {})[h.toLowerCase()];
+  /* (2026-12-23) the city's table goes by the color as it is tagged, before hexOf reads a pure one as a material (London's #ffff00 walls came out gold) */
+  const w = String(c).trim().toLowerCase(), g = a => (a[k || 'tags'] || {})[w] || (a[k || 'tags'] || {})[h.toLowerCase()];
+  const a = TAGGED.find(a => g(a) && Math.hypot((lon - a.at[0]) * 111320 * Math.cos(a.at[1] * Math.PI / 180), (lat - a.at[1]) * 111320) < a.r);
+  if (a) return g(a);
   const m = TAGGED.find(a => a.mute && Math.hypot((lon - a.at[0]) * 111320 * Math.cos(a.at[1] * Math.PI / 180), (lat - a.at[1]) * 111320) < a.r);   /* (AREAS' mute: seed_format.js muted) */
   return m ? SF.muted(h, m.mute) : h;
 }
@@ -526,10 +528,11 @@ function make(id, A, D, release, pin, o) {
      end to end; in that order in a tile (the later over the earlier), at the max zoom only */
   let nGround = 0;
   if (PARKS && D.ground && D.ground.length) {
-    const WK = []; nGround = D.ground.length;
-    'gltcyb'.split('').forEach(k => D.ground.forEach(r => {
+    const WK = []; nGround = D.ground.reduce((n, r) => n + (r.k !== 'r' || o.rest ? 1 : 0), 0);
+    /* (k 'r', the rest of a half mapped park: a lawn under all else, only in a region with `parkRest`, tools/slice_region.js; left out elsewhere) */
+    (o.rest ? 'grltcyb' : 'gltcyb').split('').forEach(k => D.ground.forEach(r => {
       if (r.k !== k) return; const g = geo(r.geom); if (!g) return;
-      (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []).filter(pl => !inGone(pl[0])).forEach(pl => T.add('ground', { type: 'polygon', geom: pl.map(rr => rr.map(p => W.lonLatToWorld(p[0], p[1]))), props: { k }, minzoom: maxzoom, maxzoom }));
+      (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []).filter(pl => !inGone(pl[0])).forEach(pl => T.add('ground', { type: 'polygon', geom: pl.map(rr => rr.map(p => W.lonLatToWorld(p[0], p[1]))), props: { k: k === 'r' ? 'l' : k }, minzoom: maxzoom, maxzoom }));
     }));
     D.ground.forEach(r => {
       if (r.k !== 'w') return; const g = geo(r.geom); if (!g) return;

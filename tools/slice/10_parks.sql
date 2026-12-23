@@ -74,6 +74,14 @@ WHERE NOT h.wild AND h.m2 BETWEEN 400 AND 1000000 AND coalesce(x.a, 0) < 0.1 * h
 CREATE OR REPLACE TEMP TABLE pk_bcut AS SELECT b.id, ST_Union_Agg(c.g) AS g FROM pk_bare b JOIN (SELECT g FROM pk_area UNION ALL SELECT g FROM pk_wat UNION ALL SELECT g FROM pk_sq) c
   ON ST_Intersects(b.g, c.g) GROUP BY b.id;
 CREATE OR REPLACE TEMP TABLE pk_self AS SELECT b.id, CASE WHEN c.g IS NULL THEN b.g ELSE ST_Difference(b.g, c.g) END AS g FROM pk_bare b LEFT JOIN pk_bcut c ON c.id = b.id;
+-- k 'r' the rest (2026-12-23, notes/A_london.md): a park with only some of its grass mapped (under 60% of it a lawn, a bed or a field; the 1 km2 and more that pk_bare leaves too) showed
+-- its lawns beside a paler green. Its whole ground less the water, the squares' paving and the gravel gardens goes under everything mapped. Only for the regions that ask for it
+-- (slice_region.js `parkRest`: where the walks are paved, so what is left is grass; in Paris and Vienna it is gravel under trees): the tiler leaves it out elsewhere, not a byte changes
+CREATE OR REPLACE TEMP TABLE pk_rest AS SELECT h.id, h.g FROM pk_host h LEFT JOIN pk_hl x ON x.id = h.id
+WHERE NOT h.wild AND h.m2 >= 400 AND coalesce(x.a, 0) < 0.6 * h.m2 AND h.id NOT IN (SELECT id FROM pk_gr UNION ALL SELECT id FROM pk_bare);
+CREATE OR REPLACE TEMP TABLE pk_rcut AS SELECT b.id, ST_Union_Agg(c.g) AS g FROM pk_rest b JOIN (SELECT g FROM pk_wat UNION ALL SELECT g FROM pk_sq UNION ALL SELECT g FROM pk_gr) c
+  ON ST_Intersects(b.g, c.g) GROUP BY b.id;
+CREATE OR REPLACE TEMP TABLE pk_restg AS SELECT b.id, CASE WHEN c.g IS NULL THEN b.g ELSE ST_Difference(b.g, c.g) END AS g FROM pk_rest b LEFT JOIN pk_rcut c ON c.id = b.id;
 -- the stubs: a piece under 10 m with a loose end
 CREATE OR REPLACE TEMP TABLE pk_end AS SELECT n, round(ST_X(p), 1) AS x, round(ST_Y(p), 1) AS y FROM (SELECT n, ST_StartPoint(g) AS p FROM pk_ln UNION ALL SELECT n, ST_EndPoint(g) FROM pk_ln);
 CREATE OR REPLACE TEMP TABLE pk_loose AS SELECT n FROM pk_end e JOIN (SELECT x, y FROM pk_end GROUP BY x, y HAVING count(*) = 1) o ON o.x = e.x AND o.y = e.y;
@@ -83,6 +91,7 @@ CREATE OR REPLACE TEMP TABLE pk_out AS
 SELECT 'w' AS k, CASE class WHEN 'path' THEN 1 WHEN 'footway' THEN 2 WHEN 'cycleway' THEN 3 ELSE 4 END AS c, id, ST_Simplify(g, 0.4) AS g FROM pk_ln
 UNION ALL SELECT k, NULL, id, geom FROM (SELECT k, id, unnest(ST_Dump(ST_SimplifyPreserveTopology(g, 0.5))).geom AS geom FROM pk_area) WHERE ST_GeometryType(geom) = 'POLYGON' AND ST_Area(geom) >= 12
 UNION ALL SELECT 'l', NULL, id, geom FROM (SELECT id, unnest(ST_Dump(ST_SimplifyPreserveTopology(g, 1))).geom AS geom FROM pk_self) WHERE ST_GeometryType(geom) = 'POLYGON' AND ST_Area(geom) >= 100
+UNION ALL SELECT 'r', NULL, id, geom FROM (SELECT id, unnest(ST_Dump(ST_SimplifyPreserveTopology(g, 1))).geom AS geom FROM pk_restg) WHERE ST_GeometryType(geom) = 'POLYGON' AND ST_Area(geom) >= 100
 UNION ALL SELECT 'g', NULL, id, geom FROM (SELECT id, unnest(ST_Dump(ST_SimplifyPreserveTopology(g, 0.5))).geom AS geom FROM pk_gr) WHERE ST_GeometryType(geom) = 'POLYGON' AND ST_Area(geom) >= 100
 UNION ALL SELECT k, NULL, id, geom FROM pk_yard WHERE ST_GeometryType(geom) = 'POLYGON';   -- (2026-12-23: stage 09b, New York's yards; empty elsewhere)
 COPY (
@@ -91,4 +100,5 @@ COPY (
 ) TO '${OUT}/ground.ndjson' (FORMAT json);
 CREATE OR REPLACE TABLE counts AS SELECT *, (SELECT count(*) FROM pk_out WHERE k = 'w') AS park_walks, (SELECT round(sum(ST_Length(g)) / 1000, 1) FROM pk_out WHERE k = 'w') AS park_walk_km,
   (SELECT count(*) FROM pk_out WHERE k = 'l') AS park_lawns, (SELECT count(*) FROM pk_out WHERE k = 'b') AS park_beds, (SELECT count(*) FROM pk_out WHERE k = 'y') AS park_playgrounds,
-  (SELECT count(*) FROM pk_out WHERE k IN ('t', 'c')) AS park_pitches, (SELECT count(*) FROM pk_out WHERE k = 'g') AS park_gravel FROM counts;
+  (SELECT count(*) FROM pk_out WHERE k IN ('t', 'c')) AS park_pitches, (SELECT count(*) FROM pk_out WHERE k = 'g') AS park_gravel,
+  (SELECT count(*) FROM pk_out WHERE k = 'r') AS park_rest FROM counts;

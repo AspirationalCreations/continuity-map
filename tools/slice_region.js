@@ -40,7 +40,7 @@ const REGIONS = {
   dc: { label: 'Washington, DC', style: 'us', country: 'US', region: 'US-DC' },
   rome: { label: 'Rome', style: 'generic', country: 'IT', region: null },
   berlin: { label: 'Berlin', style: 'generic', country: 'DE', region: null },
-  london: { label: 'London', style: 'generic', country: 'GB', region: null, city: true },   /* (2026-12-22: notes/A_london.md) */
+  london: { label: 'London', style: 'generic', country: 'GB', region: null, city: true, parkRest: true },   /* (2026-12-22: notes/A_london.md; parkRest: a half mapped park's other ground is lawn, 10_parks.sql) */
   /* G5's test areas (a look each; tools/slice_build.py's REGIONS) */
   g5_concord: { label: 'Concord, Massachusetts', style: 'us', country: 'US', region: 'US-MA' },
   g5_athens: { label: 'Athens, Georgia', style: 'us', country: 'US', region: 'US-GA' },
@@ -301,7 +301,7 @@ function tiles(rg, work, release) {
       const bounds = [Math.max(tb[0], grp.bounds[0]), Math.max(tb[1], grp.bounds[1]), Math.min(tb[2], grp.bounds[2]), Math.min(tb[3], grp.bounds[3])];
       const keep = (z, x, y) => z >= BZ && (x >> (z - BZ)) === bx && (y >> (z - BZ)) === by;
       const D = loadBucket(path.join(gd, k)); D.ex = { bbox: bounds, km2: 1 }; D.der = {};
-      const r = ST.make(rg + '_' + g, A, D, release, null, { maxzoom, names: grp.names, bounds, keep, tilesOnly: true, city: g === 'z14' });
+      const r = ST.make(rg + '_' + g, A, D, release, null, { maxzoom, names: grp.names, bounds, keep, tilesOnly: true, city: g === 'z14', rest: !!REGIONS[rg].parkRest });
       writeTiles(f, r.tiles); fs.writeFileSync(path.join(gd, k, 'counts.json'), JSON.stringify(r.counts));
       if (n % 25 === 0 || n === ks.length) console.log('  ' + g + ': ' + n + '/' + ks.length + ' buckets, ' + Math.round((Date.now() - t0) / 1000) + ' s');
     }
