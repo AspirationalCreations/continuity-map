@@ -88,6 +88,8 @@
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
     return h.toString(36);
   };
+  /* names of the map that this world never gave (2026-12-23): given after the divergence for what did not happen here. No label, no search row */
+  L.UNNAMED = ['Boris Nemtsov Plaza'];   /* (Wisconsin Avenue before the Soviet Embassy, named in 2018 for the politician killed in Moscow in 2015) */
   L.hidden = function () { var o = []; L.entries().forEach(function (e) { (e.hide || []).forEach(function (g) { o.push(g); }); }); return o; };
   L.hiddenParts = function () { return L.hidden().map(L.shortId); };
   /* (single parts a lore entry takes away, by their own GERS ids: `hideParts` (the Reichstag's 1999 dome)) */
