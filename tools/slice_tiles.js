@@ -395,6 +395,8 @@ function make(id, A, D, release, pin, o) {
       if (p.s.class === 'kiosk') h = p.s.height > 0 ? Math.min(h, p.s.height) : 3.6;   /* (stage 07: a park's small building) */
       /* (2026-12-23) a footprint under 25 m2 with no height and no word that it is a home: a kiosk, a shelter, a stair's head, a gate: one low storey, no house of 7 m */
       if (!hk && !(p.s.height > 0) && p.s.area > 0 && p.s.area < 25 && !p.s.role && !HASP.has(p.s.g) && HUT.test(p.s.class || '')) h = Math.min(h, 2.6 + Math.sqrt(p.s.area) / 8);
+      /* (2026-12-23) a roof on posts with no height (a platform's, a filling station's, a carport): a canopy, no house of five floors; the great train sheds (5,000 m2 and more) keep theirs */
+      if (!hk && !(p.s.height > 0) && (p.s.class === 'roof' || p.s.class === 'carport') && p.s.area < 5000 && !HASP.has(p.s.g)) h = Math.min(h, 4.4);
       if (p.s.class === 'boat') h = 1.2 + Math.sqrt(p.s.area || 0) / 14;   /* (stage 07: a moored boat: its deck; the page raises its cabin) */
       const OFF = p.s.class === 'office' && !REG.has(p.s.g) && (!p.s.role || p.s.role === 'civic') && (p.s.floors >= 5 || p.s.height >= 18);   /* (2026-12-22: an office block with a firm's name on it, no public monument: the city's ordinary block, not its landmarks' marble and copper) */
       if (RF) { const gh = h31(p.s.g); h = Math.min(h, RF.h[0] + (RF.h[1] - RF.h[0]) * ((gh >>> 3) % 100) / 100); }
@@ -539,7 +541,8 @@ function make(id, A, D, release, pin, o) {
        wholly inside one is left as it was; the parks' own lawns are drawn over the pavement (the layer 'ground'). */
     if (o && o.city) {
       /* (London, 2026-12-23: its terraces stand in back gardens, so outside the City and the West End only ground built over nearly half counts as a core) */
-      const ldn = (ix, iy) => { const L = (ix + 0.5) * cw * 360 - 180, B = Math.atan(Math.sinh(Math.PI * (1 - 2 * (iy + 0.5) * cw))) * 180 / Math.PI; return L > -0.21 && L < -0.05 && B > 51.47 && B < 51.545 && !(L > -0.155 && L < -0.072 && B > 51.505 && B < 51.5235); };
+      const ldn = (ix, iy) => { const L = (ix + 0.5) * cw * 360 - 180, B = Math.atan(Math.sinh(Math.PI * (1 - 2 * (iy + 0.5) * cw))) * 180 / Math.PI; if (L > -77.13 && L < -76.90 && B > 38.78 && B < 39.0) return !(L > -77.052 && L < -77.008 && B > 38.893 && B < 38.9095);   /* (Washington's rowhouses likewise, outside its downtown) */
+        return L > -0.21 && L < -0.05 && B > 51.47 && B < 51.545 && !(L > -0.155 && L < -0.072 && B > 51.505 && B < 51.5235); };
       const CORE = 0.27, CORE_L = 0.45, R = 8, F = new Map(), WET = new Set(), NB = new Map(), key = (x, y) => x + ',' + y;
       const cells = (pl, fn) => {   /* (the cells whose middles a polygon holds, its holes out: even-odd along each row) */
         const P = pl.map(r => r.map(q => { const w = W.lonLatToWorld(q[0], q[1]); return [w[0] / cw - 0.5, w[1] / cw - 0.5]; }));

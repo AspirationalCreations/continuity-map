@@ -59,6 +59,9 @@ SELECT *,
     WHEN role IN ('historic', 'historic_site') AND prot OR coalesce(class, '') IN ('castle') THEN 'historic_heritage'
     WHEN prot THEN 'civic_institutional'
     WHEN id IN (SELECT id FROM park_hut) THEN 'commercial_retail'
+    -- (2026-12-23) what the map names as no house is none, however many floors it has: no home for sale in a parking garage, a station or a shed
+    WHEN coalesce(class, '') IN ('train_station', 'transportation', 'stadium', 'grandstand', 'sports_hall', 'sports_centre', 'pavilion', 'toilets') THEN 'civic_institutional'
+    WHEN coalesce(class, '') IN ('parking', 'garage', 'garages', 'carport', 'roof', 'service', 'shed', 'shelter', 'outbuilding', 'boathouse', 'bridge_structure', 'transformer_tower') THEN 'heavy_industrial'
     WHEN coalesce(height, 0) >= 50 OR coalesce(floors, 0) >= 16 THEN 'tower'
     WHEN subtype = 'industrial' OR coalesce(class, '') IN ('industrial', 'warehouse', 'storage_tank', 'hangar') THEN 'heavy_industrial'
     WHEN subtype = 'agricultural' OR coalesce(class, '') IN ('barn', 'farm_auxiliary', 'greenhouse', 'stable', 'cowshed', 'silo') THEN 'agricultural'
@@ -82,11 +85,11 @@ COPY (
          -- (2026-12-13: and a building its mappers modeled in parts, named or not: the White House's North Portico, its
          -- columns and its slab, is a building of its own; a seed in its place hid them)
          CASE WHEN coalesce(gh.b20, 0) > 0 THEN round(least(1.0, gh.b75 / gh.b20), 4) ELSE 0 END AS r75, n.n AS a, n.street AS st, n.how, coalesce(s.name, s.pname) AS name, s.role, CASE WHEN s.id IN (SELECT id FROM boat) THEN 'boat' WHEN s.id IN (SELECT id FROM park_hut) THEN 'kiosk' ELSE s.class END AS class,
-         CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR s.id IN (SELECT id FROM boat) OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN ST_AsGeoJSON(ST_SimplifyPreserveTopology(s.g, 0.000004)) END AS foot,
+         CASE WHEN s.prot OR s.morph = 'tower' OR s.height >= 50 OR s.floors >= 16 OR s.has_parts OR ${KEEP_ZONE} OR s.id IN (SELECT id FROM boat) OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN ST_AsGeoJSON(ST_SimplifyPreserveTopology(s.g, 0.000004)) END AS foot,
          -- (a kept footprint's map attributes: its roof's shape, height, color and material, its facade's color and material)
-         CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN s.rsh END AS rs, CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN round(s.roof_height, 1) END AS rh,
-         CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN s.roof_color END AS rc, CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN s.roof_material END AS rm,
-         CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN s.facade_color END AS fc, CASE WHEN s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN s.facade_material END AS fm
+         CASE WHEN s.prot OR s.morph = 'tower' OR s.height >= 50 OR s.floors >= 16 OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN s.rsh END AS rs, CASE WHEN s.prot OR s.morph = 'tower' OR s.height >= 50 OR s.floors >= 16 OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN round(s.roof_height, 1) END AS rh,
+         CASE WHEN s.prot OR s.morph = 'tower' OR s.height >= 50 OR s.floors >= 16 OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN s.roof_color END AS rc, CASE WHEN s.prot OR s.morph = 'tower' OR s.height >= 50 OR s.floors >= 16 OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN s.roof_material END AS rm,
+         CASE WHEN s.prot OR s.morph = 'tower' OR s.height >= 50 OR s.floors >= 16 OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN s.facade_color END AS fc, CASE WHEN s.prot OR s.morph = 'tower' OR s.height >= 50 OR s.floors >= 16 OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000) THEN s.facade_material END AS fm
   FROM seeds s LEFT JOIN snum n USING (id)
     LEFT JOIN ${GHSL} gh ON gh.ix = floor((s.lon - ${GX0}) / ${GRES}) AND gh.iy = floor((${GY0} - s.lat) / ${GRES})
   ORDER BY s.id
@@ -104,7 +107,7 @@ COPY (
          -- are mapped to the decimeter) is thickened to it, or the tiles' grid (~0.3 m at zoom 13) drops it
          ST_AsGeoJSON(ST_SimplifyPreserveTopology(CASE WHEN ST_IsEmpty(ST_Buffer(p.geometry, -0.0000025)) THEN ST_Buffer(p.geometry, 0.0000025, 2) ELSE p.geometry END, 0.000004)) AS foot
   FROM ${PARTS} p JOIN seeds s ON s.id = p.building_id
-  WHERE (s.prot OR s.morph = 'tower' OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000)) AND p.geometry IS NOT NULL AND s.id NOT IN (SELECT id FROM boat)   -- (a boat's parts have no heights)
+  WHERE (s.prot OR s.morph = 'tower' OR s.height >= 50 OR s.floors >= 16 OR s.has_parts OR ${KEEP_ZONE} OR (coalesce(s.class, '') = 'roof' AND s.area >= 5000)) AND p.geometry IS NOT NULL AND s.id NOT IN (SELECT id FROM boat)   -- (a boat's parts have no heights)
   UNION ALL
   -- (2026-12-15, Helsinki) a train shed: a footprint of class 'roof' (an open roof on posts) of 5,000 m2 and more with
   -- no parts of its own is its own raised part, a 0.5 m slab at its height (7.5 m where the map gives none, 4-25 m):
