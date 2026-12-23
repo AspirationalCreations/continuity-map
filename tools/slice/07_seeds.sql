@@ -60,7 +60,7 @@ SELECT *,
     WHEN prot THEN 'civic_institutional'
     WHEN id IN (SELECT id FROM park_hut) THEN 'commercial_retail'
     -- (2026-12-23) what the map names as no house is none, however many floors it has: no home for sale in a parking garage, a station or a shed
-    WHEN coalesce(class, '') IN ('train_station', 'transportation', 'stadium', 'grandstand', 'sports_hall', 'sports_centre', 'pavilion', 'toilets') THEN 'civic_institutional'
+    WHEN coalesce(class, '') IN ('train_station', 'transportation', 'stadium', 'grandstand', 'sports_hall', 'sports_centre', 'pavilion', 'toilets', 'dormitory') THEN 'civic_institutional'
     WHEN coalesce(class, '') IN ('parking', 'garage', 'garages', 'carport', 'roof', 'service', 'shed', 'shelter', 'outbuilding', 'boathouse', 'bridge_structure', 'transformer_tower') THEN 'heavy_industrial'
     -- (2026-12-23) an office block or a hotel is no housing either, tall or in a row; nor is a tall works, silo or shop
     WHEN coalesce(class, '') IN ('office', 'hotel') THEN 'commercial_retail'
@@ -70,7 +70,7 @@ SELECT *,
     WHEN subtype = 'agricultural' OR coalesce(class, '') IN ('barn', 'farm_auxiliary', 'greenhouse', 'stable', 'cowshed', 'silo') THEN 'agricultural'
     WHEN subtype = 'commercial' OR coalesce(class, '') IN ('commercial', 'retail', 'office', 'supermarket', 'hotel', 'kiosk') THEN
       CASE WHEN coalesce(floors, 1) >= 2 AND touch > 0 THEN 'main_street' ELSE 'commercial_retail' END
-    WHEN coalesce(class, '') IN ('apartments', 'dormitory') OR coalesce(floors, 0) >= 5 THEN
+    WHEN coalesce(class, '') = 'apartments' OR coalesce(floors, 0) >= 5 THEN
       CASE WHEN touch > 0 AND coalesce(floors, 0) < 9 THEN 'perimeter_block' ELSE 'modernist_slab' END
     WHEN holes > 0 AND area >= 300 THEN 'courtyard_compound'
     WHEN touch > 0 AND area < 400 THEN CASE WHEN has_ob THEN 'attached_rowhouse_ob' ELSE 'attached_rowhouse' END
