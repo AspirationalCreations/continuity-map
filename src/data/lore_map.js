@@ -59,19 +59,13 @@
       ] },
     /* the White House's East Wing: the 2025 ballroom (OpenStreetMap's "State Ballroom", its site from the East Wing to
        the south lawn's drive) never built in this world; the East Wing of 1942 (two storeys and its balustrade, the
-       lower entrance hall on the east) stands as it did; the East Colonnade is the White House model's (data/heroes.js, 2026-12-22). Traced from the
+       lower entrance hall on the east) stands as it did: a hero model, was_eastwing (data/heroes.js, 2026-12-23), as the East Colonnade is the White House's. Traced from the
        District of Columbia's 2023 orthophoto (8 cm, OCTO); heights from photos (the residence's 18 m, the West Wing's) */
     { id: 'wh_east_wing', label: 'The White House\'s East Wing of 1942 and its Rose Garden lawn, no ballroom', on: true, status: 'decided',
       why: 'The creator, 2026-12-13 (decided): no ballroom; the East Wing of 1942 stands in 2035.',
       hide: ['84101627-a8b4-4d6b-b506-be9a79a1b8d7'],   /* (the State Ballroom) */
       lawn: [[[-77.0372768, 38.8973484], [-77.0368847, 38.8973484], [-77.0368847, 38.8975967], [-77.0372768, 38.8975967]],   /* (the Rose Garden's lawn, paved in 2025) */
-        [[-77.03607, 38.896937], [-77.035146, 38.896937], [-77.035146, 38.897655], [-77.03607, 38.897655]]],   /* (the East Garden and the lawn south of the East Wing: the archive paves the ballroom's crowd) */
-      build: [
-        { name: 'East Wing', mesh: true, lm: { cls: 'palace', wall: { col: '#fbfaf6', mat: 'plaster', win: 'classical', floor: 4.5, ground: 4.5 }, roof: { shape: 'flat', mat: 'metal_roof', col: '#c8cac6', bal: 1.0 } },
-          parts: [
-            { foot: [[-77.03579, 38.897772], [-77.03557, 38.897772], [-77.03557, 38.89739], [-77.03579, 38.89739]], h: 11, h0: 0, colour: '#fbfaf6' },
-            { foot: [[-77.03557, 38.897737], [-77.035494, 38.897737], [-77.035494, 38.897432], [-77.03557, 38.897432]], h: 7.5, h0: 0, colour: '#fbfaf6' }] }
-      ] },
+        [[-77.03607, 38.896937], [-77.035146, 38.896937], [-77.035146, 38.897655], [-77.03607, 38.897655]]]   /* (the East Garden and the lawn south of the East Wing: the archive paves the ballroom's crowd) */ },
     /* the skyline: the 2035 of this world built higher than ours (the creator, 2026-12-12: "even more impressive than it
        is today"); the areas follow today's tall districts and the lots likely to have gone up first */
     { id: 'nyc_skyline_2035', label: 'New York\'s 2035 skyline', on: true, status: 'provisional',
