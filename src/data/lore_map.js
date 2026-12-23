@@ -88,8 +88,47 @@
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
     return h.toString(36);
   };
-  /* names of the map that this world never gave (2026-12-23): given after the divergence for what did not happen here. No label, no search row */
-  L.UNNAMED = ['Boris Nemtsov Plaza'];   /* (Wisconsin Avenue before the Soviet Embassy, named in 2018 for the politician killed in Moscow in 2015) */
+  /* THE NAMES OF THIS WORLD (2026-12-23; notes/A_names.md has each row's source): streets, squares and towns renamed after the divergence
+     of 1989 for what did not happen here keep the name of that autumn; '' = a name first given since: no label, no search row. Each city's
+     within its box [west, south, east, north] (divided Berlin's streets: data/berlin_wall.js). The labels (.nameExpr), an address (.nameAt), the search */
+  L.NAMES = [
+    { id: 'leningrad', box: [30.05, 59.80, 30.60, 60.10], names: {
+      'Санкт-Петербург': 'Ленинград', 'Большая Морская улица': 'улица Герцена', 'Малая Морская улица': 'улица Гоголя', 'Гороховая улица': 'улица Дзержинского', 'Миллионная улица': 'улица Халтурина',
+      'Большая Конюшенная улица': 'улица Желябова', 'Малая Конюшенная улица': 'улица Софьи Перовской', 'Итальянская улица': 'улица Ракова', 'Михайловская улица': 'улица Бродского', 'Казанская улица': 'улица Плеханова',
+      'Галерная улица': 'Красная улица', 'Вознесенский проспект': 'проспект Майорова', 'Конногвардейский бульвар': 'бульвар Профсоюзов', 'Английская набережная': 'набережная Красного Флота',
+      'Сенатская площадь': 'площадь Декабристов', 'Троицкий мост': 'Кировский мост', 'площадь Академика Сахарова': '' } },
+    { id: 'moscow', box: [37.30, 55.55, 37.90, 55.95], names: {
+      'Тверская улица': 'улица Горького', 'Моховая улица': 'проспект Маркса', 'улица Охотный Ряд': 'проспект Маркса', 'Театральный проезд': 'проспект Маркса', 'Лубянская площадь': 'площадь Дзержинского',
+      'Манежная площадь': 'площадь 50-летия Октября', 'Никитский переулок': 'улица Белинского', 'Газетный переулок': 'улица Огарёва', 'Большой Кисловский переулок': 'улица Семашко', 'Романов переулок': 'улица Грановского',
+      'Большая Никитская улица': 'улица Герцена', 'улица Большая Дмитровка': 'Пушкинская улица', 'улица Воздвиженка': 'проспект Калинина', 'улица Знаменка': 'улица Фрунзе', 'Никольская улица': 'улица 25 Октября',
+      'улица Варварка': 'улица Разина', 'улица Ильинка': 'улица Куйбышева', 'Софийская набережная': 'набережная Мориса Тореза', 'Садовническая улица': 'улица Осипенко', 'площадь Васильевский Спуск': '',
+      'Многофункциональный жилой комплекс "Золотой"': '' } },
+    { id: 'berlin', box: [13.08, 52.33, 13.77, 52.69], names: { 'Platz des 9. November 1989': '' } },
+    { id: 'prague', box: [14.22, 49.94, 14.71, 50.18], names: { 'náměstí Václava Havla': '', 'Náměstí Václava Havla': '' } },
+    { id: 'london', box: [-0.52, 51.28, 0.34, 51.70], names: { 'Kyiv Road': 'Bayswater Road' } },
+    { id: 'washington', box: [-77.60, 38.55, -76.70, 39.20], names: { 'Boris Nemtsov Plaza': '', '9/11 National Memorial Trail': '' } }];
+  var KNOWN = {}; L.NAMES.forEach(function (c) { Object.keys(c.names).forEach(function (n) { (KNOWN[n] = KNOWN[n] || []).push(c); }); });
+  L.nameAt = function (name, lon, lat) {
+    var c = Object.prototype.hasOwnProperty.call(KNOWN, name) ? KNOWN[name] : null;
+    for (var i = 0; c && i < c.length; i++) { var b = c[i].box; if (lon > b[0] && lon < b[2] && lat > b[1] && lat < b[3]) return c[i].names[name]; }
+    return name;
+  };
+  /* the name at a place as this world has it, divided Berlin's streets too */
+  L.nameHere = function (name, lon, lat) {
+    var n = L.nameAt(name, lon, lat), B = root && root.CW && root.CW.berlinWall;
+    return n && B ? B.street(n, lon, lat) : n;
+  };
+  /* the same as a map style's expression for an archive within bounds (null: nothing to change); base: what the name is otherwise */
+  L.nameExpr = function (b, base) {
+    var e = ['case'];
+    L.NAMES.forEach(function (c) {
+      var x = c.box; if (!b || b[0] >= x[2] || b[2] <= x[0] || b[1] >= x[3] || b[3] <= x[1]) return;
+      var m = ['match', ['get', 'name']]; Object.keys(c.names).forEach(function (n) { m.push(n, c.names[n]); }); m.push(base || ['get', 'name']);
+      e.push(['within', { type: 'Polygon', coordinates: [[[x[0], x[1]], [x[2], x[1]], [x[2], x[3]], [x[0], x[3]], [x[0], x[1]]]] }], m);
+    });
+    if (e.length < 2) return base || null;
+    e.push(base || ['get', 'name']); return e;
+  };
   L.hidden = function () { var o = []; L.entries().forEach(function (e) { (e.hide || []).forEach(function (g) { o.push(g); }); }); return o; };
   L.hiddenParts = function () { return L.hidden().map(L.shortId); };
   /* (single parts a lore entry takes away, by their own GERS ids: `hideParts` (the Reichstag's 1999 dome)) */

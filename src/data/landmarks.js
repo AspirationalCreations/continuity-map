@@ -44,9 +44,7 @@
           { k: 2, at: [16.37349, 48.20832], face: 22, w: 9, uf: 0.36 }, { k: 3, at: [16.37349, 48.20832], face: 22, w: 9, uf: 0.64 }] } },   /* (sizes from the orthophoto: the double eagle's field ~14 m) */   /* (its roof's 230,000 glazed tiles in zigzags) */
     { id: 'vie_hofburg', label: 'The Hofburg, Vienna', at: [16.3655, 48.2066], name: '^Hofburg$', cls: 'palace',
       wall: { col: '#ece6d6', mat: 'plaster', win: 'tall' }, roof: { mat: 'metal_roof', col: COPPER_GRAY },
-      /* (the Neue Burg, its wing on the map: its concave front to the Heldenplatz, paired giant columns over the
-         rusticated ground floor, the entablature following the curve) */
-      kit: [{ t: 'giant', near: [16.36463, 48.20556], within: 85, face: 315, spread: 60, h0: 9.5, h: 21.5, sp: 5.4, cr: 0.6, off: 1.2, ent: 1.8, pair: true, col: '#e6dfcf', mat: 'stone' }] },
+      /* (the Neue Burg's columns stood here as a kit until its hero model, vie_neue_burg, took them over: 2026-12-23) */ },
     { id: 'vie_neue_burg', label: 'The Neue Burg, Vienna', at: [16.3638, 48.2049], name: 'Neue Burg|Hofjagd|Weltmuseum|Nationalbibliothek', cls: 'palace',
       wall: { col: '#e6dfcf', mat: 'stone', win: 'tall' }, roof: { mat: 'metal_roof', col: COPPER_GRAY, pitch: 32, rise: 6 } },
     { id: 'vie_khm', label: 'The Kunsthistorisches Museum, Vienna', at: [16.3618, 48.2037], name: '^Kunsthistorisches Museum$', cls: 'museum',
