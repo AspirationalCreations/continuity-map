@@ -176,6 +176,11 @@ function build(id, dir, release, pin) { return make(id, AREAS[id], load(id, dir)
    streets), bounds, keep(z, x, y) (only these tiles), tilesOnly (the tiles without an archive or their layers' bytes) */
 function make(id, A, D, release, pin, o) {
   const { ex, der, seeds, roads, water, sets, streets, landuse } = D, parts = D.parts || [];
+  /* (2026-12-23, notes/A_london.md) inner London: a tower counted by its floors whose height is an old survey's (36 floors, 7.5 m: some 300 blocks of five floors
+     and more under 2.2 m a floor): the floors win, 3.1 m each; a part that only carried its building's height likewise. In this box only: elsewhere not a byte changes */
+  const LOW = new Map(); let lowN = 0;
+  seeds.forEach(s => { if (s.floors >= 5 && s.height > 0 && s.height < s.floors * 2.2 && s.lon > -0.21 && s.lon < -0.05 && s.lat > 51.47 && s.lat < 51.545) { LOW.set(s.g, [Math.round(s.height * 10) / 10, s.floors * 3.1]); s.height = s.floors * 3.1; lowN++; } });
+  if (lowN) { parts.forEach(q => { const w = LOW.get(q.b); if (w && Math.abs(q.h - w[0]) < 0.06) q.h = Math.round(w[1] * 10) / 10; }); }
   const bounds = o.bounds || ex.bbox, km2 = ex.km2, maxzoom = o.maxzoom || (seeds.length / km2 > URBAN ? 14 : 13), gers = !o.maxzoom && seeds.length <= GERS_MAX;
   const T = new W.Tiler({ maxzoom, buffer: BUFFER, tol: 1 });
   ['water', 'waterway', 'transportation', 'building', 'building_part', 'place', 'seeds', 'landuse', 'ground', 'aero'].forEach(n => T.layer(n, { noIds: true, sortValues: SORTV, tolMul: n === 'water' || n === 'waterway' ? WATER_TOL : n === 'transportation' ? ROAD_TOL : n === 'building_part' ? 0.25 : 1, extent: n === 'building_part' ? 16384 : undefined, tiny: n === 'water' || n === 'waterway' ? WATER_TINY : 0 }));   /* (value tables by frequency: Part B1) */
@@ -455,11 +460,14 @@ function make(id, A, D, release, pin, o) {
   RJ.forEach(f => T.add('transportation', f));
   /* water (the rivers' and streams' pieces joined, as the roads') */
   const WL = [];
+  /* (2026-12-23, notes/A_london.md) inner London's buried rivers (sewers since the 19th century) and the canal's tunnel, which the map gives as plain
+     streams: no blue line over the streets and Green Park. The extract has no tunnel flag, so by name, in this box only */
+  const buried = (r, c) => c[0][0] > -0.21 && c[0][0] < -0.05 && c[0][1] > 51.47 && c[0][1] < 51.545 && (/^((River |The )?(Tyburn|Fleet|Walbrook|Neckinger|Effra|Westbourne)$|Islington Tunnel)/.test(r.name || '') || (r.subtype === 'stream' && !r.name));
   water.forEach(r => {
     const g = geo(r.geom); if (!g) return;
     const add = (t, c) => {
       if (t === 'Polygon') T.add('water', { type: 'polygon', geom: c.map(rr => rr.map(p => W.lonLatToWorld(p[0], p[1]))), props: { class: r.subtype || 'lake' }, minzoom: 8, maxzoom });
-      else if (t === 'LineString' && c.length > 1) WL.push({ type: 'line', geom: c.map(p => W.lonLatToWorld(p[0], p[1])), props: { class: r.subtype || 'river', name: r.name || undefined }, minzoom: r.subtype === 'river' ? 10 : 12, maxzoom });
+      else if (t === 'LineString' && c.length > 1 && !buried(r, c)) WL.push({ type: 'line', geom: c.map(p => W.lonLatToWorld(p[0], p[1])), props: { class: r.subtype || 'river', name: r.name || undefined }, minzoom: r.subtype === 'river' ? 10 : 12, maxzoom });
     };
     if (g.type === 'Polygon' || g.type === 'LineString') add(g.type, g.coordinates);
     else if (g.type === 'MultiPolygon') g.coordinates.forEach(c => add('Polygon', c));
@@ -530,7 +538,9 @@ function make(id, A, D, release, pin, o) {
        of the land (the water left out) within some 140 m of it. Not the ground of a park, a school, a railway (the no-build land, k 'n'): a cell
        wholly inside one is left as it was; the parks' own lawns are drawn over the pavement (the layer 'ground'). */
     if (o && o.city) {
-      const CORE = 0.27, R = 8, F = new Map(), WET = new Set(), NB = new Map(), key = (x, y) => x + ',' + y;
+      /* (London, 2026-12-23: its terraces stand in back gardens, so outside the City and the West End only ground built over nearly half counts as a core) */
+      const ldn = (ix, iy) => { const L = (ix + 0.5) * cw * 360 - 180, B = Math.atan(Math.sinh(Math.PI * (1 - 2 * (iy + 0.5) * cw))) * 180 / Math.PI; return L > -0.21 && L < -0.05 && B > 51.47 && B < 51.545 && !(L > -0.155 && L < -0.072 && B > 51.505 && B < 51.5235); };
+      const CORE = 0.27, CORE_L = 0.45, R = 8, F = new Map(), WET = new Set(), NB = new Map(), key = (x, y) => x + ',' + y;
       const cells = (pl, fn) => {   /* (the cells whose middles a polygon holds, its holes out: even-odd along each row) */
         const P = pl.map(r => r.map(q => { const w = W.lonLatToWorld(q[0], q[1]); return [w[0] / cw - 0.5, w[1] / cw - 0.5]; }));
         let y0 = Infinity, y1 = -Infinity; P[0].forEach(q => { y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
@@ -554,7 +564,7 @@ function make(id, A, D, release, pin, o) {
       near.forEach(k => {
         if (have.has(k)) return;
         const [ix, iy] = k.split(',').map(Number), inN = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(d => NB.has(key(ix + d[0], iy + d[1])));
-        if (win(ix, iy, 2) < PAVE && (inN || win(ix, iy, R) < CORE)) return;
+        if (win(ix, iy, 2) < PAVE && (inN || win(ix, iy, R) < (ldn(ix, iy) ? CORE_L : CORE))) return;
         if (!rows.has(iy)) rows.set(iy, []); rows.get(iy).push(ix);
       });
     }

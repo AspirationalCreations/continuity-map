@@ -190,11 +190,8 @@
     { id: 'lon_nhm', label: 'The Natural History Museum, London', at: [-0.17621, 51.49648], name: '^Natural History Museum$', cls: 'museum', dir: 90,
       /* (2026-12-13) Waterhouse's Romanesque front in buff terracotta: round-arched windows, the slate roofs pitched
          over its ranges, its two towers of 58 m and the end pavilions under steep pyramids */
-      wall: { col: '#cdb690', mat: 'stone', win: 'arched', bay: 4.2 }, roof: { mat: 'slate', col: SLATE, pitch: 42, rise: 7 },
-      kit: [{ t: 'tower', u: -0.06, v: 0.42, w: 8, h0: 0, h: 44, floor: 8.5, bay: 3.6, win: 'arched', roof: 'pyramid', rh: 14, col: '#c9b48f', roofCol: SLATE, roofMat: 'slate' },
-        { t: 'tower', u: 0.06, v: 0.42, w: 8, h0: 0, h: 44, floor: 8.5, bay: 3.6, win: 'arched', roof: 'pyramid', rh: 14, col: '#c9b48f', roofCol: SLATE, roofMat: 'slate' },
-        { t: 'tower', u: -0.47, v: 0.42, w: 10, h0: 0, h: 30, floor: 7.5, bay: 3.6, win: 'arched', roof: 'pyramid', rh: 9, col: '#c9b48f', roofCol: SLATE, roofMat: 'slate' },
-        { t: 'tower', u: 0.47, v: 0.42, w: 10, h0: 0, h: 30, floor: 7.5, bay: 3.6, win: 'arched', roof: 'pyramid', rh: 9, col: '#c9b48f', roofCol: SLATE, roofMat: 'slate' }] },
+      wall: { col: '#cdb690', mat: 'stone', win: 'arched', bay: 4.2 }, roof: { mat: 'slate', col: SLATE, pitch: 42, rise: 7 }
+      /* (its towers and pavilions stood here as a kit until its hero model, lon_naturalhistory, took them over: 2026-12-23) */ },
     { id: 'ist_kucuk_ayasofya', label: 'The Little Hagia Sophia, Istanbul', at: [28.97221, 41.00274], name: '^Küçük Ayasofya Camii$', cls: 'mosque',
       wall: { col: '#c9a27a', mat: 'brick_red', win: 'small' }, roof: { shape: 'flat' },
       kit: [{ t: 'dome', u: 0, v: 0, r: 8.5, h0: 12, drum: 2.4, rise: 6, roofCol: LEAD }] },

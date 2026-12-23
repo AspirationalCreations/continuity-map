@@ -30,7 +30,7 @@
   F.ZONES = [
     { id: 'rome_centro', label: 'Rome: the centro storico, the Forum, the Palatine, Trastevere', box: [12.462, 41.882, 12.506, 41.912] },
     { id: 'vienna_innere', label: 'Vienna: the Innere Stadt and the Ring', box: [16.355, 48.199, 16.384, 48.218] },
-    { id: 'paris_centre', label: 'Paris: the Eiffel Tower and the Etoile to the Opera, the Louvre, the islands, the Marais, the Latin Quarter', box: [2.285, 48.845, 2.366, 48.878] },   /* (2026-12-23; before: 2.320-2.366, 48.846-48.866) */
+    { id: 'paris_centre', label: 'Paris: the Eiffel Tower and the Etoile to the Opera, the Louvre, the islands, the Marais, the Latin Quarter, Montmartre, the Gare de Lyon', box: [2.285, 48.838, 2.378, 48.892] },   /* (2026-12-23; before: 2.320-2.366, 48.846-48.866) */
     { id: 'london_core', label: 'London: Westminster, the Strand, the City', box: [-0.160, 51.494, -0.070, 51.5235] },   /* (2026-12-22: Mayfair, Buckingham Palace, the British Museum, the Tower) */
     { id: 'london_kensington', label: 'London: Knightsbridge, South Kensington, Belgravia', box: [-0.200, 51.489, -0.160, 51.508] },
     { id: 'berlin_mitte', label: 'Berlin: Mitte, the Museum Island, Unter den Linden', box: [13.372, 52.510, 13.415, 52.526] },
