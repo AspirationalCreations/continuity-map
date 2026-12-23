@@ -174,7 +174,7 @@
     { id: 'vie_haus_des_meeres', label: 'The flak tower of the Esterházypark (Haus des Meeres), Vienna', at: [16.3527, 48.1975], r: 200, name: 'Haus des Meeres|Flak', cls: 'bunker', wall: { col: '#8f8d86', mat: 'panel', win: 'none' }, roof: { shape: 'flat' } },
 
     /* ---- tier 3 where the map has no parts: the pyramids (h: the outline's own height, a low plinth under the kit),
-       the Church of the Savior on Spilled Blood, the Natural History Museum's towers, the Little Hagia Sophia's dome */
+       the Natural History Museum's towers, the Little Hagia Sophia's dome */
     { id: 'giz_khufu', label: 'The Great Pyramid of Khufu, Giza', at: [31.13421, 29.97917], name: '^هرم خوفو$|Khufu|Cheops', cls: 'monument', h: 1,
       wall: { col: '#cdb48a', mat: 'stone', win: 'none' }, roof: { shape: 'flat' },
       kit: [{ t: 'tower', w: 228, h0: 0, h: 1, roof: 'pyramid', rh: 137, col: '#cdb48a', roofCol: '#e6d3a8', mat: 'stone', roofMat: 'limestone' }] },
@@ -184,23 +184,9 @@
     { id: 'giz_menkaure', label: 'The Pyramid of Menkaure, Giza', at: [31.12835, 29.97253], r: 120, name: '^هرم منقرع$|Menkaure|Mykerinos', cls: 'monument', h: 1,
       wall: { col: '#c9a982', mat: 'stone', win: 'none' }, roof: { shape: 'flat' },
       kit: [{ t: 'tower', w: 103, h0: 0, h: 1, roof: 'pyramid', rh: 65, col: '#c9a982', roofCol: '#dcc49a', mat: 'stone', roofMat: 'limestone' }] },
-    { id: 'spb_spilled_blood', label: 'The Church of the Savior on Spilled Blood, St. Petersburg', at: [30.32881, 59.94006], name: '^Собор Воскресения Христова на Крови$', cls: 'cathedral', dir: 90, h: 22,
+    { id: 'spb_spilled_blood', label: 'The Church of the Savior on Spilled Blood, Leningrad', at: [30.32881, 59.94006], name: '^Собор Воскресения Христова на Крови$', cls: 'cathedral', dir: 90, h: 22,
       wall: { col: '#a8574a', mat: 'brick_red', win: 'tall' }, roof: { mat: 'metal_roof', col: '#6f8a6e' },
-      /* (2026-12-13, the landmarks pass) its square bell tower to the west over the spot, an octagonal belfry and a
-         gilded onion at 63 m; the tall octagonal drum in the middle, one tier of tall windows, its tent in glazed tiles
-         to 81 m under a small gilded cupola; four onions on short drums in their enamel colors; the apses' three small
-         gilded onions to the east */
-      kit: [{ t: 'tower', u: 0.03, r: 6.2, n: 8, h0: 22, h: 40, floor: 9, bay: 4.8, roof: 'spire', rh: 33, col: '#b5634f', roofCol: '#4f8a63', roofMat: 'glazed' },
-        { t: 'tower', u: 0.03, r: 1.3, n: 12, h0: 72.5, h: 74.5, floor: 9, win: 'none', plain: true, roof: 'onion', rh: 5, col: GOLD, roofCol: GOLD },
-        { t: 'tower', u: -0.42, w: 9, d: 9, h0: 0, h: 41, floor: 10, bay: 4.5, roof: 'flat', col: '#b5634f' },
-        { t: 'tower', u: -0.42, r: 3.6, n: 8, h0: 41, h: 51, floor: 10, bay: 4.5, roof: 'onion', rh: 11, col: '#b5634f', roofCol: GOLD },
-        { t: 'tower', u: 0.22, v: -0.3, r: 3.2, n: 12, h0: 22, h: 30, floor: 8, roof: 'onion', rh: 8.5, col: '#b5634f', roofCol: '#3f7fb4' },
-        { t: 'tower', u: 0.22, v: 0.3, r: 3.2, n: 12, h0: 22, h: 30, floor: 8, roof: 'onion', rh: 8.5, col: '#b5634f', roofCol: '#4f9a5a' },
-        { t: 'tower', u: -0.14, v: -0.3, r: 3.2, n: 12, h0: 22, h: 30, floor: 8, roof: 'onion', rh: 8.5, col: '#b5634f', roofCol: '#d9b44a' },
-        { t: 'tower', u: -0.14, v: 0.3, r: 3.2, n: 12, h0: 22, h: 30, floor: 8, roof: 'onion', rh: 8.5, col: '#b5634f', roofCol: '#7fa8c9' },
-        { t: 'tower', u: 0.46, r: 2.4, n: 12, h0: 17, h: 21, win: 'none', plain: true, roof: 'onion', rh: 5, col: '#b5634f', roofCol: GOLD },
-        { t: 'tower', u: 0.4, v: -0.3, r: 1.9, n: 12, h0: 15, h: 18.5, win: 'none', plain: true, roof: 'onion', rh: 4, col: '#b5634f', roofCol: GOLD },
-        { t: 'tower', u: 0.4, v: 0.3, r: 1.9, n: 12, h0: 15, h: 18.5, win: 'none', plain: true, roof: 'onion', rh: 4, col: '#b5634f', roofCol: GOLD }] },
+      /* (its towers and domes stood here as a kit until its hero model, spb_savior, took them over: 2026-12-23) */ },
     { id: 'lon_nhm', label: 'The Natural History Museum, London', at: [-0.17621, 51.49648], name: '^Natural History Museum$', cls: 'museum', dir: 90,
       /* (2026-12-13) Waterhouse's Romanesque front in buff terracotta: round-arched windows, the slate roofs pitched
          over its ranges, its two towers of 58 m and the end pavilions under steep pyramids */
@@ -303,7 +289,7 @@
     /* Strasbourg's pink stone, Salzburg */
     sxb_cath: ['#b9796a', 'stone', 'tall', 'metal_roof', COPPER_OLD], sxb_sand: ['#c99a86', 'stone', 'tall', 'terracotta', TILE], szg_dom: ['#ddd3bc', 'stone', 'tall', 'metal_roof', COPPER]
   };
-  var CITY = { par: 'Paris', rom: 'Rome', vat: 'Vatican City', lon: 'London', ber: 'Berlin', bud: 'Budapest', pra: 'Prague', mad: 'Madrid', bcn: 'Barcelona', lis: 'Lisbon', ams: 'Amsterdam', bru: 'Brussels', mos: 'Moscow', spb: 'St. Petersburg', ist: 'Istanbul', ath: 'Athens', flo: 'Florence', ven: 'Venice', mil: 'Milan', muc: 'Munich', cgn: 'Cologne', dre: 'Dresden', waw: 'Warsaw', krk: 'Kraków', cph: 'Copenhagen', sto: 'Stockholm', osl: 'Oslo', hel: 'Helsinki', edi: 'Edinburgh', dub: 'Dublin', was: 'Washington', nyc: 'New York', chi: 'Chicago', sfo: 'San Francisco', pek: 'Beijing', tyo: 'Tokyo', del: 'New Delhi', agr: 'Agra', giz: 'Giza', hav: 'Havana', svq: 'Seville', szg: 'Salzburg', buh: 'Bucharest', rio: 'Rio de Janeiro', phl: 'Philadelphia', bos: 'Boston', sxb: 'Strasbourg', grx: 'Granada', kyi: 'Kyiv', mex: 'Mexico City', bue: 'Buenos Aires', syd: 'Sydney', yto: 'Toronto', jer: 'Jerusalem', cai: 'Cairo', zrh: 'Zurich', lju: 'Ljubljana', bts: 'Bratislava', zag: 'Zagreb', opo: 'Porto' };
+  var CITY = { par: 'Paris', rom: 'Rome', vat: 'Vatican City', lon: 'London', ber: 'Berlin', bud: 'Budapest', pra: 'Prague', mad: 'Madrid', bcn: 'Barcelona', lis: 'Lisbon', ams: 'Amsterdam', bru: 'Brussels', mos: 'Moscow', spb: 'Leningrad', ist: 'Istanbul', ath: 'Athens', flo: 'Florence', ven: 'Venice', mil: 'Milan', muc: 'Munich', cgn: 'Cologne', dre: 'Dresden', waw: 'Warsaw', krk: 'Kraków', cph: 'Copenhagen', sto: 'Stockholm', osl: 'Oslo', hel: 'Helsinki', edi: 'Edinburgh', dub: 'Dublin', was: 'Washington', nyc: 'New York', chi: 'Chicago', sfo: 'San Francisco', pek: 'Beijing', tyo: 'Tokyo', del: 'New Delhi', agr: 'Agra', giz: 'Giza', hav: 'Havana', svq: 'Seville', szg: 'Salzburg', buh: 'Bucharest', rio: 'Rio de Janeiro', phl: 'Philadelphia', bos: 'Boston', sxb: 'Strasbourg', grx: 'Granada', kyi: 'Kyiv', mex: 'Mexico City', bue: 'Buenos Aires', syd: 'Sydney', yto: 'Toronto', jer: 'Jerusalem', cai: 'Cairo', zrh: 'Zurich', lju: 'Ljubljana', bts: 'Bratislava', zag: 'Zagreb', opo: 'Porto' };
   var X = [
     /* Paris */
     ['par', 'Palais du Louvre', 2.33585, 48.86102, 'palace', 'limez', { h: 20, roof: { pitch: 48, rise: 8 } }],
@@ -680,7 +666,7 @@
     ['mos', 'Мавзолей В. И. Ленина', 37.61991, 55.75373, 'monument', 'mausoleum'],
     ['mos', 'Факультет журналистики МГУ', 37.61054, 55.75435, 'university', 'stucco_y'],
     ['mos', 'Зоологический музей МГУ', 37.60943, 55.75584, 'museum', 'stucco_y'],
-    /* St. Petersburg */
+    /* Leningrad */
     ['spb', 'Большой Гостиный Двор', 30.3308, 59.93321, 'culture', 'stucco_y'],
     ['spb', 'Адмиралтейство', 30.30802, 59.93783, 'civic', 'stucco_y'],
     ['spb', 'Зимний дворец', 30.31388, 59.94048, 'palace', 'winter', { roof: { bal: 1.4 } }],   /* (its roofline's balustrade, statues and vases on it) */

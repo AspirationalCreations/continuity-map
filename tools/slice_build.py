@@ -134,7 +134,7 @@ REGIONS = {
                         box=(-74.016, 40.703, -74.005, 40.712), cells=1000000),
     'g5_prague':   dict(label='Old Town and the Castle, Prague (central_europe: a countries-pack zone)', country='CZ', region=None, subtype='cell', style='generic', prefix='pq',
                         box=(14.386, 50.078, 14.442, 50.096), cells=1000000),
-    # (the landmarks' test areas: Westminster and the City, Berlin's Mitte, Budapest's Parliament and castle, Paris, the Kremlin, St. Petersburg, Giza)
+    # (the landmarks' test areas: Westminster and the City, Berlin's Mitte, Budapest's Parliament and castle, Paris, the Kremlin, Leningrad, Giza)
     'g5_london':   dict(label='Westminster and the City, London (the landmarks)', country='GB', region=None, subtype='cell', style='generic', prefix='lo',
                         box=(-0.180, 51.494, -0.095, 51.516), cells=1000000),
     'g5_berlin':   dict(label='Mitte, Berlin (the landmarks)', country='DE', region=None, subtype='cell', style='generic', prefix='be',
@@ -145,7 +145,9 @@ REGIONS = {
                         box=(2.325, 48.850, 2.355, 48.865), cells=1000000),
     'g5_kremlin':  dict(label='The Kremlin and Red Square, Moscow (the landmarks)', country='RU', region=None, subtype='cell', style='generic', prefix='kr',
                         box=(37.608, 55.747, 37.628, 55.757), cells=1000000),
-    'g5_spb':      dict(label='The Winter Palace and the Spilled Blood, St. Petersburg (the landmarks)', country='RU', region=None, subtype='cell', style='generic', prefix='sp',
+    'g5_gardenring': dict(label='Moscow within the Garden Ring (the landmarks beyond the Kremlin)', country='RU', region=None, subtype='cell', style='generic', prefix='mw',
+                        box=(37.562, 55.729, 37.662, 55.7765), cells=1000000),
+    'g5_spb':      dict(label='The Winter Palace and the Spilled Blood, Leningrad (the landmarks)', country='RU', region=None, subtype='cell', style='generic', prefix='sp',
                         box=(30.300, 59.932, 30.335, 59.944), cells=1000000),
     'g5_istanbul': dict(label='Hagia Sophia and the Blue Mosque, Istanbul (the landmarks)', country='TR', region=None, subtype='cell', style='generic', prefix='is',
                         box=(28.960, 41.000, 28.990, 41.032), cells=1000000),
