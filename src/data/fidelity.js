@@ -17,7 +17,10 @@
      (Vienna, Washington) floors: [h1, h2, ...] in place of wall: the walls' height by the count of floors, 3 m a floor over the last;
        area: [[m2, h], ...] in place of none and small: by the outline's area, straight lines between. What a zone leaves out stays as elsewhere.
      Without it a building is as tall as its floor tier (7 to 11 floors: 32 m), too tall where most stand at the tier's foot.
-     .ZONES · .zoneAt(lon, lat) · .wallOf(heights, floors, area, r) · .sql(lonExpr, latExpr) (the pipeline's predicate) · .validate()
+     (Vienna) ridge: m from a mapped height down to the walls, where the city's mapped heights were measured to be the roof's top (not all are: Paris's and
+       Berlin's stop at the eaves, notes/A_heroes.md): the page puts its roof on the walls. Less under a narrow or a low house, the map's own roof height
+       where it gives one; none under a flat roof.
+     .ZONES · .zoneAt(lon, lat) · .wallOf(heights, floors, area, r) · .underRoof(heights, h, area, perimeter, roofHeight) · .sql(lonExpr, latExpr) (the pipeline's predicate) · .validate()
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -37,15 +40,17 @@
   F.GONE = [
     { id: 'zaryadye', label: 'Zaryadye Park, Moscow (2017): the Hotel Rossiya\'s ground', ring: [[37.6248, 55.7523], [37.6250, 55.7487], [37.6322, 55.7487], [37.6330, 55.7521], [37.6312, 55.7525]] },
     { id: 'patriarch', label: 'The Patriarch\'s Bridge, Moscow (2004)', ring: [[37.6052, 55.7443], [37.6066, 55.7451], [37.6106, 55.7434], [37.6093, 55.7424]] },
-    { id: 'patriarch_canal', label: 'The Patriarch\'s Bridge over the canal (2007)', ring: [[37.6080, 55.7418], [37.6093, 55.7424], [37.6119, 55.7408], [37.6109, 55.7401]] }
+    { id: 'patriarch_canal', label: 'The Patriarch\'s Bridge over the canal (2007)', ring: [[37.6080, 55.7418], [37.6093, 55.7424], [37.6119, 55.7408], [37.6109, 55.7401]] },
+    { id: 'manege', label: 'The fountains and the mock Neglinnaya by the Alexander Garden, the lawns over the mall (1996-97): the open 50 Years of October Square', ring: [[37.6129, 55.7547], [37.6136, 55.7542], [37.6156, 55.7553], [37.6159, 55.7560], [37.6153, 55.7567], [37.6128, 55.7553]] },
+    { id: 'europe', label: 'The Rape of Europa fountain by Kiev Station (2002)', ring: [[37.5688, 55.74285], [37.5701, 55.74285], [37.5701, 55.74352], [37.5688, 55.74352]] }
   ];
   F.ZONES = [
     { id: 'rome_centro', label: 'Rome: the centro storico, the Forum, the Palatine, Trastevere', box: [12.462, 41.882, 12.506, 41.912] },
-    { id: 'vienna_innere', label: 'Vienna: the Innere Stadt and the Ring', box: [16.355, 48.199, 16.384, 48.218], heights: { floors: [2.9, 8, 11.5, 17, 22, 23, 23, 23] } },
+    { id: 'vienna_innere', label: 'Vienna: the Innere Stadt and the Ring', box: [16.355, 48.199, 16.384, 48.218], heights: { floors: [2.9, 8, 11.5, 17, 22, 23, 23, 23], ridge: 3.6 } },
     { id: 'paris_centre', label: 'Paris: the Eiffel Tower and the Etoile to the Opera, the Louvre, the islands, the Marais, the Latin Quarter, Montmartre, the Gare de Lyon', box: [2.285, 48.838, 2.378, 48.892], heights: { wall: [2.5, 2.4], none: [14, 18], small: [8.5, 13.5] } },   /* (2026-12-23; before: 2.320-2.366, 48.846-48.866) */
     { id: 'london_core', label: 'London: Westminster, the Strand, the City', box: [-0.160, 51.494, -0.070, 51.5235] },   /* (2026-12-22: Mayfair, Buckingham Palace, the British Museum, the Tower) */
     { id: 'london_kensington', label: 'London: Knightsbridge, South Kensington, Belgravia', box: [-0.200, 51.489, -0.160, 51.508] },
-    { id: 'berlin_mitte', label: 'Berlin: Mitte, the Museum Island, Unter den Linden', box: [13.372, 52.510, 13.415, 52.526] },
+    { id: 'berlin_mitte', label: 'Berlin: Mitte, the Museum Island, Unter den Linden', box: [13.372, 52.510, 13.415, 52.526], heights: { floors: [4.9, 7.9, 15.3, 17, 20, 21.1, 23.4, 24.1] } },
     { id: 'istanbul_old', label: 'Istanbul: Sultanahmet and the Grand Bazaar', box: [28.962, 41.000, 28.986, 41.016] },
     { id: 'istanbul_galata', label: 'Istanbul: Galata, Karakoy and the Golden Horn\'s north shore', box: [28.968, 41.019, 28.986, 41.031] },
     { id: 'moscow_center', label: 'Moscow: the Kremlin, Kitay-gorod, the Arbat', box: [37.592, 55.744, 37.636, 55.762] },
@@ -102,6 +107,12 @@
     }
     var R = area < 80 ? Z.small : Z.none; return R ? R[0] + (R[1] - R[0]) * r : null;
   };
+  /* the walls (m) under a mapped height h that has the roof in it (heights.ridge): its outline's area (m2) and length (m), rh the map's roof height or 0;
+     walls of at least 3 m (the page's least for a pitched roof), and at least six tenths of the height; h itself where the zone has no such rule or no roof is drawn */
+  F.underRoof = function (Z, h, area, len, rh) {
+    if (!Z || !Z.ridge || !(h > 3) || h > 45) return h;
+    return Math.max(3, h * 0.6, h - (rh > 0 ? rh : Math.min(Z.ridge, len > 0 ? 1.3 * area / len : Z.ridge)));
+  };
   /* the pipeline's SQL predicate (07_seeds.sql): true where a building's point is in a zone */
   F.sql = function (lon, lat) {
     if (!F.ZONES.length) return 'FALSE';
@@ -115,7 +126,7 @@
       if (b.length !== 4 || !(b[0] < b[2] && b[1] < b[3])) bad.push(z.id + ': box');
       else if ((b[2] - b[0]) * (b[3] - b[1]) > 0.006) bad.push(z.id + ': larger than a center');
       var Z = z.heights, up = function (a) { return a.every(function (v, i) { return v > 0 && (!i || v >= a[i - 1]); }); };
-      if (Z && ((Z.floors && !up(Z.floors)) || (Z.area && !up(Z.area.map(function (q) { return q[0]; }))) || (Z.none && !Z.small))) bad.push(z.id + ': heights');
+      if (Z && ((Z.floors && !up(Z.floors)) || (Z.area && !up(Z.area.map(function (q) { return q[0]; }))) || (Z.none && !Z.small) || (Z.ridge != null && !(Z.ridge > 0 && Z.ridge < 8)))) bad.push(z.id + ': heights');
     });
     return bad;
   };

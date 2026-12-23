@@ -243,6 +243,7 @@
     /* Central Europe and the Germans */
     /* Berlin (2026-12-23, the roofs' colors off the city's orthophoto): slate and zinc on the State Library, gray sheet on the palaces, tiles on the Prinzessinnenpalais; Scharoun's library under its gilded stacks */
     ber_slate: [SANDSTONE, 'stone', 'tall', 'slate', '#66717b'], ber_dark: [SANDSTONE, 'stone', 'tall', 'slate', '#5c5a62'], ber_gray: [STUCCO_W, 'plaster', 'tall', 'metal_roof', '#8d9694'], ber_tile: [STUCCO_W, 'plaster', 'tall', 'terracotta', '#a3604e'],
+    ber_hall: ['#aeb6b8', 'panel', 'curtain', 'metal_roof', '#8b99a1'], ber_steel: [STUCCO_W, 'plaster', 'tall', 'metal_roof', '#747d86'],   /* (2026-12-23, roofs off the orthophoto) */
     ber_stabi: ['#c9b27c', 'metal_wall', 'modern', 'membrane', '#a39c8a', 'flat'],
     sand_cu: [SANDSTONE, 'stone', 'tall', 'metal_roof', COPPER], sand_sl: ['#d6c7a6', 'stone', 'tall', 'slate', SLATE], sand_tile: [SANDSTONE, 'stone', 'tall', 'terracotta', TILE],
     stone_cu: [LIMESTONE, 'stone', 'tall', 'metal_roof', COPPER], slate_stone: ['#6f7378', 'stone', 'tall', 'metal_roof', COPPER_OLD], grey_cu: ['#b9b2a2', 'stone', 'tall', 'metal_roof', COPPER],
@@ -464,6 +465,8 @@
     ['lon', 'Carlton House', -0.13278, 51.50576, 'apartments', 'white', { wall: { win: 'prewar', floor: 4, ground: 4.4 } }],
     /* Berlin */
     ['ber', 'Berliner Schloss', 13.4015, 52.51716, 'palace', 'stucco_hf'],
+    ['ber', 'Bahnhof Alexanderplatz', 13.41122, 52.5215, 'civic', 'ber_hall'],
+    ['ber', 'Altes Palais', 13.39284, 52.51687, 'palace', 'ber_steel'],
     ['ber', 'Kronprinzenpalais', 13.39689, 52.51709, 'palace', 'stucco_w'],
     ['ber', 'Prinzessinnenpalais', 13.39622, 52.51685, 'palace', 'ber_tile'],
     ['ber', 'Staatsbibliothek zu Berlin', 13.3706, 52.50716, 'civic', 'ber_stabi'],
@@ -1589,6 +1592,10 @@
      lead, Paris's Lutetian limestone and zinc, St Petersburg's colored stucco and painted iron. wall: [[share, col, mat]],
      roof: [[share, mat, col]] (shares sum to 100). */
   var W_ = function (share, col, mat) { return [share, col, mat]; }, R_ = function (share, mat, col) { return [share, mat, col]; };
+  /* (2026-12-23) Moscow's and Leningrad's mappers name walls and roofs by web colors (Moscow alone: 1,780 slate gray roofs, 220 green, 120 red; 790 yellow walls,
+     210 red): the lime wash and sheet-iron paint they stand for. The paints are estimates off photographs of the 1970s and 80s, measured on no building */
+  var SU_ROOFTAGS = { '#778899': '#82878a', '#008000': '#5f7d68', '#ff0000': '#80483d', '#8b4513': '#71523f', '#000000': '#505356', '#0000ff': '#5e7182', '#b03060': '#75504a', '#808000': '#6f7259', '#00ffff': '#7f9a98', '#6ccbec': '#8a9ba3', '#ffff80': '#a89a6a', '#ec8859': '#8f5c46' };
+  var SU_WALLTAGS = { '#ffff00': '#dfc684', '#ff0000': '#a65a49', '#ffa500': '#d2a468', '#ec8859': '#c98f70', '#ffc0cb': '#d9b5a6', '#ffb6c1': '#d9b5a6', '#008000': '#a3b39c', '#0000ff': '#94a6b5', '#00ffff': '#a9c0bf', '#6ccbec': '#a9c0c8', '#778899': '#9a9c99', '#8b4513': '#8f654c', '#808000': '#a6a382' };
   var A = [
     { id: 'london', at: [-0.118, 51.509], r: 9000, wall: [W_(55, PORTLAND, 'stone'), W_(20, '#d9cfb8', 'stone'), W_(15, '#94604e', 'brick_red'), W_(10, '#c7a98c', 'stone')], roof: [R_(50, 'slate', SLATE), R_(35, 'metal_roof', LEAD), R_(15, 'membrane', '#a3a29c')], tile: '#8f5a47', tags: { '#778899': '#5c5d60', '#000000': '#4a4b4e', '#8b4513': '#75645a', '#ff0000': '#8f5546', '#008000': '#6f8a7c', '#0000ff': '#5d6b78' },
       wallTags: { '#8b4513': '#8d6a52', '#778899': '#8b8f93', '#ff0000': '#94604e', '#b52222': '#94604e', '#ffff00': '#c2ab7c', '#000000': '#3a3b3d', '#b03060': '#8a5450', '#0000ff': '#5a6f86' } },
@@ -1625,8 +1632,8 @@
     { id: 'lisbon', at: [-9.14, 38.71], r: 5000, wall: [W_(45, '#f2ede2', 'plaster'), W_(30, '#e8c87a', 'plaster'), W_(25, '#e3d8c0', 'stone')], roof: [R_(100, 'terracotta', '#b0603e')] },
     { id: 'athens', at: [23.729, 37.975], r: 5000, wall: [W_(55, MARBLE, 'stone'), W_(45, '#efe3c8', 'plaster')], roof: [R_(70, 'terracotta', '#a8553c'), R_(30, 'membrane', '#bdb8ad')] },
     { id: 'istanbul', at: [28.976, 41.009], r: 6000, wall: [W_(50, '#d8cdb5', 'stone'), W_(30, '#e8dcc2', 'plaster'), W_(20, '#c9876a', 'brick_red')], roof: [R_(70, 'metal_roof', LEAD), R_(30, 'terracotta', TILE)] },
-    { id: 'moscow', at: [37.618, 55.753], r: 10000, wall: [W_(35, '#b04a38', 'brick_red'), W_(35, '#e8d08a', 'plaster'), W_(30, '#efe8d8', 'plaster')], roof: [R_(55, 'metal_roof', '#4f7a5a'), R_(30, 'metal_roof', '#7d8288'), R_(15, 'metal_roof', '#8a3a30')] },
-    { id: 'stpetersburg', at: [30.315, 59.939], r: 8000, wall: [W_(30, '#e8d08a', 'plaster'), W_(25, '#a9c3b0', 'plaster'), W_(20, '#e3b8a0', 'plaster'), W_(25, '#efe8d8', 'plaster')], roof: [R_(45, 'metal_roof', '#7d8288'), R_(30, 'metal_roof', '#667d6e'), R_(25, 'metal_roof', '#75504a')] },
+    { id: 'moscow', at: [37.618, 55.753], r: 10000, church: true, tags: SU_ROOFTAGS, wallTags: SU_WALLTAGS, wall: [W_(14, '#a0604f', 'brick_red'), W_(46, '#e2cb8e', 'plaster'), W_(40, '#ebe4d4', 'plaster')], roof: [R_(35, 'metal_roof', '#5f7d68'), R_(50, 'metal_roof', '#7d8288'), R_(15, 'metal_roof', '#75504a')], was: ['#4f7a5a', '#8a3a30'] },
+    { id: 'stpetersburg', at: [30.315, 59.939], r: 8000, church: true, tags: SU_ROOFTAGS, wallTags: SU_WALLTAGS, wall: [W_(30, '#e8d08a', 'plaster'), W_(25, '#a9c3b0', 'plaster'), W_(20, '#e3b8a0', 'plaster'), W_(25, '#efe8d8', 'plaster')], roof: [R_(45, 'metal_roof', '#7d8288'), R_(30, 'metal_roof', '#667d6e'), R_(25, 'metal_roof', '#75504a')] },
     { id: 'kyiv', at: [30.52, 50.452], r: 6000, wall: [W_(50, '#efe8d8', 'plaster'), W_(30, '#e8d08a', 'plaster'), W_(20, '#a9c3d6', 'plaster')], roof: [R_(60, 'metal_roof', '#4f7a5a'), R_(40, 'metal_roof', '#7d8288')] },
     { id: 'bucharest', at: [26.09, 44.43], r: 5000, wall: [W_(60, '#e3d8c0', 'stone'), W_(40, '#efe8d8', 'plaster')], roof: [R_(60, 'metal_roof', '#7d8288'), R_(40, 'metal_roof', COPPER_OLD)] },
     { id: 'washington', at: [-77.03, 38.895], r: 8000, wall: [W_(38, MARBLE, 'stone'), W_(32, '#d8cdb5', 'stone'), W_(30, '#9b5a44', 'brick_red')], roof: [R_(76, 'membrane', '#a9a69f'), R_(4, 'metal_roof', COPPER_OLD), R_(8, 'slate', SLATE), R_(12, 'terracotta', '#a5614a')] },

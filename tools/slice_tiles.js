@@ -402,6 +402,17 @@ function make(id, A, D, release, pin, o) {
       /* (2026-12-23) a fidelity zone with heights of its own (data/fidelity.js: Paris, Vienna, Dupont Circle, measured): the floors the map counts, not their tier; a protected building with no floors keeps its guess */
       const FZ = !hk && !(p.s.height > 0) && (!p.s.prot || p.s.floors > 0) && !REG.has(p.s.g) ? FIDELITY.zoneAt(p.s.lon, p.s.lat) : null;
       if (FZ && FZ.heights) { const zh = FIDELITY.wallOf(FZ.heights, p.s.floors, p.s.area, ((h31(p.s.g) >>> 3) % 100) / 100); if (zh != null) h = zh; }
+      /* (2026-12-23) a zone whose mapped heights are the roofs' tops (`heights.ridge`: Vienna, measured): the walls under the roof the page puts on them */
+      if (!hk && p.s.height > 0 && p.s.rs !== 'flat' && !RAISED[p.s.rs] && !REG.has(p.s.g) && !HASP.has(p.s.g)) {
+        const RZ = FIDELITY.zoneAt(p.s.lon, p.s.lat);
+        if (RZ && RZ.heights && RZ.heights.ridge) {
+          const mx = 111320 * Math.cos(p.s.lat * Math.PI / 180);
+          let len = 0; polys.forEach(pl => pl.forEach(r => { for (let i = 1; i < r.length; i++) len += Math.hypot((r[i][0] - r[i - 1][0]) * mx, (r[i][1] - r[i - 1][1]) * 111320); }));
+          h = FIDELITY.underRoof(RZ.heights, h, p.s.area, len, p.s.rh);
+        }
+      }
+      /* (2026-12-23, AREAS' church: Moscow and Leningrad) a church the map gives no height and two floors at most, or none, is no house: walls by its size (an estimate: 60 m2 7.6 m, 500 m2 12.5, 1,000 m2 15.5) */
+      if (!hk && !(p.s.height > 0) && !(p.s.floors > 2) && /^(church|cathedral|chapel)$/.test(p.s.class || '') && !REG.has(p.s.g) && !HASP.has(p.s.g) && LM_AREAS.some(a => a.church && Math.hypot((p.s.lon - a.at[0]) * 111320 * Math.cos(a.at[1] * Math.PI / 180), (p.s.lat - a.at[1]) * 111320) < a.r)) h = Math.min(18, 5 + Math.sqrt(p.s.area || 0) / 3);
       if (p.s.class === 'kiosk') h = p.s.height > 0 ? Math.min(h, p.s.height) : 3.6;   /* (stage 07: a park's small building) */
       /* (2026-12-23) a footprint under 25 m2 with no height and no word that it is a home: a kiosk, a shelter, a stair's head, a gate: one low storey, no house of 7 m */
       if (!hk && !(p.s.height > 0) && p.s.area > 0 && p.s.area < 25 && !p.s.role && !HASP.has(p.s.g) && HUT.test(p.s.class || '')) h = Math.min(h, 2.6 + Math.sqrt(p.s.area) / 8);
