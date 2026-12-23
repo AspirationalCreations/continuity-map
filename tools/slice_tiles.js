@@ -63,13 +63,15 @@ function joinLines(L) {
   for (const g of groups.values()) {
     const at = new Map(), used = new Uint8Array(g.length);
     g.forEach((l, i) => [pk(l.geom[0]), pk(l.geom[l.geom.length - 1])].forEach(k => { const a = at.get(k); if (a) a.push(i); else at.set(k, [i]); }));
-    const next = (k) => { const a = at.get(k); if (!a) return -1; for (const j of a) if (!used[j]) return j; return -1; };
+    /* (2026-12-23) a one-way street (ow) keeps its direction: joined head to tail only (end 0: the piece must start at k; 1: end there) */
+    const dir = !!(g[0].props && g[0].props.ow), tip = (m, end) => pk(m[end ? m.length - 1 : 0]);
+    const next = (k, end) => { const a = at.get(k); if (!a) return -1; for (const j of a) if (!used[j] && (!dir || tip(g[j].geom, end) === k)) return j; return -1; };
     g.forEach((l, i) => {
       if (used[i]) return; used[i] = 1; let pts = l.geom.slice();
       for (let pass = 0; pass < 2; pass++) {
         for (;;) {
-          const e = pk(pts[pts.length - 1]), j = next(e); if (j < 0) break; used[j] = 1;
-          const m = g[j].geom, fwd = pk(m[0]) === e; pts = pts.concat((fwd ? m : m.slice().reverse()).slice(1));
+          const e = pk(pts[pts.length - 1]), j = next(e, pass); if (j < 0) break; used[j] = 1;
+          const m = g[j].geom, fwd = dir ? pass === 0 : pk(m[0]) === e; pts = pts.concat((fwd ? m : m.slice().reverse()).slice(1));
         }
         pts.reverse();
       }
@@ -600,4 +602,4 @@ async function main() {
   console.log(path.relative(ROOT, IDX) + ': ' + man.areas.length + ' areas, ' + man.places.length + ' places, ' + man.streets.length + ' streets, ' + (fs.statSync(IDX).size / 1e3).toFixed(0) + ' KB');
 }
 if (require.main === module) main().catch(e => { console.error(e && e.stack || e); process.exit(1); });
-module.exports = { BROTLI, build, make, load, ndjson, hilbert, AREAS, readIndex, MINZOOM, OVERTURE, R2, geo };
+module.exports = { joinLines, BROTLI, build, make, load, ndjson, hilbert, AREAS, readIndex, MINZOOM, OVERTURE, R2, geo };
