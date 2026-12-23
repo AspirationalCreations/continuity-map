@@ -61,7 +61,7 @@ const REGIONS = {
   g5_harbin: { label: 'Harbin', style: 'generic', country: 'CN', region: 'CN-HL' },
   g5_rabat: { label: 'Rabat', style: 'generic', country: 'MA', region: null },
   g5_joburg: { label: 'Johannesburg', style: 'generic', country: 'ZA', region: null },
-  g5_vienna: { label: 'Innere Stadt, Vienna', style: 'generic', country: 'AT', region: null },
+  g5_vienna: { label: 'Innere Stadt, Vienna', style: 'generic', country: 'AT', region: null, city: true },
   g5_innsbruck: { label: 'Innsbruck', style: 'generic', country: 'AT', region: null },
   g5_hallstatt: { label: 'Hallstatt', style: 'generic', country: 'AT', region: null },
   g5_whitehouse: { label: 'The White House, Washington', style: 'us', country: 'US', region: 'US-DC' },
