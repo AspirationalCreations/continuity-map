@@ -72,7 +72,7 @@ function joinLines(L) {
     const at = new Map(), used = new Uint8Array(g.length);
     g.forEach((l, i) => [pk(l.geom[0]), pk(l.geom[l.geom.length - 1])].forEach(k => { const a = at.get(k); if (a) a.push(i); else at.set(k, [i]); }));
     /* (2026-12-23) a one-way street (ow) keeps its direction: joined head to tail only (end 0: the piece must start at k; 1: end there) */
-    const dir = !!(g[0].props && g[0].props.ow), tip = (m, end) => pk(m[end ? m.length - 1 : 0]);
+    const dir = !!(g[0].props && g[0].props.ow & 1), tip = (m, end) => pk(m[end ? m.length - 1 : 0]);
     const next = (k, end) => { const a = at.get(k); if (!a) return -1; for (const j of a) if (!used[j] && (!dir || tip(g[j].geom, end) === k)) return j; return -1; };
     g.forEach((l, i) => {
       if (used[i]) return; used[i] = 1; let pts = l.geom.slice();
@@ -452,10 +452,10 @@ function make(id, A, D, release, pin, o) {
         if (maxzoom >= 13) addRoad({ type: 'line', geom: w, props: { class: r.class, brunnel: r.brunnel }, minzoom: Math.max(13, mz), maxzoom });
         return;
       }
-      /* (2026-12-23) a one-way street says so at the max zoom (ow: its markings; the lower zooms keep one line) */
-      const ow = r.ow ? { ow: 1 } : null;
+      /* (2026-12-23) a one-way street says so at the max zoom (ow: its markings; the lower zooms keep one line); a freeway: 1 one way, 2 a ramp, 3 both */
+      const ow = r.ow ? { ow: r.ow } : null;
       if (!(r.name && NZ[r.class] != null)) {
-        if (ow) { if (mz < maxzoom) addRoad({ type: 'line', geom: w, props: { class: r.class }, minzoom: mz, maxzoom: maxzoom - 1 }); addRoad({ type: 'line', geom: w, props: { class: r.class, ow: 1 }, minzoom: maxzoom, maxzoom }); return; }
+        if (ow) { if (mz < maxzoom) addRoad({ type: 'line', geom: w, props: { class: r.class }, minzoom: mz, maxzoom: maxzoom - 1 }); addRoad({ type: 'line', geom: w, props: { class: r.class, ow: r.ow }, minzoom: maxzoom, maxzoom }); return; }
         addRoad({ type: 'line', geom: w, props: { class: r.class }, minzoom: mz, maxzoom }); return; }
       /* (0.8.9, G1: a named road's name on its own line in transportation, from the zoom its name shows: no second copy
          of the line in a layer of names; the address ranges at the max zoom) */

@@ -18,7 +18,10 @@ SELECT rid, max(CASE WHEN side = 1 THEN nf END) AS lf, max(CASE WHEN side = 1 TH
             max(CASE WHEN side = -1 THEN nf END) AS rf, max(CASE WHEN side = -1 THEN nt END) AS rt
 FROM ranges GROUP BY rid;
 COPY (SELECT r.id, r.name, r.omt AS class, r.brunnel, o.ow, g.lf, g.lt, g.rf, g.rt, ST_AsGeoJSON(r.g) AS geom FROM roads r LEFT JOIN rng g ON g.rid = r.id
-  LEFT JOIN (SELECT id, 1 AS ow FROM read_parquet('${DIR}/segments.parquet') WHERE oneway) o ON o.id = r.id AND r.omt IN ('trunk', 'primary', 'secondary', 'tertiary')   -- (2026-12-23: the streets with markings)
+  LEFT JOIN (SELECT id, 1 AS ow FROM read_parquet('${DIR}/segments.parquet') WHERE oneway AND class <> 'motorway'
+    -- (2026-12-23) a freeway's: 1 one way, 2 a ramp (subclass link), 3 both; the map knows no lane count (width_rules is empty)
+    UNION ALL SELECT id, CASE WHEN oneway THEN 1 ELSE 0 END + CASE WHEN subclass = 'link' THEN 2 ELSE 0 END FROM read_parquet('${DIR}/segments.parquet') WHERE class = 'motorway' AND (oneway OR subclass = 'link')) o
+    ON o.id = r.id AND r.omt IN ('motorway', 'trunk', 'primary', 'secondary', 'tertiary')   -- (2026-12-23: the streets with markings)
   ORDER BY ST_Hilbert(ST_Centroid(r.g), ST_Extent(ST_MakeEnvelope(-180, -90, 180, 90))), r.id)
   TO '${OUT}/roads.ndjson' (FORMAT json);
 
