@@ -444,6 +444,9 @@
     ['lon', 'Waterloo Block', -0.07602, 51.5086, 'castle', 'gothic'],
     ['lon', 'The Shard', -0.08644, 51.50441, 'civic', 'glass'],
     ['lon', '30 St Mary Axe', -0.08033, 51.51448, 'civic', 'glass'],
+    ['lon', 'BFI IMAX', -0.1137, 51.50485, 'culture', 'glass'],
+    ['lon', 'Covent Garden Market', -0.12272, 51.51199, 'culture', 'portland'],
+    ['lon', 'South Africa House', -0.12676, 51.50828, 'civic', 'portland'],
     /* Berlin */
     ['ber', 'Berliner Schloss', 13.4015, 52.51716, 'palace', 'stucco_hf'],
     ['ber', 'Kronprinzenpalais', 13.39689, 52.51709, 'palace', 'stucco_w'],
