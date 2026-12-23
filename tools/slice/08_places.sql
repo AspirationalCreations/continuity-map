@@ -48,10 +48,17 @@ COPY (SELECT name, place, round(w, 6) AS w, round(s, 6) AS s, round(e, 6) AS e, 
   TO '${OUT}/streets.ndjson' (FORMAT json);
 
 CREATE OR REPLACE TEMP TABLE env AS SELECT ST_Expand(ST_Envelope(geom), 0.01) AS e FROM read_parquet('${DIR}/area.parquet');
+-- (2026-12-23) a canal under a vault (OSM's areas named "Voûte ...", Paris's Canal Saint-Martin under the Bastille and the boulevard: Overture has no
+-- word for the tunnel): the area dropped, and its lines cut out where they run under it
+CREATE OR REPLACE TEMP TABLE vault AS SELECT ST_Union_Agg(ST_Buffer(geometry, 0.00004)) AS v FROM read_parquet('${DIR}/water.parquet')
+  WHERE ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON') AND regexp_matches(coalesce(name, ''), '^Voûte ');
+CREATE OR REPLACE TEMP TABLE wat AS SELECT * EXCLUDE (geometry), CASE WHEN ST_GeometryType(geometry) IN ('LINESTRING', 'MULTILINESTRING') AND ST_Intersects(geometry, (SELECT v FROM vault))
+    THEN ST_Difference(geometry, (SELECT v FROM vault)) ELSE geometry END AS geometry
+  FROM read_parquet('${DIR}/water.parquet') WHERE NOT (ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON') AND regexp_matches(coalesce(name, ''), '^Voûte '));
 COPY (
   SELECT id, name, subtype, class, ST_AsGeoJSON(ST_SimplifyPreserveTopology(ST_Intersection(geometry, (SELECT e FROM env)), 0.00001)) AS geom
-  FROM read_parquet('${DIR}/water.parquet')
-  WHERE NOT coalesce(is_intermittent, false) AND ST_Intersects(geometry, (SELECT e FROM env))
+  FROM wat
+  WHERE NOT coalesce(is_intermittent, false) AND NOT ST_IsEmpty(geometry) AND ST_Intersects(geometry, (SELECT e FROM env))
   ORDER BY id
 ) TO '${OUT}/water.ndjson' (FORMAT json);
 

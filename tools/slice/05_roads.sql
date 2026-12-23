@@ -28,7 +28,8 @@ DELETE FROM seg WHERE id IN (SELECT id FROM planned);
 -- (2026-12-13, the city rivers) a footway, pedestrian street or cycleway only where it crosses the water: a
 -- footbridge (Charles Bridge, the Pont des Arts), raised as a bridge by the map's worker; the rest dropped
 CREATE OR REPLACE TEMP TABLE wpoly AS SELECT geometry AS w FROM read_parquet('${DIR}/water.parquet')
-  WHERE ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON') AND subtype IN ('river', 'canal', 'water', 'lake', 'stream');
+  WHERE ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON') AND subtype IN ('river', 'canal', 'water', 'lake', 'stream')
+    AND NOT regexp_matches(coalesce(name, ''), '^Voûte ');   -- (stage 08: a vaulted canal, under the street)
 -- (2026-12-15) a pedestrian street is kept everywhere: a street with fronts on it (Athens's lanes, Lisbon's, Durbuy's),
 -- class path, its own class kept for the basemap; the near detail's street fronts know it (roadAt)
 DELETE FROM seg WHERE omt = 'path' AND class <> 'pedestrian' AND NOT EXISTS (SELECT 1 FROM wpoly WHERE ST_Intersects(seg.g, wpoly.w));

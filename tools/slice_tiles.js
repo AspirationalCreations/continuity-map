@@ -116,6 +116,7 @@ const LM_AREAS = require('../src/data/landmarks.js').AREAS || [];
 /* (data/map_sites.js, 2026-12-13) the fields of ruins: a kept footprint there that the registry does not name is a ruin
    too (the Acropolis's unnamed foundations and sheds): its height in the field's range, its stone, ru (the page: no
    windows, flat) */
+const FIDELITY = require('../src/data/fidelity.js');
 const RUIN_FIELDS = (require('../src/data/map_sites.js').ENTRIES || []).filter(e => e.kind === 'ruins');
 const inField = (lon, lat) => RUIN_FIELDS.find(e => { let c = false; const P = e.area; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > lat) !== (P[j][1] > lat) && lon < (P[j][0] - P[i][0]) * (lat - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; });
 const h31 = g => { let h = 0; const s = String(g); for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) >>> 0; return h; };   /* (the page's footprint hash: the same palette pick on both sides) */
@@ -396,6 +397,9 @@ function make(id, A, D, release, pin, o) {
       const LE0 = REG.get(p.s.g), hk = LE0 && LE0.e.h > 0 ? LE0.e.h : 0;   /* (the registry's own height: a plinth under its kit) */
       const RF = !hk && !REG.has(p.s.g) && !HASP.has(p.s.g) ? inField(p.s.lon, p.s.lat) : null;
       let h = hk || (p.s.height > 0 ? p.s.height : Math.max(SF.TIER_FLOORS[(p.d >> 7) & 7] * 3.6 + (p.s.morph === 'historic_heritage' ? 2 : 0), p.s.floors > 0 ? 0 : Math.min(25, 6 + Math.sqrt(p.s.area || 0) / 4)));
+      /* (2026-12-23) a fidelity zone with heights of its own (data/fidelity.js: Paris, measured): the floors the map counts, not their tier; a protected building with no floors keeps its guess */
+      const FZ = !hk && !(p.s.height > 0) && (!p.s.prot || p.s.floors > 0) && !REG.has(p.s.g) ? FIDELITY.zoneAt(p.s.lon, p.s.lat) : null;
+      if (FZ && FZ.heights) { const Z = FZ.heights, R = p.s.area < 80 ? Z.small : Z.none; h = p.s.floors > 0 ? Z.wall[0] + Z.wall[1] * p.s.floors : R[0] + (R[1] - R[0]) * ((h31(p.s.g) >>> 3) % 100) / 100; }
       if (p.s.class === 'kiosk') h = p.s.height > 0 ? Math.min(h, p.s.height) : 3.6;   /* (stage 07: a park's small building) */
       /* (2026-12-23) a footprint under 25 m2 with no height and no word that it is a home: a kiosk, a shelter, a stair's head, a gate: one low storey, no house of 7 m */
       if (!hk && !(p.s.height > 0) && p.s.area > 0 && p.s.area < 25 && !p.s.role && !HASP.has(p.s.g) && HUT.test(p.s.class || '')) h = Math.min(h, 2.6 + Math.sqrt(p.s.area) / 8);

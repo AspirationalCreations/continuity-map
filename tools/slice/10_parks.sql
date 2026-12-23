@@ -23,7 +23,7 @@ WHERE subtype IN ('park', 'cemetery') OR class IN ('recreation_ground', 'zoo', '
 CREATE OR REPLACE TEMP TABLE pk_sq AS SELECT id, g FROM pk_lu WHERE subtype = 'pedestrian';
 -- the areas: lawns only in a host or on a square; what stands in the water cut from them
 CREATE OR REPLACE TEMP TABLE pk_wat AS SELECT ST_MakeValid(loc(geometry)) AS g FROM read_parquet('${DIR}/water.parquet')
-  WHERE ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON');
+  WHERE ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON') AND NOT regexp_matches(coalesce(name, ''), '^Voûte ');
 CREATE OR REPLACE TEMP TABLE pk_area0 AS
 SELECT l.id, CASE WHEN l.class = 'grass' THEN 'l' WHEN l.class = 'playground' THEN 'y' WHEN l.class = 'pitch' THEN (CASE WHEN l.m2 < 1200 THEN 'c' ELSE 't' END) ELSE 'b' END AS k, l.g, l.m2
 FROM pk_lu l

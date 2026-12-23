@@ -12,6 +12,9 @@
    A ZONE: { id, label, box: [west, south, east, north] (degrees) }. Keep them to the centers: a zone is a few square
    kilometers, not a city. HOW TO ADD ONE: append it here, then rebuild the area's or region's archives
    (tools/slice_build.py --stage derive; slice_region.js / region.yml): an extract needs no refetch.
+   heights (2026-12-23, read by tools/slice_tiles.js): the walls of a building the map gives no height, measured against the city's laser scan:
+     { wall: [a, b]: a + b m a floor; none: [lo, hi] where it gives no floors either, by the building's hash; small: the same under 80 m2 }.
+     Without it a building is as tall as its floor tier (7 to 11 floors: 32 m), too tall where most stand at the tier's foot.
      .ZONES · .zoneAt(lon, lat) · .sql(lonExpr, latExpr) (the pipeline's predicate) · .validate()
    ===================================================================== */
 (function (root) {
@@ -37,7 +40,7 @@
   F.ZONES = [
     { id: 'rome_centro', label: 'Rome: the centro storico, the Forum, the Palatine, Trastevere', box: [12.462, 41.882, 12.506, 41.912] },
     { id: 'vienna_innere', label: 'Vienna: the Innere Stadt and the Ring', box: [16.355, 48.199, 16.384, 48.218] },
-    { id: 'paris_centre', label: 'Paris: the Eiffel Tower and the Etoile to the Opera, the Louvre, the islands, the Marais, the Latin Quarter, Montmartre, the Gare de Lyon', box: [2.285, 48.838, 2.378, 48.892] },   /* (2026-12-23; before: 2.320-2.366, 48.846-48.866) */
+    { id: 'paris_centre', label: 'Paris: the Eiffel Tower and the Etoile to the Opera, the Louvre, the islands, the Marais, the Latin Quarter, Montmartre, the Gare de Lyon', box: [2.285, 48.838, 2.378, 48.892], heights: { wall: [2.5, 2.4], none: [14, 18], small: [8.5, 13.5] } },   /* (2026-12-23; before: 2.320-2.366, 48.846-48.866) */
     { id: 'london_core', label: 'London: Westminster, the Strand, the City', box: [-0.160, 51.494, -0.070, 51.5235] },   /* (2026-12-22: Mayfair, Buckingham Palace, the British Museum, the Tower) */
     { id: 'london_kensington', label: 'London: Knightsbridge, South Kensington, Belgravia', box: [-0.200, 51.489, -0.160, 51.508] },
     { id: 'berlin_mitte', label: 'Berlin: Mitte, the Museum Island, Unter den Linden', box: [13.372, 52.510, 13.415, 52.526] },
