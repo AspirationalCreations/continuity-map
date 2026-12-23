@@ -457,6 +457,8 @@
     ['lon', 'BFI IMAX', -0.1137, 51.50485, 'culture', 'glass'],
     ['lon', 'Covent Garden Market', -0.12272, 51.51199, 'culture', 'portland'],
     ['lon', 'South Africa House', -0.12676, 51.50828, 'civic', 'portland'],
+    ['lon', 'Carlton House Terrace', -0.13057, 51.50647, 'apartments', 'white', { wall: { win: 'prewar', floor: 4, ground: 4.4 } }],
+    ['lon', 'Carlton House', -0.13278, 51.50576, 'apartments', 'white', { wall: { win: 'prewar', floor: 4, ground: 4.4 } }],
     /* Berlin */
     ['ber', 'Berliner Schloss', 13.4015, 52.51716, 'palace', 'stucco_hf'],
     ['ber', 'Kronprinzenpalais', 13.39689, 52.51709, 'palace', 'stucco_w'],
@@ -1654,6 +1656,7 @@
     var e = { id: x[0] + '_' + h.toString(36), label: nm + ', ' + CITY[x[0]], at: [x[2], x[3]], r: 150, name: '^' + nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$',
       cls: x[4], wall: { col: L[0], mat: L[1], win: FACL[x[5]] && /^(tall|small)$/.test(L[2]) ? FACL[x[5]] : L[2] }, roof: roof, gen: 1 };
     if (o.h > 0) e.h = o.h;
+    if (o.wall) for (var wk in o.wall) e.wall[wk] = o.wall[wk];   /* (2026-12-23: a row's own windows: win, floor, ground) */
     return e;
   }
   D.AREAS = A;

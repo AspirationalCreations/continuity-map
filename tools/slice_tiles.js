@@ -186,6 +186,8 @@ function make(id, A, D, release, pin, o) {
   const LOW = new Map(); let lowN = 0;
   seeds.forEach(s => { if (s.floors >= 5 && s.height > 0 && s.height < s.floors * 2.2 && s.lon > -0.21 && s.lon < -0.05 && s.lat > 51.47 && s.lat < 51.545) { LOW.set(s.g, [Math.round(s.height * 10) / 10, s.floors * 3.1]); s.height = s.floors * 3.1; lowN++; } });
   if (lowN) { parts.forEach(q => { const w = LOW.get(q.b); if (w && Math.abs(q.h - w[0]) < 0.06) q.h = Math.round(w[1] * 10) / 10; }); }
+  /* (2026-12-23) there too: what the map itself calls a terrace and is long and narrow is a row of houses, whatever its size made of it (a block, a slab, a villa) */
+  seeds.forEach(s => { if (s.class === 'terrace' && s.len >= 12.5 && s.len >= 1.2 * s.wid && s.wid <= 24 && s.lon > -0.21 && s.lon < -0.05 && s.lat > 51.47 && s.lat < 51.545) s.morph = { perimeter_block: 'attached_rowhouse', modernist_slab: 'attached_rowhouse', suburban_detached: 'attached_rowhouse', suburban_detached_ob: 'attached_rowhouse_ob' }[s.morph] || s.morph; });
   const bounds = o.bounds || ex.bbox, km2 = ex.km2, maxzoom = o.maxzoom || (seeds.length / km2 > URBAN ? 14 : 13), gers = !o.maxzoom && seeds.length <= GERS_MAX;
   const T = new W.Tiler({ maxzoom, buffer: BUFFER, tol: 1 });
   ['water', 'waterway', 'transportation', 'building', 'building_part', 'place', 'seeds', 'landuse', 'ground', 'aero'].forEach(n => T.layer(n, { noIds: true, sortValues: SORTV, tolMul: n === 'water' || n === 'waterway' ? WATER_TOL : n === 'transportation' ? ROAD_TOL : n === 'building_part' ? 0.25 : 1, extent: n === 'building_part' ? 16384 : undefined, tiny: n === 'water' || n === 'waterway' ? WATER_TINY : 0 }));   /* (value tables by frequency: Part B1) */
@@ -584,6 +586,24 @@ function make(id, A, D, release, pin, o) {
       });
     }
     let nPave = 0;
+    /* (London, 2026-12-23, notes/A_london.md) inner London's pavement had the 16 m cells' hard edges: a checker of paved and green squares over Kensington's gardens.
+       There the cells are a field instead: evened out twice over their neighbors (1 2 1), and drawn along its half value (marching squares: whole cells merged
+       in runs, the edge cells cut), so lone cells and lone holes go and the edges run smooth. In London's box only: elsewhere not a byte changes */
+    const LBOX = [-0.21, 51.47, -0.05, 51.545];
+    if (o && o.city && bounds[0] < LBOX[2] && bounds[2] > LBOX[0] && bounds[1] < LBOX[3] && bounds[3] > LBOX[1]) {
+      const p0 = W.lonLatToWorld(LBOX[0], LBOX[3]), p1 = W.lonLatToWorld(LBOX[2], LBOX[1]), lin = (x, y) => x * cw > p0[0] && x * cw < p1[0] && y * cw > p0[1] && y * cw < p1[1];
+      let V = new Map(); rows.forEach((xs, iy) => { rows.set(iy, xs.filter(ix => { if (!lin(ix, iy)) return true; V.set(ix * 1e7 + iy, 1); return false; })); });
+      for (let k = 0; k < 2; k++) { const N = new Map(); V.forEach((v, c) => { const iy = c % 1e7, ix = (c - iy) / 1e7; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const q = (ix + dx) * 1e7 + iy + dy; N.set(q, (N.get(q) || 0) + v * (2 - Math.abs(dx)) * (2 - Math.abs(dy)) / 16); } }); V = N; }
+      const HALF = 0.5, at = (x, y) => V.get(x * 1e7 + y) || 0, full = new Map(), put = R => { T.add('landuse', { type: 'polygon', geom: [R.concat([R[0]])], props: { k: 'p' }, minzoom: maxzoom, maxzoom }); nPave++; };
+      const seen = new Set(); V.forEach((v, c) => { if (v < HALF) return; const iy = c % 1e7, ix = (c - iy) / 1e7; for (let dx = -1; dx <= 0; dx++) for (let dy = -1; dy <= 0; dy++) seen.add((ix + dx) * 1e7 + iy + dy); });
+      [...seen].sort((p, q) => p - q).forEach(c => {
+        const y = c % 1e7, x = (c - y) / 1e7, C = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]], v = C.map(q => at(q[0], q[1]));
+        if (v.every(q => q >= HALF)) { if (!full.has(y)) full.set(y, []); full.get(y).push(x); return; }
+        const R = []; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; if (v[i] >= HALF) R.push(C[i]); if ((v[i] >= HALF) !== (v[j] >= HALF)) { const f = (HALF - v[i]) / (v[j] - v[i]); R.push([C[i][0] + (C[j][0] - C[i][0]) * f, C[i][1] + (C[j][1] - C[i][1]) * f]); } }
+        if (R.length > 2) put(R.map(q => [(q[0] + 0.5) * cw, (q[1] + 0.5) * cw]));
+      });
+      [...full.keys()].sort((p, q) => p - q).forEach(y => { const xs = full.get(y); for (let i = 0; i < xs.length;) { let j = i; while (j + 1 < xs.length && xs[j + 1] === xs[j] + 1) j++; const x0 = (xs[i] + 0.5) * cw, x1 = (xs[j] + 1.5) * cw, y0 = (y + 0.5) * cw, y1 = (y + 1.5) * cw; put([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]); i = j + 1; } });
+    }
     [...rows.keys()].sort((a, b) => a - b).forEach(iy => {
       const xs = rows.get(iy).sort((a, b) => a - b);
       for (let i = 0; i < xs.length;) {
