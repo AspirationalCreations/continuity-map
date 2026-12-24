@@ -45,6 +45,39 @@
     { id: 'berlin_turbines', label: 'East Berlin without the wind turbines of 2014-2021', on: true, status: 'provisional',
       why: 'The skill\'s section 0b: no rebuilding after 1991 in the Warsaw Pact\'s cities.',
       hide: ['21057601-3fc0-4b07-8152-8bd8ee4ac0d5', '67fc924a-656c-45e4-bd11-bf529dd93653', '38b20c1b-458d-4411-8cec-f074e287d25e', 'ab90a24c-c8f2-45e1-a60d-c3f9be6419b3', '3a899aa3-f236-4be1-9c34-74c6779b4916'] },
+    /* (2026-12-24) round the Friedrichswerder Church: the GDR's Foreign Ministry of 1964-67 stands (a hero model, ber_aussenministerium); what our world built from
+       1997 on its site and about it is gone. Every outline was laid on the city's aerial photographs of May 1, 1992 (frames 1992_03_16_563, 1992_03_17_466: DL-DE Zero 2.0):
+       under it lay the ministry, its square, two lawns or a car park. The Bauakademie does not stand either (the map has none) */
+    { id: 'berlin_aussenministerium', label: 'The GDR\'s Foreign Ministry, nothing of after 1989 round it', on: true, status: 'provisional',
+      why: 'The skill\'s section 0b: East Berlin as the GDR left it.',
+      hide: [   /* (the houses between Kurstrasse and Oberwallstrasse, the flats and offices west of the church, the blocks on Schinkelplatz with the Kommandantenhaus of 2003,
+        the Foreign Office's new building d87a412c, the block west of it) */
+        'b1a9db82-65c6-4757-b472-99d401c3bd96', '5384b7ee-5462-4373-ac4d-feb746e3fc7d', '6811318d-9554-4f48-b38a-8aa726e550ba', '0c24474e-ab21-4adb-8840-165e7a97e1c5',
+        'abd0df00-2ef7-4ce1-8d87-33bf40294dc2', 'e3f3a763-9123-4efe-87cd-6af9a9abcb24', 'a4acbf53-4b60-4f1e-9f20-67243e1c2ff2', 'f0ada94e-ebc6-4058-b428-0e76e09202a5',
+        'c9cc5ecb-5d93-4970-ae0d-3273fc6a65ee', '762ce4a7-096e-4ca9-9378-b1f575ec4f9c', '3eab880d-4135-4684-9151-3aa523d1c127', 'ae8e6db9-47b7-4b7b-8d78-902cda11f8c7',
+        '85664d34-768b-40f6-8fa1-9c6dd9350c0e', '5e486064-d34e-477b-8b4a-944051989498', '8f931a48-636a-4867-9087-fe4b31d30bed', 'b9c75d21-c4d5-42ef-a827-9f487a30a3a4',
+        'fb78c97c-0e84-459f-8efd-911e4cae0883', 'b3258dfd-63ca-4d6b-807f-90a01fe3dbc1', '3301989d-8151-4502-9bca-116567f24f88', '4c95bbe7-3dd3-4179-b6a9-5c5f168e03fc',
+        'c0e76c1f-576b-4768-b281-2367e8c73be4', 'e2844cce-29aa-4644-a774-6e56252d75ac', '93d0c2b5-3c91-4552-9b7c-720cd7b44cfc', 'e762c845-9937-45c9-8082-5f8ade785a65',
+        '6bb33bde-5d54-4512-8594-88b1095d44c3', '82688c8c-ad58-4ec4-97dd-21ebf4a8a41f', 'ef202417-259f-4735-8bea-e17386a0f57a', 'e6d77156-7158-41a6-9454-6634bf08b258',
+        'd4063754-7081-4a05-b104-c68bf6cb4012', '11c8093a-19aa-4a0d-90ad-bed9d1887fc2', 'f1a3a60e-fa41-421b-bb68-98a643464fb1', '0c5a7925-851f-40de-9346-8e5fddebffb3',
+        '780bbfc9-272e-41f0-b56a-2a3349b612a2', 'daaa24ff-1752-4451-b46e-caff7dcef574', 'db5609c0-1fce-4248-93b1-820574a0e88e', '11d40ccb-4337-4bad-9d1d-a84a487e5e6f',
+        'ad135b7f-63e6-49f2-a255-c17eeeb1f20f', '967f5307-029d-40e3-aa5a-0f71498279b9', 'de7b508b-cd89-42a4-aa36-5ee48549e5b5', '5ac2e829-efcf-4615-91a5-0fe39a6e3a01',
+        '92adbffb-f0b8-4122-8d34-1ad1bbb92e57', '28def186-bf62-4966-b057-af401b679371', '51fec80b-dbec-48e4-b5e8-1873c00cc2ef', 'd3cf0a6a-0f17-4733-bbdc-030510513baf',
+        'dd9ee970-44ae-4558-be28-eca3d52d9912', '1835b022-8fcc-4acc-804f-e76d284260ed', '4e62afa7-42f1-4329-815f-35cbac74a49d', '0c192ffc-9671-4dac-9b56-7d0e62e56ea9',
+        '37638637-62a1-4905-b351-2898a3bb2d99', 'fc7d5567-f32e-46d6-9203-4e58c501b66f', 'd87a412c-a83b-4953-9e4e-e9e3d790144b', '96cd5317-b606-4133-a98b-5fd14c0b2c6b',
+        '0209866c-e808-45f8-b5de-84811ccd51eb', 'd5f4858a-4cde-4054-a4f8-85b729d48728', 'b3740b13-618e-4c10-8565-57b8c2734619', 'ca693579-b96e-47c1-91ef-f1b643c63e45',
+        '759a619d-f02b-403c-8945-f1ac3661b269', '0f71ebd5-a6cd-4433-a783-b812261c8610',
+        '4b42b3d4-2866-4cb2-b6f7-03c19771e26d', '1f7b2f8a-a3bf-4e7d-ae22-774bfe8676bb', '70669227-3e70-4b98-b56d-2c2f48841197'],   /* (the sample corner of the Bauakademie and the two halls beside it: under the ministry's slab) */
+      clear: [[[13.39699, 52.514424], [13.397004, 52.514442], [13.39779, 52.514495], [13.398153, 52.514215], [13.398785, 52.513148], [13.398285, 52.512953], [13.398112, 52.513024], [13.397937, 52.513303], [13.397609, 52.513155], [13.397226, 52.513437]],
+        [[13.396832, 52.515325], [13.396803, 52.515347], [13.396661, 52.516011], [13.397152, 52.516128], [13.397551, 52.515459], [13.397195, 52.515361]],
+        [[13.397906, 52.515745], [13.397765, 52.51595], [13.397497, 52.517292], [13.398123, 52.517346], [13.398371, 52.515988], [13.398231, 52.51582]],
+        [[13.398483, 52.51465], [13.398066, 52.515346], [13.398072, 52.515367], [13.399624, 52.5157], [13.400037, 52.515], [13.400025, 52.514982]],
+        [[13.397021, 52.514445], [13.397002, 52.514456], [13.396855, 52.515145], [13.397837, 52.51531], [13.398137, 52.514788]],
+        [[13.399327, 52.515906], [13.398139, 52.517219], [13.39766, 52.51717], [13.397668, 52.516769], [13.397564, 52.516362], [13.397922, 52.515966], [13.398116, 52.516032], [13.398527, 52.51582], [13.39903, 52.515805]]],   /* (the last: the ministry's own site) */
+      lawn: [[[13.397216, 52.515192], [13.397895, 52.51531], [13.398148, 52.514804], [13.39754, 52.514617], [13.397362, 52.514705]], [[13.398247, 52.51535], [13.399493, 52.515613], [13.399916, 52.515025], [13.39852, 52.514765]]],   /* (the two lawns south of Werderstrasse) */
+      build: [{ name: 'Ministry of Foreign Affairs', hero: 'ber_aussenministerium', parts: [
+        { foot: [[13.399282, 52.515911], [13.398194, 52.517113], [13.397946, 52.517029], [13.399034, 52.515827]], h: 43, h0: 0, colour: '#dcdedb' },
+        { foot: [[13.398516, 52.516287], [13.398324, 52.5165], [13.397964, 52.516377], [13.398156, 52.516165]], h: 8.5, h0: 0, colour: '#bdb9ae' }] }] },
     { id: 'wtc_twin_towers', label: 'The World Trade Center\'s Twin Towers', on: true, status: 'provisional',
       why: 'The creator, 2026-12-12 (provisional): the towers stand in 2035. Switch off to restore today\'s site.',
       hide: ['619188bb-d1a3-4dae-9399-b971a791a5d4',   /* One World Trade Center */

@@ -91,10 +91,8 @@
       wall: { col: '#f6f4ee', mat: 'plaster', win: 'classical', floor: 4.4, ground: 4.4 }, roof: { shape: 'flat', mat: 'membrane', col: '#cfd0cc', bal: 0.9 } },
     { id: 'was_west_colonnade', label: 'The West Colonnade of the White House', at: [-77.03701, 38.89769], r: 60, name: '^West Colonnade$', cls: 'palace',
       wall: { col: '#f4f1ea', mat: 'plaster', win: 'tall', floor: 4.5 }, roof: { shape: 'flat', mat: 'membrane', col: '#a68676' } },   /* (its roof terrace's pale terracotta, the orthophoto's) */
-    /* (2026-12-23) two of Washington's big modern buildings, the map's own outlines in their real colors: the convention center of 2003 and the mall and hotel of 1991 at Friendship Heights:
-       their roofs and rose parapets off the orthophoto, their walls an estimate (the hotel of 1965 and the arena of 1997, here till 2026-12-24, are models now: data/heroes.js) */
-    { id: 'was_convention', label: 'The convention center, Washington', at: [-77.023006, 38.905074], cls: 'culture',
-      wall: { col: '#d6cdbc', mat: 'panel', win: 'curtain', bay: 5, floor: 6, ground: 5 }, roof: { shape: 'flat', mat: 'membrane', col: '#dddcd7' } },
+    /* (2026-12-23) one of Washington's big modern buildings, the map's own outline in its real colors: the mall and hotel of 1991 at Friendship Heights: its roof and rose
+       parapets off the orthophoto, its walls an estimate (the hotel of 1965, the arena of 1997 and the convention center of 2003, here till 2026-12-24, are models now: data/heroes.js) */
     { id: 'was_friendship', label: 'The mall and hotel at Wisconsin and Western Avenues, Washington', at: [-77.084855, 38.960445], cls: 'hotel',
       wall: { col: '#d3ab9e', mat: 'panel', win: 'panel', bay: 3.6 }, roof: { shape: 'flat', mat: 'membrane', col: '#c4b3a9' } },
     /* ---- Moscow: St. Basil's (its nine onions mapped as slices: drawn smooth, each its own glazes) */
@@ -466,6 +464,7 @@
     ['ber', 'Bahnhof Alexanderplatz', 13.41122, 52.5215, 'civic', 'ber_hall'],
     ['ber', 'Altes Palais', 13.39284, 52.51687, 'palace', 'ber_steel'],
     ['ber', 'Kronprinzenpalais', 13.39689, 52.51709, 'palace', 'stucco_w'],
+    ['ber', 'Schinkelpavillon', 13.39686, 52.51634, 'culture', 'stucco_w'],
     ['ber', 'Prinzessinnenpalais', 13.39622, 52.51685, 'palace', 'ber_tile'],
     ['ber', 'Staatsbibliothek zu Berlin', 13.3706, 52.50716, 'civic', 'ber_stabi'],
     ['ber', 'Staatsbibliothek zu Berlin', 13.39151, 52.51824, 'civic', 'ber_slate'],
