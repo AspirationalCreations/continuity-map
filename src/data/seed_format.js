@@ -218,7 +218,7 @@
   SF.muted = function (c, cap) {
     if (typeof c !== 'string' || !/^#[0-9a-f]{6}$/i.test(c) || !cap) return c;
     var v = parseInt(c.slice(1), 16), r = v >> 16, g = (v >> 8) & 255, b = v & 255, hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo;
-    var k = 255 * cap * (r === hi && g >= b && g - b >= 0.15 * d ? Math.max(0.55, Math.min(1, 1.9 - 1.8 * (g - b) / d)) : 0.35), l = 0.3 * r + 0.55 * g + 0.15 * b; if (d <= k) return c;
+    var k = 255 * cap * (r === hi && g >= b && g - b >= 0.15 * d ? Math.max(0.55, Math.min(1, 1.9 - 1.8 * (g - b) / d)) : 0.35), l = 0.3 * r + 0.55 * g + 0.15 * b; if (!d || d <= k) return c;
     k /= d; return '#' + [r, g, b].map(function (x) { return ('0' + Math.max(0, Math.min(255, Math.round(l + (x - l) * k))).toString(16)).slice(-2); }).join('');
   };
 

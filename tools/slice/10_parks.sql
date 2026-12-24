@@ -93,7 +93,7 @@ UNION ALL SELECT k, NULL, id, geom FROM (SELECT k, id, unnest(ST_Dump(ST_Simplif
 UNION ALL SELECT 'l', NULL, id, geom FROM (SELECT id, unnest(ST_Dump(ST_SimplifyPreserveTopology(g, 1))).geom AS geom FROM pk_self) WHERE ST_GeometryType(geom) = 'POLYGON' AND ST_Area(geom) >= 100
 UNION ALL SELECT 'r', NULL, id, geom FROM (SELECT id, unnest(ST_Dump(ST_SimplifyPreserveTopology(g, 1))).geom AS geom FROM pk_restg) WHERE ST_GeometryType(geom) = 'POLYGON' AND ST_Area(geom) >= 100
 UNION ALL SELECT 'g', NULL, id, geom FROM (SELECT id, unnest(ST_Dump(ST_SimplifyPreserveTopology(g, 0.5))).geom AS geom FROM pk_gr) WHERE ST_GeometryType(geom) = 'POLYGON' AND ST_Area(geom) >= 100
-UNION ALL SELECT k, NULL, id, geom FROM pk_yard WHERE ST_GeometryType(geom) = 'POLYGON';   -- (2026-12-23: stage 09b, New York's yards; empty elsewhere)
+UNION ALL SELECT k, 9, id, geom FROM pk_yard WHERE ST_GeometryType(geom) = 'POLYGON';   -- (2026-12-23: stage 09b, New York's yards; empty elsewhere)
 COPY (
   SELECT k, c, ST_AsGeoJSON(ST_ReducePrecision(unloc(g), 0.000001)) AS geom FROM pk_out
   ORDER BY k, id, round(ST_XMin(g), 1), round(ST_YMin(g), 1), round(ST_XMax(g), 1), round(ST_YMax(g), 1)

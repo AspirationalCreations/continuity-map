@@ -183,7 +183,8 @@ function build(id, dir, release, pin) { return make(id, AREAS[id], load(id, dir)
 /* the archive from an area's data D; o (the scale test's regions, tools/slice_region.js): maxzoom, names (the region's
    streets), bounds, keep(z, x, y) (only these tiles), tilesOnly (the tiles without an archive or their layers' bytes) */
 function make(id, A, D, release, pin, o) {
-  const { ex, der, seeds, roads, water, sets, streets, landuse } = D, parts = D.parts || [];
+  const { ex, der, roads, water, sets, streets, landuse } = D, UND = require('./slice_under.js').under(D.seeds, D.roads), seeds = UND.seeds, UG = new Set(UND.list.map(q => q[0]));   /* (2026-12-24: no building comes up through a viaduct's deck) */
+  const parts = (D.parts || []).filter(q => !UG.has(q.b));
   /* (2026-12-23, notes/A_london.md) inner London: a tower counted by its floors whose height is an old survey's (36 floors, 7.5 m: some 300 blocks of five floors
      and more under 2.2 m a floor): the floors win, 3.1 m each; a part that only carried its building's height likewise. In this box only: elsewhere not a byte changes */
   const LOW = new Map(); let lowN = 0;
@@ -543,7 +544,7 @@ function make(id, A, D, release, pin, o) {
     /* (k 'r', the rest of a half mapped park: a lawn under all else, only in a region with `parkRest`, tools/slice_region.js; left out elsewhere) */
     (o.rest ? 'grltcyb' : 'gltcyb').split('').forEach(k => D.ground.forEach(r => {
       if (r.k !== k) return; const g = geo(r.geom); if (!g) return;
-      (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []).filter(pl => !inGone(pl[0])).forEach(pl => T.add('ground', { type: 'polygon', geom: pl.map(rr => rr.map(p => W.lonLatToWorld(p[0], p[1]))), props: { k: k === 'r' ? 'l' : k }, minzoom: maxzoom, maxzoom }));
+      (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []).filter(pl => !inGone(pl[0])).forEach(pl => T.add('ground', { type: 'polygon', geom: pl.map(rr => rr.map(p => W.lonLatToWorld(p[0], p[1]))), props: { k: k === 'r' ? 'l' : k, y: r.c === 9 ? 1 : undefined }, minzoom: maxzoom, maxzoom }));
     }));
     D.ground.forEach(r => {
       if (r.k !== 'w') return; const g = geo(r.geom); if (!g) return;
