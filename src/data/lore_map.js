@@ -41,6 +41,10 @@
     { id: 'berlin_palast', label: 'The Palast der Republik, no Humboldt Forum', on: true, status: 'decided',
       why: 'The creator, 2026-12-13: Berlin is divided in 2035; the Palast stands, not the rebuilt palace.',
       hide: ['e4700c18-1e58-45dd-8aa6-a813dcc0832f'] },
+    /* East Berlin's five wind turbines of 2014-2021 (West German makes, in the fields by Buch and Malchow): not in the GDR's capital */
+    { id: 'berlin_turbines', label: 'East Berlin without the wind turbines of 2014-2021', on: true, status: 'provisional',
+      why: 'The skill\'s section 0b: no rebuilding after 1991 in the Warsaw Pact\'s cities.',
+      hide: ['21057601-3fc0-4b07-8152-8bd8ee4ac0d5', '67fc924a-656c-45e4-bd11-bf529dd93653', '38b20c1b-458d-4411-8cec-f074e287d25e', 'ab90a24c-c8f2-45e1-a60d-c3f9be6419b3', '3a899aa3-f236-4be1-9c34-74c6779b4916'] },
     { id: 'wtc_twin_towers', label: 'The World Trade Center\'s Twin Towers', on: true, status: 'provisional',
       why: 'The creator, 2026-12-12 (provisional): the towers stand in 2035. Switch off to restore today\'s site.',
       hide: ['619188bb-d1a3-4dae-9399-b971a791a5d4',   /* One World Trade Center */
