@@ -139,11 +139,7 @@
 
     /* ---- Berlin (Mitte: Unter den Linden, the Museum Island) */
     { id: 'ber_reichstag', label: 'The Reichstag, Berlin', at: [13.3761, 52.5186], name: '^Reichstagsgebäude$|^Reichstag$', cls: 'civic',
-      wall: { col: '#c9bfa6', mat: 'stone', win: 'tall', bay: 3.4 }, roof: { shape: 'flat', mat: 'membrane', col: '#7b7d7a' },
-      /* (its west front: six Corinthian columns on a podium reached by a broad stair, the pediment over the frieze
-         rising above the roofline; the map's outline has the portico's projection, the columns stand before it) */
-      kit: [{ t: 'block', p: [13.375278, 52.518597], ang: 0, w: 34, d: 8.4, h0: 0, h: 4.6, roof: 'flat', win: 'none', plain: true, col: '#bdb39a', mat: 'stone', roofCol: '#b3a991', roofMat: 'stone' },
-        { t: 'portico', p: [13.375299, 52.518597], ang: 0, w: 29, d: 4.6, h0: 4.6, h: 20.5, cols: 6, cr: 0.85, ent: 2.4, ped: 4.6, col: '#cfc5ac', mat: 'stone', roofCol: '#7b7d7a', roofMat: 'metal_roof' }] },
+      wall: { col: '#c9bfa6', mat: 'stone', win: 'tall', bay: 3.4 }, roof: { shape: 'flat', mat: 'membrane', col: '#7b7d7a' } },      /* (its portico's kit went with the hero model of 2026-12-22: the two stood one in the other) */
     { id: 'ber_brandenburger_tor', label: 'The Brandenburg Gate, Berlin', at: [13.3777, 52.5163], name: '^Brandenburger Tor$', cls: 'monument', wall: { col: SANDSTONE, mat: 'stone', win: 'none' } },
     { id: 'ber_dom', label: 'The Berliner Dom', at: [13.4010, 52.5191], name: '^Berliner Dom$', cls: 'cathedral', wall: { col: '#a9a088', mat: 'stone', win: 'tall' }, roof: { mat: 'metal_roof', col: COPPER } },
     { id: 'ber_rotes_rathaus', label: 'The Rotes Rathaus, Berlin', at: [13.4087, 52.5185], name: '^Rotes Rathaus$|^Berliner Rathaus$', cls: 'civic', wall: { col: '#a8553c', mat: 'brick_red', win: 'tall' }, roof: { mat: 'metal_roof', col: COPPER_OLD } },
