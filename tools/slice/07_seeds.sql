@@ -66,6 +66,8 @@ SELECT *,
     WHEN role IN ('historic', 'historic_site') AND prot OR coalesce(class, '') IN ('castle') THEN 'historic_heritage'
     WHEN prot THEN 'civic_institutional'
     WHEN id IN (SELECT id FROM park_hut) THEN 'commercial_retail'
+    -- (2026-12-24) a moored boat or a pontoon is no house (London had some 90 for sale); a lived-in houseboat neither: the game has no home of that kind
+    WHEN id IN (SELECT id FROM boat) OR id IN (SELECT id FROM raft) THEN 'heavy_industrial'
     -- (2026-12-23) what the map names as no house is none, however many floors it has: no home for sale in a parking garage, a station or a shed
     WHEN coalesce(class, '') IN ('train_station', 'transportation', 'stadium', 'grandstand', 'sports_hall', 'sports_centre', 'pavilion', 'toilets', 'dormitory') THEN 'civic_institutional'
     WHEN coalesce(class, '') IN ('parking', 'garage', 'garages', 'carport', 'roof', 'service', 'shed', 'shelter', 'outbuilding', 'boathouse', 'bridge_structure', 'transformer_tower') THEN 'heavy_industrial'
