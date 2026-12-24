@@ -20,7 +20,7 @@
      (Vienna) ridge: m from a mapped height down to the walls, where the city's mapped heights were measured to be the roof's top (not all are: Paris's and
        Berlin's stop at the eaves, notes/A_heroes.md): the page puts its roof on the walls. Less under a narrow or a low house, the map's own roof height
        where it gives one; none under a flat roof.
-     .KNOWN: single buildings' heights · .ZONES · .zoneAt(lon, lat) · .wallOf(heights, floors, area, r) · .underRoof(heights, h, area, perimeter, roofHeight) · .sql(lonExpr, latExpr) (the pipeline's predicate) · .validate()
+     .KNOWN: single buildings' heights · .ZONES · .zoneAt(lon, lat) · .wallOf(heights, floors, area, r) · .underRoof(heights, h, area, perimeter, roofHeight) · .PART_TOPS · .PART_KNOWN · .partWalls(lon, lat, h, h0, area, perimeter, roofHeight) · .sql(lonExpr, latExpr) (the pipeline's predicate) · .validate()
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -122,6 +122,16 @@
   F.underRoof = function (Z, h, area, len, rh) {
     if (!Z || !Z.ridge || !(h > 3) || h > 45) return h;
     return Math.max(3, h * 0.6, h - (rh > 0 ? rh : Math.min(Z.ridge, len > 0 ? 1.3 * area / len : Z.ridge)));
+  };
+  /* (2026-12-23) CITIES WHOSE MAPPED PARTS HAVE THEIR ROOF IN THEIR HEIGHT, boxes: measured against the city's LOD2 model, part by part (notes/A_heroes.md).
+     Vienna: 39 of 51 pitched parts end at the ridge, and every one still drawn from the map (no hero in its place); Berlin's 25 say neither, so it has no box */
+  F.PART_TOPS = [{ id: 'vienna', box: [16.350, 48.194, 16.390, 48.220], ridge: 3.6 }];
+  /* single parts mapped at a wrong height (m, their top), by the first 8 digits of their id: the Lower Belvedere's middle, 28 m on the map, 20.7 in the city's LOD2 */
+  F.PART_KNOWN = { 'dd0abbdc': 20.7 };
+  /* the walls (m) under a pitched part standing at lon, lat with its top at h, its foot at h0; h itself elsewhere; 2.2 m of wall at least (the page draws none under 2) */
+  F.partWalls = function (lon, lat, h, h0, area, len, rh) {
+    var Z = F.PART_TOPS.filter(function (z) { var b = z.box; return lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3]; })[0], b0 = h0 > 0 ? h0 : 0;
+    return Z && h - b0 > 2.2 ? Math.max(b0 + 2.2, b0 + F.underRoof({ ridge: Z.ridge }, h - b0, area, len, rh)) : h;
   };
   /* the pipeline's SQL predicate (07_seeds.sql): true where a building's point is in a zone */
   F.sql = function (lon, lat) {

@@ -132,6 +132,7 @@ const RAISED = {
   cone: { n: 5, h: 1.2, max: 0.6, s: t => 1 - t },
   spire: { n: 6, h: 3, max: 0.7, s: t => 1 - t }
 };
+const PITCHED = /^(gabled|hipped|half_hipped|gambrel|mansard|saltbox)$/;   /* (roofs the page lofts over a part's walls) */
 const HUT = /^(|building|civic|commercial|retail|kiosk|service|shelter|roof|guardhouse|hut|shed|toilets|transportation|train_station|parking)$/;   /* (the classes of small footprints that may be huts; ui_map_slice.js has the same) */
 const ROOF_SHAPES = { flat: 1, dome: 2, onion: 3, pyramidal: 4, cone: 5, spire: 5, round: 6, gabled: 7, hipped: 8, skillion: 9, gambrel: 10, mansard: 11, saltbox: 7, half_hipped: 8 };
 /* roof materials (Overture's roof_material) as codes: the page's ui_map_slice maps them onto the atlas */
@@ -353,6 +354,7 @@ function make(id, A, D, release, pin, o) {
   });
   parts.forEach(q => {
     let g = geo(q.foot), polys = g && g.type === 'Polygon' ? [g.coordinates] : g && g.type === 'MultiPolygon' ? g.coordinates : [];
+    if (q.pid && FIDELITY.PART_KNOWN[q.pid.slice(0, 8)]) q.h = FIDELITY.PART_KNOWN[q.pid.slice(0, 8)];
     if (!(q.h > 0) || q.h <= (q.h0 || 0)) return;
     const LE = REG.get(q.b), LW = LE && LE.e.wall || {}, LR = LE && LE.e.roof || {};
     /* (2026-12-13) the registry's corrections to the map's roof shapes (Notre-Dame's chevet mapped as an onion: a cone) */
@@ -387,6 +389,12 @@ function make(id, A, D, release, pin, o) {
        flat top) and MapLibre's prism drops out under it: their faces, a few decimeters apart, fought over the depth
        (Trinity Church's tower: its stages' faces gray, their windows gone) */
     if (LE && q.h - (q.h0 || 0) >= 2 && !props.cl && !props.dl && !props.fb && !props.sl) props.lp = 1;
+    /* (2026-12-23) a pitched part in a city whose parts' heights have the roof in them (data/fidelity.js PART_TOPS: Vienna, measured): its walls end under the roof the page puts on it */
+    if (!LE && PITCHED.test(rs || '') && polys.length) {
+      const c = polys[0][0][0], mx = 111320 * Math.cos(c[1] * Math.PI / 180); let len = 0;
+      polys.forEach(pl => pl.forEach(r => { for (let i = 1; i < r.length; i++) len += Math.hypot((r[i][0] - r[i - 1][0]) * mx, (r[i][1] - r[i - 1][1]) * 111320); }));
+      props.render_height = +FIDELITY.partWalls(c[0], c[1], q.h, q.h0, polys.reduce((t, pl) => t + ringM2(pl[0]), 0), len, q.rh).toFixed(1);
+    }
     polys.forEach(pl => raised('building_part', pl, props, rs, q.h, q.h0 > 0 ? q.h0 : 0, q.rh));
   });
   pts.forEach(p => {
