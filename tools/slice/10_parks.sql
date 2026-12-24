@@ -69,8 +69,10 @@ CREATE OR REPLACE TEMP TABLE pk_gone AS SELECT DISTINCT l.n FROM pk_ln l JOIN pk
 DELETE FROM pk_ln WHERE n IN (SELECT n FROM pk_gone);
 -- the parks whose grass nobody mapped (under a tenth of them has a lawn, a bed or a field): their own ground is the lawn, less what is mapped on it, the water, a square's
 -- paving (2026-12-23; not the national parks, a wood as often as a lawn, nor what is over 1 km2)
+-- (2026-12-24: nor a "park" over half of which is a square's paving, New York's Pershing Square at the foot of the 42nd Street viaduct: what the paving leaves is sidewalk and roadway, no lawn)
+CREATE OR REPLACE TEMP TABLE pk_paved AS SELECT h.id FROM pk_host h JOIN pk_sq q ON ST_Intersects(h.g, q.g) WHERE h.id NOT IN (SELECT x.id FROM pk_hl x JOIN pk_host y ON y.id = x.id WHERE x.a >= 0.1 * y.m2) GROUP BY h.id, h.m2 HAVING ST_Area(ST_Union_Agg(ST_Intersection(h.g, q.g))) > 0.5 * h.m2;
 CREATE OR REPLACE TEMP TABLE pk_bare AS SELECT h.id, h.g FROM pk_host h LEFT JOIN pk_hl x ON x.id = h.id
-WHERE NOT h.wild AND h.m2 BETWEEN 400 AND 1000000 AND coalesce(x.a, 0) < 0.1 * h.m2 AND h.id NOT IN (SELECT id FROM pk_gr);
+WHERE NOT h.wild AND h.m2 BETWEEN 400 AND 1000000 AND coalesce(x.a, 0) < 0.1 * h.m2 AND h.id NOT IN (SELECT id FROM pk_gr) AND h.id NOT IN (SELECT id FROM pk_paved);
 CREATE OR REPLACE TEMP TABLE pk_bcut AS SELECT b.id, ST_Union_Agg(c.g) AS g FROM pk_bare b JOIN (SELECT g FROM pk_area UNION ALL SELECT g FROM pk_wat UNION ALL SELECT g FROM pk_sq) c
   ON ST_Intersects(b.g, c.g) GROUP BY b.id;
 CREATE OR REPLACE TEMP TABLE pk_self AS SELECT b.id, CASE WHEN c.g IS NULL THEN b.g ELSE ST_Difference(b.g, c.g) END AS g FROM pk_bare b LEFT JOIN pk_bcut c ON c.id = b.id;
@@ -78,7 +80,7 @@ CREATE OR REPLACE TEMP TABLE pk_self AS SELECT b.id, CASE WHEN c.g IS NULL THEN 
 -- its lawns beside a paler green. Its whole ground less the water, the squares' paving and the gravel gardens goes under everything mapped. Only for the regions that ask for it
 -- (slice_region.js `parkRest`: where the walks are paved, so what is left is grass; in Paris and Vienna it is gravel under trees): the tiler leaves it out elsewhere, not a byte changes
 CREATE OR REPLACE TEMP TABLE pk_rest AS SELECT h.id, h.g FROM pk_host h LEFT JOIN pk_hl x ON x.id = h.id
-WHERE NOT h.wild AND h.m2 >= 400 AND coalesce(x.a, 0) < 0.6 * h.m2 AND h.id NOT IN (SELECT id FROM pk_gr UNION ALL SELECT id FROM pk_bare);
+WHERE NOT h.wild AND h.m2 >= 400 AND coalesce(x.a, 0) < 0.6 * h.m2 AND h.id NOT IN (SELECT id FROM pk_gr UNION ALL SELECT id FROM pk_bare UNION ALL SELECT id FROM pk_paved);
 CREATE OR REPLACE TEMP TABLE pk_rcut AS SELECT b.id, ST_Union_Agg(c.g) AS g FROM pk_rest b JOIN (SELECT g FROM pk_wat UNION ALL SELECT g FROM pk_sq UNION ALL SELECT g FROM pk_gr) c
   ON ST_Intersects(b.g, c.g) GROUP BY b.id;
 CREATE OR REPLACE TEMP TABLE pk_restg AS SELECT b.id, CASE WHEN c.g IS NULL THEN b.g ELSE ST_Difference(b.g, c.g) END AS g FROM pk_rest b LEFT JOIN pk_rcut c ON c.id = b.id;
