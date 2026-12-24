@@ -414,7 +414,7 @@
     ['lon', 'Royal Opera House', -0.12252, 51.51284, 'culture', 'portland'],
     ['lon', 'St Clement Danes', -0.11384, 51.51312, 'church', 'portland'],
     ['lon', 'Temple Church', -0.11022, 51.51325, 'church', 'gothic'],
-    ['lon', 'Middle Temple Hall', -0.11145, 51.51237, 'civic', 'redbrick'],
+    ['lon', 'Middle Temple Hall', -0.11145, 51.51237, 'civic', 'redbrick', { wall: { col: '#85584a' } }],
     ['lon', 'St Bride\'s Church', -0.1055, 51.51376, 'church', 'portland'],
     ['lon', 'St. Mary-Le-Bow', -0.09355, 51.51373, 'church', 'portland'],
     ['lon', 'St Stephen Walbrook', -0.08983, 51.51262, 'church', 'portland'],
