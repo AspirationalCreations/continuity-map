@@ -39,6 +39,11 @@ SELECT id FROM small WHERE regexp_matches(lower(coalesce(name, '')), '(gate ?hou
 CREATE OR REPLACE TEMP TABLE boat AS
 SELECT s.id FROM seeds0 s WHERE s.id NOT IN (SELECT building_id FROM ${PARTS} WHERE building_id IS NOT NULL AND (height IS NOT NULL OR num_floors IS NOT NULL OR min_height IS NOT NULL)) AND (s.class = 'houseboat' OR (s.class IS NULL AND coalesce(s.subtype, 'commercial') IN ('commercial', 'entertainment', 'civic')
   AND s.height IS NULL AND s.area BETWEEN 60 AND 3000 AND s.len >= 3 * s.wid AND (NOT regexp_matches(lower(coalesce(s.name, '')), 'station|pier\b') OR regexp_matches(lower(s.name), 'river fire|fireboat|lifeboat'))
+  AND EXISTS (SELECT 1 FROM wpoly WHERE ST_Contains(wpoly.w, s.g)))
+  -- (2026-12-24) a ship by its name, whatever height, floors or use the map gives it (Berlin's hostel and concert ships, Vienna's Badeschiff, New York's lightship Frying Pan
+  -- were houses in the river): twice its width at least, whole in the water, no parts of its own (Berlin's two hostel ships and Paris's floating gallery by their full names)
+  OR (coalesce(s.class, 'retail') = 'retail' AND s.area BETWEEN 60 AND 3000 AND s.len >= 2 * s.wid
+  AND regexp_matches(lower(coalesce(s.name, '')), '^(ms|mv|hms|lightship) |schiff\b|p[ée]niche|^bateau |hausboot|houseboat|\bbarge\b|^(eastern|western) comfort$|^fluctuart$')
   AND EXISTS (SELECT 1 FROM wpoly WHERE ST_Contains(wpoly.w, s.g))));
 
 -- (2026-12-23) THE PONTOONS: another shape of no kind, no parts and no height lying whole in a river, a canal or a dock: class 'raft', a low deck
