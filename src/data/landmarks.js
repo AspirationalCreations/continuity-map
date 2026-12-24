@@ -91,13 +91,8 @@
       wall: { col: '#f6f4ee', mat: 'plaster', win: 'classical', floor: 4.4, ground: 4.4 }, roof: { shape: 'flat', mat: 'membrane', col: '#cfd0cc', bal: 0.9 } },
     { id: 'was_west_colonnade', label: 'The West Colonnade of the White House', at: [-77.03701, 38.89769], r: 60, name: '^West Colonnade$', cls: 'palace',
       wall: { col: '#f4f1ea', mat: 'plaster', win: 'tall', floor: 4.5 }, roof: { shape: 'flat', mat: 'membrane', col: '#a68676' } },   /* (its roof terrace's pale terracotta, the orthophoto's) */
-    /* (2026-12-23) four of Washington's big modern buildings, the map's own outlines in their real colors: the hotel of 1965's two curves of white precast,
-       a deep window in every frame (the Library of Congress's photograph of 2010); the arena of 1997's gray panels and glass (its photograph);
-       the convention center of 2003 and the mall and hotel of 1991 at Friendship Heights: their roofs and rose parapets off the orthophoto, their walls an estimate */
-    { id: 'was_hilton', label: 'The hotel on Connecticut Avenue, Washington', at: [-77.044905, 38.91651], noHomes: 'd93b3557-362b-4181-8cb1-c594c90b951d', cls: 'hotel',
-      wall: { col: '#e8e6df', mat: 'plaster', win: 'grid', bay: 4, floor: 3.2, ground: 5 }, roof: { shape: 'flat', mat: 'membrane', col: '#b7b6b0' } },
-    { id: 'was_arena', label: 'The arena on 7th Street, Washington', at: [-77.020944, 38.898084], noHomes: '509e0be2-fc49-41b7-90c1-a1b1418b1c6f', cls: 'culture',
-      wall: { col: '#cdc8bc', mat: 'panel', win: 'curtain', bay: 5, floor: 5.5, ground: 5 }, roof: { shape: 'flat', mat: 'membrane', col: '#dcdad4' } },
+    /* (2026-12-23) two of Washington's big modern buildings, the map's own outlines in their real colors: the convention center of 2003 and the mall and hotel of 1991 at Friendship Heights:
+       their roofs and rose parapets off the orthophoto, their walls an estimate (the hotel of 1965 and the arena of 1997, here till 2026-12-24, are models now: data/heroes.js) */
     { id: 'was_convention', label: 'The convention center, Washington', at: [-77.023006, 38.905074], cls: 'culture',
       wall: { col: '#d6cdbc', mat: 'panel', win: 'curtain', bay: 5, floor: 6, ground: 5 }, roof: { shape: 'flat', mat: 'membrane', col: '#dddcd7' } },
     { id: 'was_friendship', label: 'The mall and hotel at Wisconsin and Western Avenues, Washington', at: [-77.084855, 38.960445], cls: 'hotel',
@@ -1612,7 +1607,7 @@
       wallTags: { '#d5815c': '#c9b69a', '#000000': '#a3a9aa', '#008000': '#7f8a80', '#47544a': '#7a7c74', '#1e391a': '#6a6f66', '#ffe0a0': '#e3d7b8' } },
     { id: 'brussels', at: [4.355, 50.846], r: 5000, wall: [W_(60, '#ddd3bd', 'stone'), W_(25, '#cbbf9f', 'stone'), W_(15, '#a65a45', 'brick_red')], roof: [R_(60, 'slate', SLATE), R_(25, 'metal_roof', COPPER_OLD), R_(15, 'metal_roof', ZINC)] },
     { id: 'amsterdam', at: [4.893, 52.372], r: 5000, wall: [W_(60, '#7d3a2e', 'brick_brown'), W_(25, '#9b5a44', 'brick_red'), W_(15, '#e0d8c6', 'stone')], roof: [R_(60, 'slate', SLATE), R_(30, 'terracotta', '#8d4f3b'), R_(10, 'metal_roof', COPPER_OLD)] },
-    { id: 'berlin', at: [13.39, 52.517], r: 8000, mute: 0.3, muteRoof: 0.35, wall: [W_(50, SANDSTONE, 'stone'), W_(30, '#e0d6bd', 'plaster'), W_(20, '#a8553c', 'brick_red')], roof: [R_(12, 'metal_roof', '#75908a'), R_(43, 'slate', SLATE), R_(27, 'tile_gray', '#6b6a66'), R_(18, 'terracotta', '#85503f')], was: [COPPER] },   /* (2026-12-23: the roofs of the middle off the orthophoto are gray and red, few copper; 55% copper stood here and is in the archive built with it) */
+    { id: 'berlin', at: [13.39, 52.517], r: 8000, mute: 0.3, muteRoof: 0.35, wall: [W_(50, SANDSTONE, 'stone'), W_(30, '#e0d6bd', 'plaster'), W_(20, '#a8553c', 'brick_red')], roof: [R_(3, 'metal_roof', '#64766f'), R_(52, 'slate', SLATE), R_(27, 'tile_gray', '#6b6a66'), R_(18, 'terracotta', '#85503f')], was: [COPPER, '#75908a'] },   /* (2026-12-24: copper 12% to the 3% measured, and duller: whole blocks stood in bright green; 2026-12-23: the roofs of the middle off the orthophoto are gray and red, few copper; 55% copper stood here and is in the archive built with it) */
     { id: 'munich', at: [11.576, 48.138], r: 5000, wall: [W_(50, '#e8dcc0', 'plaster'), W_(30, '#d8c9a6', 'stone'), W_(20, '#a8553c', 'brick_red')], roof: [R_(45, 'metal_roof', COPPER), R_(40, 'terracotta', TILE), R_(15, 'slate', SLATE)] },
     { id: 'cologne', at: [6.958, 50.94], r: 4000, wall: [W_(60, '#8f897c', 'stone'), W_(40, '#a8553c', 'brick_red')], roof: [R_(60, 'slate', SLATE), R_(40, 'metal_roof', COPPER_OLD)] },
     { id: 'dresden', at: [13.74, 51.052], r: 4000, wall: [W_(80, '#b2a58a', 'stone'), W_(20, '#e3d8bc', 'plaster')], roof: [R_(60, 'metal_roof', COPPER), R_(40, 'slate', SLATE)] },

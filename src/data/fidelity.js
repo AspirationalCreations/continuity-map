@@ -63,6 +63,8 @@
     { id: 'london_core', label: 'London: Westminster, the Strand, the City', box: [-0.160, 51.494, -0.070, 51.5235] },   /* (2026-12-22: Mayfair, Buckingham Palace, the British Museum, the Tower) */
     { id: 'london_kensington', label: 'London: Knightsbridge, South Kensington, Belgravia', box: [-0.200, 51.489, -0.160, 51.508] },
     { id: 'berlin_mitte', label: 'Berlin: Mitte, the Museum Island, Unter den Linden', box: [13.372, 52.510, 13.415, 52.526], heights: { floors: [4.9, 7.9, 15.3, 17, 20, 21.1, 23.4, 24.1] } },
+    /* (2026-12-24) West Berlin's own zone, its tenements' courts and fire walls (data/vernacular.js `sides`); heights: the walls of 2,457 houses there by the city's LoD2 model, middle values by floors and, where the map counts none, by the outline's area */
+    { id: 'berlin_citywest', label: 'West Berlin: the Kurfürstendamm, Savignyplatz, the Zoo, Wittenbergplatz', box: [13.303, 52.498, 13.345, 52.513], heights: { floors: [4.5, 8.3, 12.7, 18.8, 21.9, 21.9, 22.9, 24.3, 25.5, 31.7], area: [[80, 6.6], [150, 7.8], [260, 20.5], [600, 21.2]] } },
     { id: 'istanbul_old', label: 'Istanbul: Sultanahmet and the Grand Bazaar', box: [28.962, 41.000, 28.986, 41.016] },
     { id: 'istanbul_galata', label: 'Istanbul: Galata, Karakoy and the Golden Horn\'s north shore', box: [28.968, 41.019, 28.986, 41.031] },
     { id: 'moscow_center', label: 'Moscow: the Kremlin, Kitay-gorod, the Arbat', box: [37.592, 55.744, 37.636, 55.762] },
