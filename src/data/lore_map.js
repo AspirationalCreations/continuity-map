@@ -97,7 +97,7 @@
     { id: 'nyc_skyline_2035', label: 'New York\'s 2035 skyline', on: true, status: 'provisional',
       why: 'The creator, 2026-12-12 (provisional): the skyline more impressive than today\'s. Switch off for today\'s heights.',
       skyline: [
-        { name: 'Midtown', keep: [[-73.9874, 40.7413, 60, 'the Metropolitan Life Tower'], [-73.9838, 40.7528, 35, 'the American Radiator Building'], [-73.9959, 40.7515, 140, 'the General Post Office'], [-73.9897, 40.7411, 60, 'the Flatiron'], [-73.9727, 40.7594, 50, 'Lever House'], [-73.9722, 40.7583, 60, 'the Seagram'],
+        { name: 'Midtown', keep: [[-73.9867, 40.7572, 50, 'the Paramount Building'], [-73.9891, 40.7508, 115, 'Macy\'s'], [-73.9731, 40.7572, 50, 'St. Bartholomew\'s'], [-73.9874, 40.7413, 60, 'the Metropolitan Life Tower'], [-73.9838, 40.7528, 35, 'the American Radiator Building'], [-73.9959, 40.7515, 140, 'the General Post Office'], [-73.9897, 40.7411, 60, 'the Flatiron'], [-73.9727, 40.7594, 50, 'Lever House'], [-73.9722, 40.7583, 60, 'the Seagram'],
             [-73.9735, 40.7614, 50, '550 Madison'], [-73.9788, 40.7590, 230, 'Rockefeller Center'], [-73.9680, 40.7489, 120, 'the United Nations'],
             [-73.9772, 40.7527, 120, 'Grand Central and the Chrysler'], [-73.9857, 40.7484, 60, 'the Empire State'],
             [-73.9702, 40.7585, 75, 'the Citicorp Center'], [-73.9734, 40.7565, 75, 'the Waldorf-Astoria'], [-73.9745, 40.7645, 60, 'the Plaza'], [-73.9935, 40.7505, 100, 'Madison Square Garden']], area: [[-73.9990, 40.7530], [-73.9745, 40.7428], [-73.9605, 40.7610], [-73.9850, 40.7712]], core: [-73.9805, 40.7560], r: 1500, share: 0.30, minA: 250, floors: [40, 115], towers: 0.5 },
