@@ -49,6 +49,21 @@ const JOIN = ARG('join') !== 'off';
 const ROAD_TOL = +(ARG('road-tol') || 1);   /* (the roads' own simplification, × the zoom's: measured, not changed) */
 /* (G1b: the tiles in Brotli, ~10% under gzip; --tiles gzip for the old archives) */
 const BROTLI = ARG('tiles') !== 'gzip';
+/* (2026-12-24) a moored boat's middle line, 'x0,y0,x1,y1,w': the ends of its narrowest rectangle in billionths of the world's width, its breadth in centimeters: a boat over a tile's edge is
+   drawn whole by the tile its middle is in (which holds only a part of the outline) */
+function midline(foot, area) {
+  const R = foot && (foot.type === 'Polygon' ? foot.coordinates[0] : foot.type === 'MultiPolygon' ? foot.coordinates[0][0] : null); if (!R || R.length < 4) return undefined;
+  const P = R.map(c => W.lonLatToWorld(c[0], c[1])), m = 40075016.7 * Math.cos(R[0][1] * Math.PI / 180); let best = null;
+  for (let i = 0; i + 1 < P.length; i++) {
+    const dx = P[i + 1][0] - P[i][0], dy = P[i + 1][1] - P[i][1], l = Math.hypot(dx, dy); if (l * m < 0.3) continue;
+    const ux = dx / l, uy = dy / l, U = P.map(q => q[0] * ux + q[1] * uy), V = P.map(q => q[1] * ux - q[0] * uy), u0 = Math.min(...U), u1 = Math.max(...U), v0 = Math.min(...V), v1 = Math.max(...V), A = (u1 - u0) * (v1 - v0);
+    if (!best || A < best.A) best = { A, ux, uy, u0, u1, v0, v1 };
+  }
+  if (!best) return undefined;
+  let { ux, uy, u0, u1, v0, v1 } = best; if (v1 - v0 > u1 - u0) { [ux, uy, u0, u1, v0, v1] = [-uy, ux, v0, v1, -u1, -u0]; }
+  const c = (v0 + v1) / 2, at = u => [ux * u - uy * c, uy * u + ux * c].map(t => Math.round(t * 1e9)), L = (u1 - u0) * m, B = Math.min((v1 - v0) * m, (area || 1e9) / L * 1.06);
+  return [...at(u0), ...at(u1), Math.round(B * 100)].join(',');
+}
 /* (G1b: the geometry kept past a tile's edge, in its 4096 units: 64 by default; --buffer to measure) */
 const BUFFER = +(ARG('buffer') || 64);
 /* (2026-12-23, notes/A_parks.md) the ground inside the parks (stage 10: walks, lawns, beds, playgrounds, pitches, gravel), a
@@ -440,7 +455,7 @@ function make(id, A, D, release, pin, o) {
       const bp = { render_height: Math.round(h * 10) / 10, class: OFF ? 'office' : p.s.role || p.s.class || (p.s.prot || p.s.morph === 'tower' ? 'civic' : 'building'), name: p.s.name || undefined, g: p.s.g, hp,
         roof: hk ? undefined : ROOF_SHAPES[p.s.rs] || undefined, rh: !hk && p.s.rh > 0 ? p.s.rh : undefined, rc: roofHexAt(p.s.rc, p.s.rm, p.s.lon, p.s.lat), rm: ROOF_MATS[p.s.rm] || undefined, colour: hexAt(p.s.fc, p.s.lon, p.s.lat, 'wallTags'), m: MATERIALS[p.s.fm] || undefined };
       if (p.s.class === 'raft') { bp.colour = '#5f584c'; bp.rc = /^(l['’]île|jardin|garden)/i.test(p.s.name || '') || p.s.g.slice(0, 8) === '3c651db4' ? '#7d9460' : '#8d8371'; }   /* (the id: the fifth of the Seine's gardens, unnamed) */
-      if (p.s.class === 'boat') { bp.colour = bp.colour || ['#2b3138', '#1f3b4d', '#4a2a26', '#2f4536', '#3a3a3a'][h31(p.s.g) % 5]; bp.rc = bp.rc || '#8d8371'; }
+      if (p.s.class === 'boat') { bp.colour = bp.colour || ['#2b3138', '#1f3b4d', '#4a2a26', '#2f4536', '#3a3a3a'][h31(p.s.g) % 5]; bp.rc = bp.rc || '#8d8371'; bp.mid = midline(p.s.foot, p.s.area); }
       if (!REG.has(p.s.g) && p.s.prot && !OFF && !bp.colour) {   /* (a city's landmark palette: data/landmarks.js AREAS) */
         let ar = null, bd = Infinity;
         LM_AREAS.forEach(a => { const d = Math.hypot((p.s.lon - a.at[0]) * 111320 * Math.cos(a.at[1] * Math.PI / 180), (p.s.lat - a.at[1]) * 111320); if (d < a.r && d < bd) { bd = d; ar = a; } });

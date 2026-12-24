@@ -73,6 +73,10 @@
     { id: 'vie_jesuitenkirche', label: 'The Jesuitenkirche, Vienna', at: [16.3779, 48.2093], name: '^Jesuitenkirche', cls: 'church', wall: { col: '#e8dfc8', mat: 'plaster', win: 'tall' }, roof: { mat: 'metal_roof', col: COPPER } },
     { id: 'vie_michaelerkirche', label: 'The Michaelerkirche, Vienna', at: [16.3671, 48.2084], name: '^Michaelerkirche$', cls: 'church', wall: { col: '#d8cfba', mat: 'stone', win: 'tall' }, roof: { mat: 'tile_gray', col: '#6b6a66' } },
     { id: 'vie_augustinerkirche', label: 'The Augustinerkirche, Vienna', at: [16.3683, 48.2055], name: 'Augustinerkirche', cls: 'church', wall: { col: '#e7e0cd', mat: 'plaster', win: 'tall' }, roof: { mat: 'metal_roof', col: COPPER } },
+    /* (2026-12-24) the Piarists' monastery and school beside their church: old brown-red tiles in the orthophoto (the
+       map gives them no roof color: one had drawn copper, one slate) */
+    { id: 'vie_piaristen_nord', label: 'The Piarist school, Vienna', at: [16.349695, 48.211196], r: 60, cls: 'school', wall: { col: '#e6dcc0', mat: 'plaster', win: 'casement', bay: 3.2, floor: 4.6 }, roof: { mat: 'tile_old', col: '#8a5a49' } },
+    { id: 'vie_piaristen_sued', label: 'The Piarist monastery, Vienna', at: [16.349563, 48.210164], r: 60, cls: 'school', wall: { col: '#e6dcc0', mat: 'plaster', win: 'casement', bay: 3.2, floor: 4.6 }, roof: { mat: 'tile_old', col: '#8a5a49' } },
     { id: 'vie_albertina', label: 'The Albertina, Vienna', at: [16.3683, 48.2046], name: '^Albertina$', cls: 'museum', wall: { col: '#ebe3cf', mat: 'plaster', win: 'tall' }, roof: { mat: 'metal_roof', col: COPPER } },
 
     /* ---- New York and Washington (2026-12-13): Trinity Church's brownstone and its spire (the map's tower stops at
