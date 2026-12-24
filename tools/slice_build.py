@@ -126,6 +126,8 @@ REGIONS = {
                         box=(16.352, 48.1965, 16.386, 48.216), cells=1000000),
     'g5_viennagurtel': dict(label='Margareten, Meidling and Favoriten on the G\u00fcrtel, Vienna (vienna_outer: tenements and the council blocks of the 1920s)', country='AT', region=None, subtype='cell', style='generic', prefix='vg',
                         box=(16.336, 48.172, 16.372, 48.1905), cells=1000000),
+    'g5_viennawest': dict(label='Neubau, Josefstadt, Ottakring and Hernals on the western G\u00fcrtel, Vienna (the Stadtbahn\'s elevated stations and arches)', country='AT', region=None, subtype='cell', style='generic', prefix='vw',
+                        box=(16.330, 48.196, 16.3525, 48.222), cells=1000000),
     'g5_innsbruck': dict(label='Innsbruck (central_europe: the Alps\' terrain)', country='AT', region=None, subtype='cell', style='generic', prefix='ib',
                         box=(11.36, 47.25, 11.43, 47.28), cells=1000000),
     'g5_hallstatt': dict(label='Hallstatt (central_europe: a village under a mountain)', country='AT', region=None, subtype='cell', style='generic', prefix='hs',
