@@ -57,6 +57,8 @@
   F.ZONES = [
     { id: 'rome_centro', label: 'Rome: the centro storico, the Forum, the Palatine, Trastevere', box: [12.462, 41.882, 12.506, 41.912] },
     { id: 'vienna_innere', label: 'Vienna: the Innere Stadt and the Ring', box: [16.355, 48.199, 16.384, 48.218], heights: { floors: [2.9, 8, 11.5, 17, 22, 23, 23, 23], ridge: 3.6 } },
+    /* (2026-12-24) the southern Gürtel's council blocks of the 1920s (Reumannhof, Metzleinstaler Hof, Matteottihof, Fuchsenfeldhof): their courts are their point; heights: the eaves of 2,016 houses there */
+    { id: 'vienna_guertel', label: 'Vienna: the council blocks on the Margaretengürtel', box: [16.336, 48.1755, 16.356, 48.187], heights: { floors: [3.9, 7.5, 12.8, 17.2, 20.7, 21.1, 21.1, 21.1] } },
     { id: 'paris_centre', label: 'Paris: the Eiffel Tower and the Etoile to the Opera, the Louvre, the islands, the Marais, the Latin Quarter, Montmartre, the Gare de Lyon', box: [2.285, 48.838, 2.378, 48.892], heights: { wall: [2.5, 2.4], none: [14, 18], small: [8.5, 13.5] } },   /* (2026-12-23; before: 2.320-2.366, 48.846-48.866) */
     { id: 'london_core', label: 'London: Westminster, the Strand, the City', box: [-0.160, 51.494, -0.070, 51.5235] },   /* (2026-12-22: Mayfair, Buckingham Palace, the British Museum, the Tower) */
     { id: 'london_kensington', label: 'London: Knightsbridge, South Kensington, Belgravia', box: [-0.200, 51.489, -0.160, 51.508] },

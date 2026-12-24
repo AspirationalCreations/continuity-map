@@ -461,6 +461,9 @@
     ['lon', 'BFI IMAX', -0.1137, 51.50485, 'culture', 'glass'],
     ['lon', 'Covent Garden Market', -0.12272, 51.51199, 'culture', 'portland'],
     ['lon', 'South Africa House', -0.12676, 51.50828, 'civic', 'portland'],
+    ['lon', 'GOGGS', -0.12806, 51.5017, 'civic', 'portland_g', { wall: { win: 'prewar', floor: 5, ground: 6, bay: 4.2 } }],   /* (the government offices in Great George Street: Portland stone; the map gave none) */
+    ['lon', 'Cabinet Office', -0.12686, 51.50374, 'civic', 'portland', { wall: { win: 'prewar', floor: 5, ground: 5.5, bay: 4 } }],
+    ['lon', 'High Commission of Canada', -0.12942, 51.50791, 'civic', 'portland'],
     ['lon', 'Carlton House Terrace', -0.13057, 51.50647, 'apartments', 'white', { wall: { win: 'prewar', floor: 4, ground: 4.4 } }],
     ['lon', 'Carlton House', -0.13278, 51.50576, 'apartments', 'white', { wall: { win: 'prewar', floor: 4, ground: 4.4 } }],
     /* Berlin */

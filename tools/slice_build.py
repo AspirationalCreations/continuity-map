@@ -124,6 +124,8 @@ REGIONS = {
                         box=(28.0, -26.17, 28.03, -26.15), cells=1000000),
     'g5_vienna':   dict(label='Innere Stadt, Vienna (central_europe: the Hofburg)', country='AT', region=None, subtype='cell', style='generic', prefix='vi',
                         box=(16.352, 48.1965, 16.386, 48.216), cells=1000000),
+    'g5_viennagurtel': dict(label='Margareten, Meidling and Favoriten on the G\u00fcrtel, Vienna (vienna_outer: tenements and the council blocks of the 1920s)', country='AT', region=None, subtype='cell', style='generic', prefix='vg',
+                        box=(16.336, 48.172, 16.372, 48.1905), cells=1000000),
     'g5_innsbruck': dict(label='Innsbruck (central_europe: the Alps\' terrain)', country='AT', region=None, subtype='cell', style='generic', prefix='ib',
                         box=(11.36, 47.25, 11.43, 47.28), cells=1000000),
     'g5_hallstatt': dict(label='Hallstatt (central_europe: a village under a mountain)', country='AT', region=None, subtype='cell', style='generic', prefix='hs',
@@ -749,7 +751,7 @@ YARDS = [(-74.026, 40.660, -73.915, 40.880)]
 YARDS_OFFICE = [(-74.010, 40.747, -73.965, 40.764), (-74.022, 40.700, -73.996, 40.7185), (-74.006, 40.7185, -73.9965, 40.7255)]
 
 # (2026-12-23, notes/A_paris.md) the green ground behind the houses, measured from the air (stage 09c): region -> tools/fixtures/green/<file>
-GREEN = {'g5_pariscenter': 'par.csv.gz'}
+GREEN = {'g5_pariscenter': 'par.csv.gz', 'g5_vienna': 'vie.csv.gz'}   # (2026-12-24: Vienna's by tools/tree_cover.py vie --cell)
 
 
 def keep_zone_sql():
