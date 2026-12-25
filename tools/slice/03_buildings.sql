@@ -10,12 +10,23 @@
 CREATE OR REPLACE TEMP TABLE a AS SELECT geom FROM read_parquet('${DIR}/area.parquet');
 
 
+-- (2026-12-25) a shape a machine found on aerial pictures whose middle lies in a mapped park, square, lawn or playground is left out: of ten looked at in Paris nine were empty ground or a tent
+-- (Notre-Dame's restoration site stood as eleven houses). Gardens and cemeteries stay: in Berlin's private gardens three of four were there (sheds, a greenhouse).
+-- Not in the areas the page carries itself (PINNED): homes in saves stand on their seeds.
+CREATE OR REPLACE TEMP TABLE open_land AS
+SELECT ST_MakeValid(geometry) AS g FROM read_parquet('${DIR}/land_use.parquet')
+WHERE class IN ('park', 'grass', 'plaza', 'pedestrian', 'playground') AND ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON');
+CREATE OR REPLACE TEMP TABLE machine AS
+SELECT id, ST_Centroid(geometry) AS p FROM read_parquet('${DIR}/buildings.parquet') WHERE NOT ${PINNED} AND (src LIKE 'Microsoft%' OR src LIKE 'Google%');
+CREATE OR REPLACE TEMP TABLE phantom AS SELECT DISTINCT m.id FROM machine m JOIN open_land o ON ST_Contains(o.g, m.p);
+
 CREATE OR REPLACE TABLE b AS
 WITH r AS (
   SELECT id, name, subtype, class, height, num_floors, roof_shape, roof_color, roof_material, roof_height, facade_color, facade_material,
          coalesce(has_parts, false) AS has_parts, src, lic, geometry AS g, loc(geometry) AS gm
   FROM read_parquet('${DIR}/buildings.parquet')
   WHERE NOT coalesce(is_underground, false) AND ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON')
+    AND id NOT IN (SELECT id FROM phantom)
 ), m AS (
   SELECT r.*, ST_Area(gm) AS area, ST_Centroid(g) AS c, ST_Centroid(gm) AS cm, ST_MinimumRotatedRectangle(gm) AS mrr,
          CASE WHEN ST_GeometryType(g) = 'POLYGON' THEN ST_NumInteriorRings(g) ELSE 0 END AS holes

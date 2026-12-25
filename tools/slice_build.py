@@ -784,7 +784,7 @@ def derive(area, A, rel, data):
     x0, y0, x1, y1 = ex['bbox']; lon0, lat0 = (x0 + x1) / 2, (y0 + y1) / 2
     kx, ky = meters_per_degree(lat0)
     tf = os.path.join(d, 'tiger.parquet')
-    V = dict(DIR=d, OUT=o, LON0=lon0, LAT0=lat0, KX=kx, KY=ky, STYLE=A['style'],
+    V = dict(DIR=d, OUT=o, LON0=lon0, LAT0=lat0, KX=kx, KY=ky, STYLE=A['style'], PINNED='true' if area in AREAS else 'false',   # (PINNED: its seeds stay 0.8.1's, homes in saves stand on them)
              TIGER=("read_parquet('%s')" % tf.replace('\\', '/')) if A.get('tiger') and os.path.exists(tf) else TIGER_NONE)
     if A.get('box'):
         # (G2: a cell's round tile edges give a short middle (3.515625) that DuckDB reads as a DECIMAL, and its product
