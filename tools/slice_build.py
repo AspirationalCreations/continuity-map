@@ -759,7 +759,7 @@ YARDS = [(-74.026, 40.660, -73.915, 40.880)]
 YARDS_OFFICE = [(-74.010, 40.747, -73.965, 40.764), (-74.022, 40.700, -73.996, 40.7185), (-74.006, 40.7185, -73.9965, 40.7255)]
 
 # (2026-12-23, notes/A_paris.md) the green ground behind the houses, measured from the air (stage 09c): region -> tools/fixtures/green/<file>
-GREEN = {'g5_pariscenter': 'par.csv.gz', 'g5_vienna': 'vie.csv.gz'}   # (2026-12-24: Vienna's by tools/tree_cover.py vie --cell)
+GREEN = {'g5_pariscenter': 'par.csv.gz', 'g5_vienna': 'vie.csv.gz', 'g5_viennabelvedere': 'vie_belvedere.csv.gz', 'g5_viennaeast': 'vie_east.csv.gz', 'g5_viennaschoenbrunn': 'vie_schoenbrunn.csv.gz'}   # (2026-12-24: Vienna's by tools/tree_cover.py vie --cell)
 
 
 def keep_zone_sql():
