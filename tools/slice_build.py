@@ -203,7 +203,7 @@ PARTS_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS building_id, NULL::
               "NULL::GEOMETRY AS geometry WHERE false)")
 ADDRESSES_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS number, NULL::VARCHAR AS street, NULL::VARCHAR AS src, "
                   "NULL::VARCHAR AS lic, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)")
-INFRA_NONE = "(SELECT NULL::VARCHAR AS subtype, NULL::VARCHAR AS class, NULL::INTEGER AS level, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)"
+INFRA_NONE = "(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS subtype, NULL::VARCHAR AS class, NULL::INTEGER AS level, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)"
 AIRPORTS_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS class, NULL::INTEGER AS level, NULL::VARCHAR AS surface, NULL::VARCHAR AS ref, NULL::VARCHAR AS width, "
                  "NULL::VARCHAR AS part, false AS disused, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)")
 COUNTY_LIST = 'https://www2.census.gov/geo/docs/reference/codes2020/national_county2020.txt'

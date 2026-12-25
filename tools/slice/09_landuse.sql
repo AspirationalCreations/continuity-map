@@ -9,6 +9,13 @@
 -- its parts, those under 400 m2 dropped, simplified to about 2 m. Mowed grass, farmland and residential land stay
 -- open: Detroit's vacant lots are mapped as grass and urban farms, and they are where the city builds again.
 -- Variables: DIR, OUT, INFRA (stage 02 infrastructure, or none), KX, KY
+-- (2026-12-25) a platform with no level in the map, 60 m long and more, every track within 8 m of it in a tunnel: under the ground (Vienna's U1
+-- lay on Stephansplatz as a gray slab); a shorter one is a bus stop's or a tram's above the tunnel. seg: stage 05's lines, the railways cut at their tunnels
+CREATE OR REPLACE TEMP TABLE plat_under AS
+WITH p AS (SELECT id, geometry AS g FROM ${INFRA} WHERE class = 'platform' AND level IS NULL
+    AND sqrt(pow((ST_XMax(geometry) - ST_XMin(geometry)) * ${KX}, 2) + pow((ST_YMax(geometry) - ST_YMin(geometry)) * ${KY}, 2)) >= 60),
+  r AS (SELECT p.id, s.brunnel IS NOT DISTINCT FROM 'tunnel' AS under FROM p JOIN seg s ON s.omt IN ('rail', 'transit') AND ST_DWithin(s.g, p.g, 8 / ${KX}))
+SELECT id FROM r GROUP BY id HAVING bool_and(under);
 CREATE OR REPLACE TEMP TABLE lu AS
 SELECT CASE
     WHEN subtype = 'pedestrian' THEN 'q'
@@ -23,8 +30,8 @@ UNION ALL
 -- style beside the tracks; k 'a': the parking lots, asphalt in the style (the infill may build on them)
 SELECT CASE WHEN class = 'platform' THEN 'f' ELSE 'a' END AS k,
   CASE WHEN ST_GeometryType(geometry) = 'LINESTRING' THEN ST_Buffer(geometry, 2.2 / sqrt(${KX} * ${KY}), 2) ELSE geometry END AS geometry
-FROM ${INFRA}
-WHERE (class = 'platform' AND coalesce(level, 0) >= 0)   -- (2026-12-22: a subway's platform is not on the street)
+FROM ${INFRA} i
+WHERE (class = 'platform' AND coalesce(level, 0) >= 0 AND NOT EXISTS (SELECT 1 FROM plat_under u WHERE u.id = i.id))   -- (2026-12-22: a subway's platform is not on the street)
   OR (class = 'parking' AND coalesce(level, 0) = 0 AND ST_GeometryType(geometry) <> 'LINESTRING')   -- (nor a garage's under it, nor a roof's)
 ;
 
