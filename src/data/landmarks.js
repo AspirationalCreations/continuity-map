@@ -63,6 +63,8 @@
     { id: 'vie_universitaet', label: 'The University of Vienna\'s main building', at: [16.3602, 48.2132], name: '^Universität( Wien)?$', cls: 'university', wall: { col: '#ddd5c2', mat: 'stone', win: 'tall' }, roof: { mat: 'metal_roof', col: COPPER } },
     { id: 'vie_secession', label: 'The Secession, Vienna', at: [16.3658, 48.2006], name: '^Secession$', cls: 'museum', wall: { col: '#f1ede3', mat: 'plaster', win: 'none' }, roof: { shape: 'flat' },
       kit: [{ t: 'dome', u: -0.2, r: 4.6, h0: 13, drum: 1.2, rise: 4.4, col: GOLD, roofCol: '#c9a440', roofMat: 'metal_roof', plain: true }] },
+    { id: 'vie_leopold', label: 'Leopold Museum, Vienna', at: [16.3591, 48.2026], name: '^Leopold Museum$', cls: 'museum', wall: { col: '#e6e2d6', mat: 'stone', win: 'none' }, roof: { shape: 'flat' } },
+    { id: 'vie_mumok', label: 'mumok, Vienna', at: [16.3578, 48.2038], name: '^Museum Moderner Kunst', cls: 'museum', wall: { col: '#55565a', mat: 'stone', win: 'none' }, roof: { shape: 'flat' } },
     { id: 'vie_musikverein', label: 'The Musikverein, Vienna', at: [16.3725, 48.2005], name: '^Musikverein$', cls: 'culture', wall: { col: '#e6c9a4', mat: 'plaster', win: 'tall' }, roof: { mat: 'terracotta', col: '#a8553c' } },
     { id: 'vie_flak_stift', label: 'The flak tower of the Stiftskaserne, Vienna', at: [16.3536, 48.1985], name: 'Flakturm', cls: 'bunker', wall: { col: '#8f8d86', mat: 'panel', win: 'none' }, roof: { shape: 'flat' } },
     { id: 'vie_mak', label: 'The Museum of Applied Arts, Vienna', at: [16.3815, 48.2075], name: '^MAK', cls: 'museum', wall: { col: '#b5654a', mat: 'brick_red', win: 'tall' }, roof: { mat: 'slate', col: SLATE } },
