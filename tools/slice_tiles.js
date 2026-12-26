@@ -555,7 +555,9 @@ function make(id, A, D, release, pin, o) {
      end to end; in that order in a tile (the later over the earlier), at the max zoom only */
   let nGround = 0;
   if (PARKS && D.ground && D.ground.length) {
-    const WK = []; nGround = D.ground.reduce((n, r) => n + (r.k !== 'r' || o.rest ? 1 : 0), 0);
+    const WK = []; nGround = D.ground.reduce((n, r) => n + (r.k !== 'p' && (r.k !== 'r' || o.rest) ? 1 : 0), 0);
+    /* (2026-12-26, k 'p': measured paving the map lacks, tools/dc_walks.py; among the paved cells below) */
+    D.ground.forEach(r => { if (r.k !== 'p') return; const g = geo(r.geom); if (g && g.type === 'Polygon') T.add('landuse', { type: 'polygon', geom: g.coordinates.map(rr => rr.map(p => W.lonLatToWorld(p[0], p[1]))), props: { k: 'p' }, minzoom: maxzoom, maxzoom }); });
     /* (k 'r', the rest of a half mapped park: a lawn under all else, only in a region with `parkRest`, tools/slice_region.js; left out elsewhere) */
     (o.rest ? 'grltcyb' : 'gltcyb').split('').forEach(k => D.ground.forEach(r => {
       if (r.k !== k) return; const g = geo(r.geom); if (!g) return;
