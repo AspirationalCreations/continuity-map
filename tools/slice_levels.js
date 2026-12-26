@@ -21,6 +21,8 @@
    - at 8% at the most, and level at every junction and 10 m from it, where a freeway crosses, over the water and where the map ends: a street whose
      junctions lie too near stays flat; two dips 120 m apart or less are one;
    - its level stretches stay ordinary streets with their share of the address ranges.
+   MEASURED (2026-12-26, tools/slice/levels_measured.json): a street with a row there takes the heights of a laser scan instead (the ramps at the Queensboro
+   Bridge's end in Queens, which meet one another in the air). Over 21.5 m a piece's `z` says + 8192: both its heights 16 m more than they read.
      node tools/slice_levels.js <area's out folder>                   Run twice, it changes nothing the second time. */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -161,6 +163,23 @@ function levels(LV, roads, water, ST) {   /* (ST: the ordinary streets, the free
   });
   return { PROF, cnt, D, KX, KY };
 }
+/* the streets with measured heights: their profiles, in place of the worked-out ones */
+const MEAS = (() => { const f = path.join(__dirname, 'slice', 'levels_measured.json'); return fs.existsSync(f) ? new Map(JSON.parse(fs.readFileSync(f, 'utf8')).roads.map(r => [r.id, Object.assign(r.pts, r.ow ? { ow: r.ow } : null)])) : new Map(); })();
+function measured(LS, T, tab) {
+  tab = tab || MEAS; if (!tab.size) return T; let n = 0, R = T;
+  LS.forEach(r => {
+    const pts = tab.get(r.id); if (!pts) return; const co = linesOf(r.geom)[0]; if (!co) return;
+    if (!R || !R.D) { const KX = 111320 * Math.cos(co[0][1] * Math.PI / 180), KY = 110574; R = { PROF: new Map(), cnt: {}, KX, KY, D: (a, b) => Math.hypot((a[0] - b[0]) * KX, (a[1] - b[1]) * KY) }; }
+    const s = [0]; for (let i = 1; i < co.length; i++) s.push(s[i - 1] + R.D(co[i - 1], co[i])); const len = s[s.length - 1], q = Object.assign({}, r, { co, s, len });
+    let from = 0; const K = pts.map(p => { let bd = 1e18, bs = 0; for (let i = 0; i + 1 < co.length; i++) { const vx = (co[i + 1][0] - co[i][0]) * R.KX, vy = (co[i + 1][1] - co[i][1]) * R.KY, wx = (p[0] - co[i][0]) * R.KX, wy = (p[1] - co[i][1]) * R.KY, ll = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, (wx * vx + wy * vy) / ll)), d = Math.hypot(wx - vx * t, wy - vy * t), at = s[i] + Math.sqrt(ll) * t; if (at >= from - 5 && d < bd - 0.05) { bd = d; bs = at; } } if (bd > 6) return null; from = Math.max(from, bs); return [from, Math.round(p[2] * 2) / 2]; }).filter(Boolean);
+    if (K.length < 2) return; const a = K[0], b = K[K.length - 1]; if (a[0] > 1) { if (a[1]) K.unshift([a[0] - 0.6, 0]); K.unshift([0, 0]); } if (b[0] < len - 1) { if (b[1]) K.push([b[0] + 0.6, 0]); K.push([len, 0]); }
+    const zAt = v => { let i = 0; while (i < K.length - 2 && K[i + 1][0] < v) i++; const f = (v - K[i][0]) / ((K[i + 1][0] - K[i][0]) || 1); return K[i][1] + (K[i + 1][1] - K[i][1]) * Math.max(0, Math.min(1, f)); };
+    /* (open below where it stands 2 m and more over the ground: a wall's two sides under that) */
+    const B = []; for (let i = 0; i + 1 < K.length; i++) { const [p, u] = K[i], [q, v] = K[i + 1]; if (u < 2 && v < 2) continue; const x = f => q - p < 1 ? (u < v ? p : q) : p + (q - p) * f, e = [u >= 2 ? p : x((2 - u) / (v - u)), v >= 2 ? q : x((2 - u) / (v - u))], l = B[B.length - 1]; if (l && l[1] >= e[0] - 0.01) l[1] = e[1]; else B.push(e); }
+    R.PROF.set(r.id, { r: q, K, zAt, B, ow: pts.ow }); n++;
+  });
+  if (n) R.cnt.measured = n; return R;
+}
 /* a row's line cut into its pieces */
 function piecesOf(l, V, T) {
   const { r, K, zAt, B } = V;
@@ -174,9 +193,9 @@ function piecesOf(l, V, T) {
   const Q = cuts.filter(s => s >= s0 && s <= s1).sort((a, b) => a - b).filter((v, i, a) => !i || v - a[i - 1] > 0.5); if (s1 - Q[Q.length - 1] > 1e-6) { if (Q.length > 1) Q[Q.length - 1] = s1; else Q.push(s1); }
   const out = [], r7 = c => [Math.round(c[0] * 1e7) / 1e7, Math.round(c[1] * 1e7) / 1e7];
   for (let i = 0; i + 1 < Q.length; i++) {
-    const a = Q[i], b = Q[i + 1], h = v => Math.max(0, Math.min(63, Math.round(v * 2) + 20)), za = h(zAt(a)), zb = h(zAt(b)), op = B.some(q => (a + b) / 2 > q[0] && (a + b) / 2 < q[1]) ? 1 : 0;
+    const a = Q[i], b = Q[i + 1], hi = Math.max(zAt(a), zAt(b)) > 21.5 ? 1 : 0, h = v => Math.max(0, Math.min(63, Math.round(v * 2) + 20 - 32 * hi)), za = h(zAt(a)), zb = h(zAt(b)), op = B.some(q => (a + b) / 2 > q[0] && (a + b) / 2 < q[1]) ? 1 : 0;
     const g = [i ? r7(at(a)) : l[0]]; S.forEach((s, j) => { if (s > a + 0.01 && s < b - 0.01) g.push(l[j]); }); g.push(i + 2 < Q.length ? r7(at(b)) : l[l.length - 1]);
-    out.push({ g, z: za === 20 && zb === 20 && !op ? undefined : (za * 64 + zb) * 2 + op });
+    out.push({ g, z: za === 20 && zb === 20 && !op && !hi ? undefined : (za * 64 + zb) * 2 + op + 8192 * hi });
   }
   return out.some(p => p.z !== undefined) ? out : null;
 }
@@ -184,11 +203,11 @@ function piecesOf(l, V, T) {
 const share = (r, o, f0, f1) => [['lf', 'lt'], ['rf', 'rt']].forEach(([a, b]) => { if (r[a] == null || r[b] == null) return; const v = f => r[a] + 2 * Math.round((r[b] - r[a]) / 2 * f); o[a] = v(f0); o[b] = f1 >= 1 ? r[b] : v(f1); });
 function run(dir) {
   const LV = read(path.join(dir, 'levels.ndjson')), LS = read(path.join(dir, 'levels_st.ndjson')), f = path.join(dir, 'roads.ndjson'); if (!LV.length && !LS.length) return { none: true };
-  const roads = read(f).filter(r => !r.zp).map(r => { delete r.nz; return r; }), water = read(path.join(dir, 'water.ndjson')), T = levels(LV, roads, water), T2 = levels(LS, roads, water, true);
+  const roads = read(f).filter(r => !r.zp).map(r => { delete r.nz; return r; }), water = read(path.join(dir, 'water.ndjson')), T = levels(LV, roads, water), T2 = measured(LS, levels(LS, roads, water, true));
   if (!T && !(T2 && T2.PROF.size)) return T2 ? { none: true, streets: T2.cnt } : { none: true };
   const out = [], done = new Set(); let np = 0, ns = 0;
   roads.forEach(r => {
-    const Q = r.class === 'motorway' ? T : CARS.indexOf(r.class) >= 0 ? T2 : null, V = Q && !r.brunnel && Q.PROF.get(r.id); if (!V) { out.push(r); return; }
+    const Q = r.class === 'motorway' ? T : CARS.indexOf(r.class) >= 0 ? T2 : null, V = Q && !r.brunnel && Q.PROF.get(r.id); if (!V) { out.push(r); return; } if (V.ow) r = Object.assign({}, r, { ow: V.ow });
     const L = linesOf(r.geom).filter(l => l.length > 1).map(l => [l, piecesOf(l, V, Q)]); if (!L.some(q => q[1])) { out.push(r); return; }
     out.push(Object.assign({}, r, { nz: 1 })); if (Q === T2) done.add(r.id);
     const len = g => g.reduce((s, c, i) => i ? s + Q.D(g[i - 1], c) : 0, 0), all = L.reduce((s, q) => s + len(q[0]), 0) || 1; let at = 0;
@@ -197,5 +216,5 @@ function run(dir) {
   fs.writeFileSync(f, out.map(r => JSON.stringify(r)).join('\n') + '\n');
   return Object.assign(T ? Object.assign({ freeways: LV.filter(r => r.c === 'motorway').length, leveled: T.PROF.size, pieces: np }, T.cnt) : {}, T2 && T2.PROF.size ? { streets: Object.assign({ leveled: done.size, pieces: ns }, T2.cnt) } : {});
 }
-module.exports = { levels, piecesOf, run };
+module.exports = { levels, measured, piecesOf, run };
 if (require.main === module) { const r = run(process.argv[2]); console.log('levels: ' + JSON.stringify(r)); }

@@ -499,7 +499,7 @@ function make(id, A, D, release, pin, o) {
       if (r.zp) {
         const pr = { class: r.class }; if (r.name) pr.name = r.name; if (r.ow) pr.ow = r.ow; if (r.z != null) pr.z = r.z;
         if (r.class !== 'motorway' && RANGES) { ['lf', 'lt', 'rf', 'rt'].forEach(k => { if (r[k] != null) pr[k] = r[k]; }); if (r.lf != null || r.rf != null) ranged++; }   /* (an ordinary street's piece keeps its numbers) */
-        const f = { type: 'line', geom: w, props: pr, minzoom: maxzoom, maxzoom }; if (r.z != null && (r.z >> 7) !== (r.z >> 1 & 63)) SLOPE.push(f); else addRoad(f); return;
+        const f = { type: 'line', geom: w, props: pr, minzoom: maxzoom, maxzoom }; if (r.z != null && (r.z >> 7 & 63) !== (r.z >> 1 & 63)) SLOPE.push(f); else addRoad(f); return;
       }
       if (r.nz) {
         const nz = r.name ? Math.max(mz, Math.min(NZ[r.class], maxzoom)) : maxzoom;
