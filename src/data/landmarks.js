@@ -133,6 +133,12 @@
     { id: 'lon_royal_exchange', label: 'The Royal Exchange, London', at: [-0.0858, 51.5133], name: '^(The )?Royal Exchange$', cls: 'civic', wall: { col: PORTLAND, mat: 'stone', win: 'tall' } },
     { id: 'lon_bank', label: 'The Bank of England, London', at: [-0.0886, 51.5142], name: '^Bank of England$', cls: 'civic', wall: { col: PORTLAND, mat: 'stone', win: 'tall' } },
     { id: 'lon_mansion_house', label: 'The Mansion House, London', at: [-0.0918, 51.5129], name: '^(The )?Mansion House$', cls: 'civic', wall: { col: PORTLAND, mat: 'stone', win: 'tall' } },
+    /* (2026-12-27: towers of the City whose glass or steel the map leaves out, or does not hand on to their parts: they were drawn as pale masonry) */
+    { id: 'lon_willis', label: 'The Willis Building, London', at: [-0.08153, 51.51283], name: '^Willis', cls: 'civic', wall: { col: '#62788a', mat: 'glass', win: 'curtain' }, roof: { mat: 'membrane', col: '#8c8c88', shape: 'flat' } },
+    { id: 'lon_sthelens', label: 'St Helen\'s, London', at: [-0.08161, 51.5143], name: '^St\\.? Helen', cls: 'civic', wall: { col: '#4a5156', mat: 'glass', win: 'curtain' }, roof: { mat: 'membrane', col: '#8c8c88', shape: 'flat' } },
+    { id: 'lon_70stmaryaxe', label: '70 St Mary Axe, London', at: [-0.07938, 51.51542], name: '^70 St Mary Axe$', cls: 'civic', wall: { col: '#59605f', mat: 'glass', win: 'curtain' }, roof: { mat: 'membrane', col: '#8c8c88', shape: 'flat' } },
+    { id: 'lon_8bishopsgate', label: '8 Bishopsgate, London', at: [-0.08377, 51.51314], cls: 'civic', r: 25, wall: { col: '#71848f', mat: 'glass', win: 'curtain' }, roof: { mat: 'membrane', col: '#8c8c88', shape: 'flat' } },
+    { id: 'lon_100bishopsgate', label: '100 Bishopsgate, London', at: [-0.08146, 51.51569], cls: 'civic', r: 25, wall: { col: '#7a8e9b', mat: 'glass', win: 'curtain' }, roof: { mat: 'membrane', col: '#8c8c88', shape: 'flat' } },
     { id: 'lon_tower', label: 'The Tower of London', at: [-0.0760, 51.5081], name: '^White Tower$', cls: 'castle', wall: { col: '#d9d0bb', mat: 'stone', win: 'small' }, roof: { shape: 'flat' },
       kit: [{ t: 'tower', u: 0.5, v: 0.5, du: -3, dv: -3, w: 6, h0: 0, h: 30, roof: 'onion', rh: 6, col: '#d9d0bb', roofCol: LEAD },
         { t: 'tower', u: -0.5, v: 0.5, du: 3, dv: -3, w: 6, h0: 0, h: 30, roof: 'onion', rh: 6, col: '#d9d0bb', roofCol: LEAD },
