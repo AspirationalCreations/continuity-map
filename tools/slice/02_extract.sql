@@ -37,7 +37,9 @@ COPY (
     coalesce(len(list_filter(access_restrictions, lambda x: x.access_type = 'denied' AND x."when".heading IS NOT NULL AND x."when".during IS NULL
       AND x."when"."using" IS NULL AND x."when".vehicle IS NULL AND x."when".recognized IS NULL
       AND (x."when"."mode" IS NULL OR list_has_any(x."when"."mode", ['vehicle', 'motor_vehicle']))
-      AND (x."between" IS NULL OR x."between"[2] - x."between"[1] > 0.5))) > 0, false) AS oneway
+      AND (x."between" IS NULL OR x."between"[2] - x."between"[1] > 0.5))) > 0, false) AS oneway,
+    -- (2026-12-28) a road of setts, cobbles or slabs (Overture's paving_stones) over most of it
+    coalesce(len(list_filter(road_surface, lambda x: x.value = 'paving_stones' AND (x."between" IS NULL OR x."between"[2] - x."between"[1] > 0.5))) > 0, false) AS setts
   FROM read_parquet(${F_SEGMENT})
   WHERE bbox.xmin <= ${X1} + ${B} AND bbox.xmax >= ${X0} - ${B} AND bbox.ymin <= ${Y1} + ${B} AND bbox.ymax >= ${Y0} - ${B}
     AND ST_Intersects(geometry, ST_Buffer((SELECT geom FROM a), ${B}))

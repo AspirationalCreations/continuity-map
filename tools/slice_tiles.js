@@ -493,11 +493,11 @@ function make(id, A, D, release, pin, o) {
         return;
       }
       /* (2026-12-23) a one-way street says so at the max zoom (ow: its markings; the lower zooms keep one line); a freeway: 1 one way, 2 a ramp, 3 both */
-      const ow = r.ow ? { ow: r.ow } : null;
+      const ow = r.ow || r.sf ? Object.assign({}, r.ow ? { ow: r.ow } : null, r.sf ? { sf: 1 } : null) : null;   /* (sf, 2026-12-28: a street paved with stone; the max zoom only, too) */
       /* (2026-12-23, tools/slice_levels.js) a freeway that leaves the ground: its line whole below the last zoom (nz), its pieces there (zp), each
          with its two heights (z); a sloping piece is joined to no other */
       if (r.zp) {
-        const pr = { class: r.class }; if (r.name) pr.name = r.name; if (r.ow) pr.ow = r.ow; if (r.z != null) pr.z = r.z;
+        const pr = { class: r.class }; if (r.name) pr.name = r.name; if (r.ow) pr.ow = r.ow; if (r.sf) pr.sf = 1; if (r.z != null) pr.z = r.z;
         if (r.class !== 'motorway' && RANGES) { ['lf', 'lt', 'rf', 'rt'].forEach(k => { if (r[k] != null) pr[k] = r[k]; }); if (r.lf != null || r.rf != null) ranged++; }   /* (an ordinary street's piece keeps its numbers) */
         const f = { type: 'line', geom: w, props: pr, minzoom: maxzoom, maxzoom }; if (r.z != null && (r.z >> 7 & 63) !== (r.z >> 1 & 63)) SLOPE.push(f); else addRoad(f); return;
       }
@@ -508,7 +508,7 @@ function make(id, A, D, release, pin, o) {
         return;
       }
       if (!(r.name && NZ[r.class] != null)) {
-        if (ow) { if (mz < maxzoom) addRoad({ type: 'line', geom: w, props: { class: r.class }, minzoom: mz, maxzoom: maxzoom - 1 }); addRoad({ type: 'line', geom: w, props: { class: r.class, ow: r.ow }, minzoom: maxzoom, maxzoom }); return; }
+        if (ow) { if (mz < maxzoom) addRoad({ type: 'line', geom: w, props: { class: r.class }, minzoom: mz, maxzoom: maxzoom - 1 }); addRoad({ type: 'line', geom: w, props: Object.assign({ class: r.class }, ow), minzoom: maxzoom, maxzoom }); return; }
         addRoad({ type: 'line', geom: w, props: { class: r.class }, minzoom: mz, maxzoom }); return; }
       /* (0.8.9, G1: a named road's name on its own line in transportation, from the zoom its name shows: no second copy
          of the line in a layer of names; the address ranges at the max zoom) */

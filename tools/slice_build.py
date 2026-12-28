@@ -326,6 +326,7 @@ def typed(con, d):
                 if k not in cols: out[q] = '(SELECT *, CAST(NULL AS STRUCT("values" VARCHAR[], "between" DOUBLE[])[]) AS %s FROM %s)' % (k, out.get(q, q))
             # (2026-12-23: an extract without the one-way streets: none known, their markings as before; --themes segments)
             if 'oneway' not in cols: out[q] = '(SELECT *, false AS oneway FROM %s)' % out.get(q, q)
+            if 'setts' not in cols: out[q] = '(SELECT *, false AS setts FROM %s)' % out.get(q, q)   # (2026-12-28: nor the stone-paved: all asphalt, as before)
     return out
 
 
