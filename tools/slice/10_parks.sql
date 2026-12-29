@@ -15,7 +15,9 @@ CREATE OR REPLACE TEMP TABLE pk_lu AS
 SELECT id, subtype, class, ST_MakeValid(loc(geometry)) AS g, ST_Area(ST_MakeValid(loc(geometry))) AS m2
 FROM read_parquet('${DIR}/land_use.parquet')
 WHERE (subtype IN ('park', 'cemetery', 'pedestrian') OR class IN ('garden', 'recreation_ground', 'zoo', 'theme_park', 'national_park', 'nature_reserve', 'grass', 'flowerbed', 'playground', 'pitch'))
-  AND ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON');
+  AND ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON')
+  -- (2026-12-29: the Belvedere reaches into the inner city's archive too, which has none of its lawns: that one's walks and grass lay over the other's gravel. The archive its middle is in draws it)
+  AND NOT (coalesce(name, '') IN ('Belvedere', 'Belvederegarten') AND NOT ST_Intersects(ST_Centroid(geometry), (SELECT geom FROM read_parquet('${DIR}/area.parquet'))));
 CREATE OR REPLACE TEMP TABLE pk_host AS
 SELECT id, g, m2, subtype = 'protected' AS wild FROM pk_lu
 WHERE subtype IN ('park', 'cemetery') OR class IN ('recreation_ground', 'zoo', 'theme_park') OR (class = 'garden' AND m2 >= 400)
@@ -66,7 +68,9 @@ CREATE OR REPLACE TEMP TABLE pk_gr AS
 SELECT h.id, CASE WHEN w.w IS NULL THEN h.g ELSE ST_Difference(h.g, w.w) END AS g FROM pk_host h JOIN pk_hl x ON x.id = h.id JOIN pk_hw y ON y.id = h.id LEFT JOIN pk_wet w ON w.id = h.id
 WHERE h.m2 < 500000 AND (x.a >= 0.4 * h.m2 AND y.onlawn <= 0.2 * y.len AND h.m2 - x.a <= 9 * y.len
   -- (2026-12-29: and the formal gardens whose groves stand on gravel, with under two fifths of them lawn; read off IGN's orthophoto, 2026-12-29. Their neighbors, the Champ de Mars, the Jardin des Plantes, the Champs-Elysees' squares, are lawn between walks)
-  OR h.id IN (SELECT id FROM read_parquet('${DIR}/land_use.parquet') WHERE name IN ('Jardin des Tuileries', 'Jardin du Luxembourg', 'Petit Luxembourg', 'Jardin des Grands-Explorateurs Marco Polo et Robert Cavelier-de-la-Salle')));
+  OR h.id IN (SELECT id FROM read_parquet('${DIR}/land_use.parquet') WHERE name IN ('Jardin des Tuileries', 'Jardin du Luxembourg', 'Petit Luxembourg', 'Jardin des Grands-Explorateurs Marco Polo et Robert Cavelier-de-la-Salle')
+  -- (and Vienna's Belvedere, 2026-12-29, off the city's orthophoto: its parterres and bosquets stand in gravel. The Schwarzenberg garden and the botanical garden beside it are lawn; the Augarten, outside every region, too)
+    OR (name = 'Belvederegarten' AND class = 'garden')));
 CREATE OR REPLACE TEMP TABLE pk_gone AS SELECT DISTINCT l.n FROM pk_ln l JOIN pk_gr g ON ST_Intersects(l.g, g.g) WHERE ST_Length(ST_Intersection(l.g, g.g)) > 0.7 * ST_Length(l.g);
 DELETE FROM pk_ln WHERE n IN (SELECT n FROM pk_gone);
 -- the parks whose grass nobody mapped (under a tenth of them has a lawn, a bed or a field): their own ground is the lawn, less what is mapped on it, the water, a square's
@@ -75,7 +79,7 @@ DELETE FROM pk_ln WHERE n IN (SELECT n FROM pk_gone);
 CREATE OR REPLACE TEMP TABLE pk_paved AS SELECT h.id FROM pk_host h JOIN pk_sq q ON ST_Intersects(h.g, q.g) WHERE h.id NOT IN (SELECT x.id FROM pk_hl x JOIN pk_host y ON y.id = x.id WHERE x.a >= 0.1 * y.m2) GROUP BY h.id, h.m2 HAVING ST_Area(ST_Union_Agg(ST_Intersection(h.g, q.g))) > 0.5 * h.m2;
 CREATE OR REPLACE TEMP TABLE pk_bare AS SELECT h.id, h.g FROM pk_host h LEFT JOIN pk_hl x ON x.id = h.id
 WHERE NOT h.wild AND h.m2 BETWEEN 400 AND 1000000 AND coalesce(x.a, 0) < 0.1 * h.m2 AND h.id NOT IN (SELECT id FROM pk_gr) AND h.id NOT IN (SELECT id FROM pk_paved);
-CREATE OR REPLACE TEMP TABLE pk_bcut AS SELECT b.id, ST_Union_Agg(c.g) AS g FROM pk_bare b JOIN (SELECT g FROM pk_area UNION ALL SELECT g FROM pk_wat UNION ALL SELECT g FROM pk_sq) c
+CREATE OR REPLACE TEMP TABLE pk_bcut AS SELECT b.id, ST_Union_Agg(c.g) AS g FROM pk_bare b JOIN (SELECT g FROM pk_area UNION ALL SELECT g FROM pk_wat UNION ALL SELECT g FROM pk_sq UNION ALL SELECT g FROM pk_gr) c   -- (pk_gr, 2026-12-29: a gravel garden inside a park, the Belvedere's)
   ON ST_Intersects(b.g, c.g) GROUP BY b.id;
 CREATE OR REPLACE TEMP TABLE pk_self AS SELECT b.id, CASE WHEN c.g IS NULL THEN b.g ELSE ST_Difference(b.g, c.g) END AS g FROM pk_bare b LEFT JOIN pk_bcut c ON c.id = b.id;
 -- k 'r' the rest (2026-12-23, notes/A_london.md): a park with only some of its grass mapped (under 60% of it a lawn, a bed or a field; the 1 km2 and more that pk_bare leaves too) showed

@@ -17,5 +17,5 @@ house numbers © OpenStreetMap contributors (ODbL).
 Derived tables in `tools/fixtures/`: Tokyo's building heights and uses, processed from Project PLATEAU, Ministry of Land,
 Infrastructure, Transport and Tourism, Japan (www.mlit.go.jp/plateau; Public Data License 1.0); Auckland's and Wellington's
 walls, roofs and green ground, measured from Toitū Te Whenua Land Information New Zealand's elevation models and aerial
-photographs (CC BY 4.0).
+photographs (CC BY 4.0); Seoul's building register, from the Seoul Metropolitan Government's Seoul Open Data Plaza (data.seoul.go.kr, OA-22424).
 This repository is a copy kept in step by a sync script; changes are made at the source.

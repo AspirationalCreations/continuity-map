@@ -81,6 +81,10 @@
     { id: 'moscow_university', label: 'Moscow: the university on the Lenin Hills', box: [37.520, 55.697, 37.540, 55.709] },   /* (2026-12-23) */
     { id: 'moscow_novodevichy', label: 'Moscow: the Novodevichy Convent', box: [37.5525, 55.7245, 37.5595, 55.7280] },
     { id: 'moscow_stations', label: 'Moscow: the three stations on Komsomolskaya Square', box: [37.6500, 55.7710, 37.6620, 55.7785] },
+    /* (Australia, 2026-12-29, notes/A_sydney.md) */
+    { id: 'sydney_centre', label: 'Sydney: the harbor, the Rocks, the center, Darling Harbour, Kings Cross, Surry Hills, Paddington, Kirribilli', box: [151.182, -33.893, 151.244, -33.836], heights: { wall: [0.2, 3.4], area: [[30, 3.4], [60, 5.6], [120, 6.6], [250, 7.4], [500, 9.6], [1000, 13], [2000, 16], [4000, 13]] } },   /* (3.4 m a floor: the median of the map's sound heights; with no floors: the median count of the counted buildings of that size) */
+    /* South Korea (2026-12-29; notes/A_seoul.md) */
+    { id: 'seoul_core', label: 'Seoul: inside the old walls, the palaces, Bukchon, City Hall, Myeong-dong, Namsan, Seoul Station', box: [126.955, 37.545, 127.015, 37.592], heights: { floors: [4.2, 7.5, 9.8, 12.4, 15, 18.6, 22.5, 27.2], area: [[20, 3.2], [60, 4.4], [120, 8.5], [400, 13], [1500, 18]] } /* (floors: the city's building register, the median of its heights; area: ESTIMATE) */ },
     { id: 'manhattan_core', label: 'New York: Lower and Midtown Manhattan', box: [-74.020, 40.700, -73.965, 40.770] },
     { id: 'washington_mall', label: 'Washington: the White House, the Mall, the Capitol', box: [-77.054, 38.885, -77.000, 38.905] },
     { id: 'washington_tidal', label: 'Washington: the Tidal Basin, the Southwest', box: [-77.054, 38.876, -77.000, 38.885] },

@@ -106,6 +106,9 @@ REGIONS = {
                         box=(35.9, 31.94, 35.93, 31.96), cells=1000000),
     'g5_jaipur':   dict(label='Jaipur (south_asia)', country='IN', region=None, subtype='cell', style='generic', prefix='jp',
                         box=(75.8, 26.9, 75.83, 26.92), cells=1000000),
+    # South Korea (2026-12-29; notes/A_seoul.md): Seoul inside its old walls, Gyeongbokgung to Namsan, Seoul Station to Dongdaemun
+    'g5_seoul':    dict(label='The center of Seoul: Gyeongbokgung, Bukchon, City Hall, Myeong-dong, Namsan (the landmarks)', country='KR', region=None, subtype='cell', style='generic', prefix='sl',
+                        box=(126.955, 37.545, 127.015, 37.592), cells=1000000),
     'g5_nerima':   dict(label='Nerima, Tokyo (east_asia)', country='JP', region=None, subtype='cell', style='generic', prefix='nr',
                         box=(139.63, 35.73, 139.66, 35.75), cells=1000000),
     # Japan (2026-12-29; notes/A_tokyo.md): the city's center and, joined to its northeast, Ueno, Asakusa and the Sumida
@@ -202,6 +205,9 @@ REGIONS = {
                         box=(174.732, -36.888, 174.796, -36.826), cells=1000000),
     'g5_wellington': dict(label='The center of Wellington: the harbor, Lambton Quay, Parliament, Mount Victoria, Thorndon, Kelburn, Te Aro (new_zealand)', country='NZ', region='NZ-WGN', subtype='cell', style='generic', prefix='wn',
                         box=(174.755, -41.312, 174.802, -41.266), cells=1000000),
+    # (Australia, 2026-12-29, notes/A_sydney.md)
+    'g5_sydney':   dict(label='Central Sydney: the harbor from North Sydney and Kirribilli to Surry Hills and Paddington (oceania_sydney)', country='AU', region='AU-NSW', subtype='cell', style='generic', prefix='sy',
+                        box=(151.182, -33.893, 151.244, -33.836), cells=1000000),
     'g5_melbourne': dict(label='Melbourne (oceania)', country='AU', region=None, subtype='cell', style='generic', prefix='mb',
                         box=(145.0, -37.81, 145.03, -37.79), cells=1000000),
     'g5_iowacity': dict(label='Iowa City, Iowa (us_midwest_urban)', country='US', region='US-IA', subtype='cell', style='us', prefix='ia',
@@ -213,6 +219,7 @@ PARTS_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS building_id, NULL::
               "NULL::GEOMETRY AS geometry WHERE false)")
 ADDRESSES_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS number, NULL::VARCHAR AS street, NULL::VARCHAR AS src, "
                   "NULL::VARCHAR AS lic, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)")
+PLANT_NONE = "(SELECT NULL::VARCHAR AS k, NULL::VARCHAR AS id, NULL::DOUBLE AS h, NULL::VARCHAR AS what, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)"
 INFRA_NONE = "(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS subtype, NULL::VARCHAR AS class, NULL::INTEGER AS level, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)"
 STREET_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS k, NULL::VARCHAR AS a, NULL::VARCHAR AS mk, NULL::VARCHAR AS sg, NULL::VARCHAR AS rf, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)")
 AIRPORTS_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS class, NULL::INTEGER AS level, NULL::VARCHAR AS surface, NULL::VARCHAR AS ref, NULL::VARCHAR AS width, "
@@ -341,6 +348,28 @@ def typed(con, d):
     return out
 
 
+# (2026-12-29, South Korea; notes/A_seoul.md) a city's building register joined to the outlines (tools/seoul_register.py)
+REGISTER = {'g5_seoul': 'seoul/register.csv.gz'}
+
+
+def registered(con, A, d, ty):
+    """a region with a building register: its buildings.parquet read with the register's floors, height, roof, walls, use where the map gives none. A tiled timber house's walls are
+    plaster (a hanok: a hipped roof of dark tile), a brick one's brick; what the register calls concrete keeps the look's own wall. A palace's
+    hall takes one brown for its posts, plaster and doors, whatever the map's color (some corridors are tagged a bright red)."""
+    f = REGISTER.get(A.get('unit_of') or '')
+    if not f: return
+    q = "read_parquet('%s')" % os.path.join(d, 'buildings.parquet').replace('\\', '/')
+    ty[q] = """(SELECT b.* REPLACE (
+        CASE WHEN b.height IS NULL AND b.num_floors IS NULL THEN r.h / 10.0 ELSE b.height END AS height, CASE WHEN b.height IS NULL THEN coalesce(b.num_floors, r.floors) ELSE b.num_floors END AS num_floors,
+        coalesce(b.class, CASE WHEN b.subtype IS NULL AND r.src <> 'k' THEN CASE r.use WHEN 'h' THEN 'house' WHEN 'f' THEN 'apartments' WHEN 'o' THEN 'office' WHEN 's' THEN 'retail' END END) AS class,
+        coalesce(b.roof_shape, CASE WHEN r.roof = 't' AND (r.wall = 'w' OR r.floors <= 2) THEN CASE WHEN r.wall = 'w' THEN 'hipped' ELSE 'gabled' END END) AS roof_shape,
+        coalesce(b.facade_material, CASE WHEN r.src = 'k' THEN 'plaster' WHEN r.wall = 'w' THEN 'plaster' WHEN r.wall = 'b' THEN 'brick' END) AS facade_material,
+        CASE WHEN r.src = 'k' THEN '#80604f' ELSE coalesce(b.facade_color, CASE WHEN r.wall = 'w' THEN (['#e6dfd0', '#ddd5c4', '#d3c7b2', '#ebe6da'])[1 + ascii(b.id[3]) %% 4] WHEN r.wall = 'b' THEN (['#96604d', '#9f6b57', '#8a5746', '#a57662', '#7d5043', '#b08a72', '#cbbca4', '#b8a78f'])[1 + ascii(b.id[3]) %% 8] END) END AS facade_color)
+      FROM (SELECT * FROM %s UNION ALL BY NAME SELECT id, false AS is_underground, false AS has_parts, 'register' AS src, ST_SetCRS(ST_GeomFromText(wkt), 'OGC:CRS84') AS geometry FROM read_csv('%s', header = true, delim = ';')) b LEFT JOIN read_csv('%s', header = true) r ON r.id = b.id[1:8] AND (r.src = 'k' OR b.class IS DISTINCT FROM 'roof'))""" % (ty.get(q, q), os.path.join(ROOT, 'tools', 'fixtures', *f.replace('register', 'made').split('/')).replace('\\', '/'), os.path.join(ROOT, 'tools', 'fixtures', *f.split('/')).replace('\\', '/'))
+    p = "read_parquet('%s')" % os.path.join(d, 'building_parts.parquet').replace('\\', '/')     # (a palace hall's parts: the same brown)
+    ty[p] = """(SELECT b.* REPLACE (CASE WHEN r.id IS NOT NULL THEN '#80604f' ELSE b.facade_color END AS facade_color) FROM %s b LEFT JOIN read_csv('%s', header = true) r ON r.id = b.building_id[1:8] AND r.src = 'k')""" % (ty.get(p, p), os.path.join(ROOT, 'tools', 'fixtures', *f.split('/')).replace('\\', '/'))
+
+
 def run(con, name, V, quiet=False):
     t = time.time()
     sql = sql_file(name, V)
@@ -427,7 +456,7 @@ def extract(area, A, rel, data):
     print('  area %s %s bbox %.4f %.4f %.4f %.4f, %.1f km2' % (row[0], row[1], row[2], row[3], row[4], row[5], row[6]))
     B = 0.002
     V.update(X0=row[2], Y0=row[3], X1=row[4], Y1=row[5], B=B)
-    for coll in ['building', 'building_part', 'segment', 'address', 'place', 'division', 'water', 'land_use', 'infrastructure']:
+    for coll in ['building', 'building_part', 'segment', 'address', 'place', 'division', 'water', 'land_use', 'infrastructure', 'land']:
         V['F_' + coll.upper()] = files_for(con, index, coll, row[2] - B, row[3] - B, row[4] + B, row[5] + B)
     per = {}
     body = '\n'.join(l for l in sql_file('02_extract.sql', V).split('\n') if not l.lstrip().startswith('--'))
@@ -764,7 +793,7 @@ TIGER_NONE = ("(SELECT NULL::BIGINT AS tlid, NULL::VARCHAR AS street, NULL::INTE
 
 GHSL_NONE = "(SELECT NULL::INTEGER AS ix, NULL::INTEGER AS iy, NULL::DOUBLE AS b75, NULL::DOUBLE AS b20 WHERE false)"
 
-DERIVE = ['00_common.sql', '03_buildings.sql', '04_outbuildings.sql', '05_roads.sql', '06_addresses.sql', '07_seeds.sql', '08_places.sql', '09_landuse.sql', '09b_yards.sql', '09c_green.sql', '10_parks.sql', '11_airports.sql', '12_street.sql']
+DERIVE = ['00_common.sql', '03_buildings.sql', '04_outbuildings.sql', '05_roads.sql', '06_addresses.sql', '07_seeds.sql', '08_places.sql', '09_landuse.sql', '09b_yards.sql', '09c_green.sql', '10_parks.sql', '10b_planting.sql', '11_airports.sql', '12_street.sql']
 
 # (2026-12-23, notes/A_nyc.md, round 5) the yards of stage 09b: where the rows and tenements stand with their backs to a yard: Manhattan with inner Brooklyn (data/vernacular.js's box of us_newyork);
 # within it, OFFICE: Midtown, the Financial District with Tribeca and Chinatown, SoHo: mostly paved
@@ -848,6 +877,10 @@ def derive(area, A, rel, data):
     # (2026-12-13: the platforms and the parking lots; an extract from before has none)
     inf = os.path.join(d, 'infrastructure.parquet').replace('\\', '/')
     V['INFRA'] = ("read_parquet('%s')" % inf) if os.path.exists(inf) else INFRA_NONE
+    # (2026-12-29: the hedges, the tree rows and single trees, the pitches' sport; an extract from before has none; --themes planting)
+    pf = os.path.join(d, 'planting.parquet').replace('\\', '/')
+    V['PLANT'] = ("read_parquet('%s')" % pf) if os.path.exists(pf) else PLANT_NONE
+    V['HEDGES'] = os.path.join(ROOT, 'tools', 'fixtures', 'green', 'hedges_*.csv').replace('\\', '/')
     # (2026-12-23, notes/A_airports.md: the airports' ground; an extract from before has none; --themes airports)
     af = os.path.join(d, 'airports.parquet').replace('\\', '/')
     V['AIRPORTS'] = ("read_parquet('%s')" % af) if os.path.exists(af) else AIRPORTS_NONE
@@ -857,6 +890,7 @@ def derive(area, A, rel, data):
     af = os.path.join(d, 'street.parquet').replace('\\', '/')
     V['STREET'] = ("read_parquet('%s')" % af) if os.path.exists(af) else STREET_NONE
     V['_TYPED'] = typed(con, d)
+    registered(con, A, d, V['_TYPED'])   # (2026-12-29: Seoul's building register)
     V['KEEP_ZONE'] = keep_zone_sql()   # (2026-12-12: the fidelity zones, data/fidelity.js: every footprint kept there)
     V['KEPT'] = kept_sql()   # (2026-12-22: data/fidelity.js's kept grounds)
     bx = lambda B: ' OR '.join('(lon BETWEEN %r AND %r AND lat BETWEEN %r AND %r)' % (b[0], b[2], b[1], b[3]) for b in B)

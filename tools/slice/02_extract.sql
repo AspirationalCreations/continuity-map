@@ -141,3 +141,15 @@ COPY (
     AND NOT coalesce(list_has_any(flatten(list_transform(road_flags, lambda x: x.values)), ['is_bridge', 'is_tunnel', 'is_covered', 'is_under_construction', 'is_abandoned']), false)
     AND len(list_filter(coalesce(level_rules, []), lambda x: x.value <> 0)) = 0
 ) TO '${DIR}/street.parquet' (FORMAT parquet, COMPRESSION zstd);
+-- planting (2026-12-29, notes/A_ground.md, "Formal gardens"): what the map knows of planted things. k 'h' the hedges (the infrastructure's barriers: lines, and outlines of broad ones), 'r' the tree rows and 't' the
+-- single trees (the land's; their height and genus where a mapper gave one), 's' the pitches' sport, 'c' the churchyards and cemeteries (the land use's). Stage 10 reads it; an extract from before has none
+COPY (
+  SELECT 'h' AS k, id, TRY_CAST(source_tags['height'] AS DOUBLE) AS h, NULL::VARCHAR AS what, geometry FROM read_parquet(${F_INFRASTRUCTURE})
+  WHERE bbox.xmin <= ${X1} AND bbox.xmax >= ${X0} AND bbox.ymin <= ${Y1} AND bbox.ymax >= ${Y0} AND subtype = 'barrier' AND class = 'hedge' AND ST_GeometryType(geometry) IN ('LINESTRING', 'POLYGON')
+  UNION ALL SELECT CASE class WHEN 'tree' THEN 't' ELSE 'r' END, id, TRY_CAST(source_tags['height'] AS DOUBLE), lower(coalesce(source_tags['genus'], split_part(source_tags['species'], ' ', 1), split_part(source_tags['taxon'], ' ', 1), source_tags['leaf_type'])), geometry
+  FROM read_parquet(${F_LAND}) WHERE bbox.xmin <= ${X1} AND bbox.xmax >= ${X0} AND bbox.ymin <= ${Y1} AND bbox.ymax >= ${Y0} AND subtype = 'tree' AND ((class = 'tree' AND ST_GeometryType(geometry) = 'POINT') OR (class = 'tree_row' AND ST_GeometryType(geometry) IN ('LINESTRING', 'POLYGON')))
+  UNION ALL SELECT CASE class WHEN 'pitch' THEN 's' ELSE 'c' END, id, NULL, lower(source_tags['sport']), geometry
+  FROM read_parquet(${F_LAND_USE}) WHERE bbox.xmin <= ${X1} AND bbox.xmax >= ${X0} AND bbox.ymin <= ${Y1} AND bbox.ymax >= ${Y0} AND ((class = 'pitch' AND source_tags['sport'] IS NOT NULL) OR subtype = 'cemetery')
+    AND ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON')
+  ORDER BY 1, 2
+) TO '${DIR}/planting.parquet' (FORMAT parquet, COMPRESSION zstd);

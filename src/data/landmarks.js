@@ -299,7 +299,7 @@
     phl_ch: ['#d9cdb4', 'stone', 'tall', 'slate', SLATE], statehouse: ['#a65a45', 'brick_red', 'tall', 'metal_roof', GOLD], havana_cap: ['#e6e0cf', 'stone', 'tall', 'metal_roof', '#d9d6cf'],
     coral: ['#d9c7a0', 'stone', 'small', 'terracotta', TILE], tezontle: ['#8f4a3e', 'stone', 'tall', 'membrane', '#a5523c', 'flat'], mex_cath: ['#b9a888', 'stone', 'tall', 'membrane', '#a8a08a', 'flat'],
     bellas: ['#efece4', 'stone', 'tall', 'metal_roof', '#c9a440'], rosada: ['#e3b7a5', 'plaster', 'tall', 'membrane', '#c9a6a0', 'flat'], rio_tm: ['#e6dcc6', 'stone', 'tall', 'metal_roof', COPPER],
-    opera_syd: ['#efece4', 'panel', 'none', 'membrane', '#f1efe9'], qvb: ['#c9a87e', 'stone', 'tall', 'metal_roof', COPPER], syd_sand: ['#d9c49a', 'stone', 'tall', 'slate', SLATE],
+    opera_syd: ['#efece4', 'panel', 'none', 'membrane', '#f1efe9'], qvb: ['#c9a87e', 'stone', 'tall', 'metal_roof', COPPER], syd_sand: ['#d9c49a', 'stone', 'tall', 'slate', SLATE], syd_wharf: ['#8c998c', 'timber', 'casement', 'metal_roof', '#b3bbbe', '', [14, 3.4]],
     romanesque_r: ['#a8705a', 'stone', 'tall', 'slate', SLATE], pompidou: ['#d8dde0', 'metal_wall', 'curtain', 'membrane', '#8c8c88', 'flat'],
     /* Strasbourg's pink stone, Salzburg */
     sxb_cath: ['#b9796a', 'stone', 'tall', 'metal_roof', COPPER_OLD], sxb_sand: ['#c99a86', 'stone', 'tall', 'terracotta', TILE], szg_dom: ['#ddd3bc', 'stone', 'tall', 'metal_roof', COPPER]
@@ -1462,7 +1462,7 @@
     ['syd', 'Museum of Contemporary Art', 151.20903, -33.85992, 'museum', 'deco'],
     ['syd', 'Sydney General Post Office', 151.20768, -33.8678, 'civic', 'syd_sand'],
     ['syd', 'Department of Lands', 151.20995, -33.86391, 'civic', 'syd_sand'],
-    ['syd', 'Queen Victoria Building', 151.20738, -33.8684, 'culture', 'qvb'],
+    ['syd', 'Queen Victoria Building', 151.20669, -33.87176, 'culture', 'qvb'],
     ['syd', 'Commonwealth Bank Building', 151.20883, -33.86801, 'civic', 'syd_sand'],
     ['syd', 'Reserve Bank of Australia', 151.21166, -33.86817, 'civic', 'concrete'],
     ['syd', 'Australia Square', 151.20783, -33.86493, 'civic', 'concrete'],
@@ -1470,6 +1470,7 @@
     ['syd', 'Customs House', 151.21086, -33.86221, 'cathedral', 'syd_sand'],
     ['syd', 'Hyde Park Barracks', 151.2128, -33.8696, 'cathedral', 'syd_sand'],
     ['syd', 'Strand Arcade', 151.20762, -33.86942, 'cathedral', 'syd_sand'],
+    ['syd', 'Woolloomooloo Finger Wharf', 151.22105, -33.86763, 'culture', 'syd_wharf'],   /* (2026-12-29: a timber shed under pale ribbed metal; the color after photographs, an ESTIMATE) */
     ['syd', 'Roslyn Packer Theatre', 151.20456, -33.85734, 'culture', 'redbrick'],
     /* Toronto */
     ['yto', 'Union Station', -79.38051, 43.64474, 'culture', 'usgran'],
@@ -1659,7 +1660,7 @@
     { id: 'delhi', at: [77.21, 28.615], r: 9000, wall: [W_(50, '#c97a5a', 'stone'), W_(30, '#e3d2b0', 'stone'), W_(20, '#efe8d8', 'plaster')], roof: [R_(100, 'membrane', '#c9bea6')] },
     { id: 'beijing', at: [116.391, 39.915], r: 8000, wall: [W_(60, '#a83a2e', 'plaster'), W_(40, '#b9b4aa', 'brick_brown')], roof: [R_(60, 'terracotta', '#d9a83a'), R_(40, 'tile_gray', '#5d6066')] },
     { id: 'tokyo', at: [139.755, 35.68], r: 8000, wall: [W_(40, '#cfc9bd', 'limestone'), W_(34, '#b9b2a8', 'granite'), W_(26, '#d9d5ca', 'panel')], roof: [R_(100, 'membrane', '#a3a5a2')] },   /* (2026-12-29: no red brick, no copper on its offices, museums and stations: A_tokyo.md) */
-    { id: 'sydney', at: [151.211, -33.862], r: 5000, wall: [W_(80, '#d9c49a', 'stone'), W_(20, '#a8604a', 'brick_red')], roof: [R_(50, 'slate', SLATE), R_(50, 'metal_roof', COPPER_OLD)] }
+    { id: 'sydney', at: [151.211, -33.862], r: 5000, wall: [W_(80, '#d9c49a', 'stone'), W_(20, '#a8604a', 'brick_red')], roof: [R_(34, 'slate', SLATE), R_(56, 'metal_roof', ['#8b8f91', '#9a9d9e', '#7f8486']), R_(10, 'metal_roof', COPPER_OLD)] }
   ];
   /* an entry from the survey's table X: [city, the map's name, lon, lat, class, look] */
   function fromX(x) {

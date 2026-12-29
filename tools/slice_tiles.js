@@ -72,7 +72,7 @@ const PARKS = ARG('parks') !== 'off';
 /* (2026-12-23, notes/A_airports.md) the airports' ground (stage 11), the layer 'aero': --airports off leaves it out (to measure) */
 const AIR = ARG('airports') !== 'off';
 /* the layers a metadata lists after the first eight: [name, its first zoom] (runways from zoom 11, the parks' ground at the max zoom) */
-const moreLayers = (c, maxzoom) => (c.ground ? [['ground', maxzoom]] : []).concat(c.aero ? [['aero', AIRZ.r]] : []).concat(c.street ? [['street', maxzoom]] : []);
+const moreLayers = (c, maxzoom) => (c.ground ? [['ground', maxzoom]] : []).concat(c.aero ? [['aero', AIRZ.r]] : []).concat(c.street ? [['street', maxzoom]] : []).concat(c.planting ? [['planting', maxzoom]] : []);
 /* (2026-12-29, notes/A_ground.md) what is mapped on the streets (stage 12), the layer 'street' at the max zoom: --street off leaves it out (to measure) */
 const STREETS = ARG('street') !== 'off';
 const AIRZ = { r: 11, s: 12, a: 12, p: 12, t: 13, l: 13 };   /* (the rest at the max zoom only) */
@@ -194,6 +194,7 @@ function load(id, dir) {
     ground: ndjson(path.join(out, 'ground.ndjson')),   /* (2026-12-23, stage 10: the ground inside the parks; none in an older output) */
     aero: ndjson(path.join(out, 'aero.ndjson')),   /* (2026-12-23, stage 11: the airports' ground; none in an older output) */
     street: ndjson(path.join(out, 'street.ndjson')),   /* (2026-12-29, stage 12) */
+    planting: ndjson(path.join(out, 'planting.ndjson')),   /* (2026-12-29, stage 10b: hedges, clipped rows, pitches, churchyards; none in an older output) */
     parts: ndjson(path.join(out, 'parts.ndjson')),   /* (the landmarks' parts, 2026-12-12: none before) */
     transit: fs.existsSync(path.join(out, 'transit.ndjson')) ? ndjson(path.join(out, 'transit.ndjson')) : [] };   /* (B3, 2026-12-15: the metro's stations) */
 }
@@ -207,12 +208,15 @@ function make(id, A, D, release, pin, o) {
      and more under 2.2 m a floor): the floors win, 3.1 m each; a part that only carried its building's height likewise. In this box only: elsewhere not a byte changes */
   const LOW = new Map(); let lowN = 0;
   seeds.forEach(s => { if (s.floors >= 5 && s.height > 0 && s.height < s.floors * 2.2 && s.lon > -0.21 && s.lon < -0.05 && s.lat > 51.47 && s.lat < 51.545) { LOW.set(s.g, [Math.round(s.height * 10) / 10, s.floors * 3.1]); s.height = s.floors * 3.1; lowN++; } });
+  /* (Australia, 2026-12-29, notes/A_sydney.md) central Sydney likewise, from two floors up (829 buildings with both: a median of 2.3 m a floor, nine floors at 8.5 m): the floors win,
+     at what the sound ones measure (3.2 m a floor, 3.9 in the office towers of twenty floors and more). In this box only */
+  seeds.forEach(s => { if (s.floors >= 2 && s.height > 0 && s.height < s.floors * 2.2 && s.lon > 151.182 && s.lon < 151.244 && s.lat > -33.893 && s.lat < -33.836) { const w = s.floors * (s.floors >= 20 && !/^(apartments|residential)$/.test(s.class || '') ? 3.9 : 3.2); LOW.set(s.g, [Math.round(s.height * 10) / 10, w]); s.height = w; lowN++; } });
   if (lowN) { parts.forEach(q => { const w = LOW.get(q.b); if (w && Math.abs(q.h - w[0]) < 0.06) q.h = Math.round(w[1] * 10) / 10; }); }
   /* (2026-12-23) there too: what the map itself calls a terrace and is long and narrow is a row of houses, whatever its size made of it (a block, a slab, a villa) */
   seeds.forEach(s => { if (s.class === 'terrace' && s.len >= 12.5 && s.len >= 1.2 * s.wid && s.wid <= 24 && s.lon > -0.21 && s.lon < -0.05 && s.lat > 51.47 && s.lat < 51.545) s.morph = { perimeter_block: 'attached_rowhouse', modernist_slab: 'attached_rowhouse', suburban_detached: 'attached_rowhouse', suburban_detached_ob: 'attached_rowhouse_ob' }[s.morph] || s.morph; });
   const bounds = o.bounds || ex.bbox, km2 = ex.km2, maxzoom = o.maxzoom || (seeds.length / km2 > URBAN ? 14 : 13), gers = !o.maxzoom && seeds.length <= GERS_MAX;
   const T = new W.Tiler({ maxzoom, buffer: BUFFER, tol: 1 });
-  ['water', 'waterway', 'transportation', 'building', 'building_part', 'place', 'seeds', 'landuse', 'ground', 'aero', 'street'].forEach(n => T.layer(n, { noIds: true, sortValues: SORTV, tolMul: n === 'water' || n === 'waterway' ? WATER_TOL : n === 'transportation' ? ROAD_TOL : n === 'building_part' ? 0.25 : 1, extent: n === 'building_part' ? 16384 : undefined, tiny: n === 'water' || n === 'waterway' ? WATER_TINY : 0 }));   /* (value tables by frequency: Part B1) */
+  ['water', 'waterway', 'transportation', 'building', 'building_part', 'place', 'seeds', 'landuse', 'ground', 'aero', 'street', 'planting'].forEach(n => T.layer(n, { noIds: true, sortValues: SORTV, tolMul: n === 'water' || n === 'waterway' ? WATER_TOL : n === 'transportation' ? ROAD_TOL : n === 'building_part' ? 0.25 : 1, extent: n === 'building_part' ? 16384 : undefined, tiny: n === 'water' || n === 'waterway' ? WATER_TINY : 0 }));   /* (value tables by frequency: Part B1) */
   /* the streets: every name a seed or a road gives, sorted; s is the index */
   const names = o.names || Array.from(new Set(streets.map(s => s.name).concat(seeds.map(s => s.st).filter(Boolean)))).sort();
   const SIX = new Map(names.map((n, i) => [n, i]));
@@ -572,6 +576,15 @@ function make(id, A, D, release, pin, o) {
     });
     joinLines(WK).forEach(f => T.add('ground', f));
   }
+  /* (2026-12-29) what is planted in lines (stage 10b, tools/slice/10b_planting.sql says each k and its numbers), at the max zoom only */
+  let nPlant = 0;
+  if (PARKS && D.planting && D.planting.length) D.planting.forEach(r => {
+    const g = geo(r.geom), pt = p => W.lonLatToWorld(p[0], p[1]), props = { k: r.k }; if (!g) return;
+    ['h', 'w', 's', 'l', 'a'].forEach(q => { if (r[q] != null) props[q] = r[q]; }); nPlant++;
+    if (g.type === 'Point') { if (!inGone([g.coordinates])) T.add('planting', { type: 'point', geom: pt(g.coordinates), props, minzoom: maxzoom, maxzoom }); return; }
+    (g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []).forEach(l => { if (l.length > 1 && !inGone(l)) T.add('planting', { type: 'line', geom: l.map(pt), props, minzoom: maxzoom, maxzoom }); });
+    (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []).forEach(pl => { if (!inGone(pl[0])) T.add('planting', { type: 'polygon', geom: pl.map(rr => rr.map(pt)), props, minzoom: maxzoom, maxzoom }); });
+  });
   /* (2026-12-23) the airports' ground (stage 11, tools/slice/11_airports.sql says each k): the areas ('o' the airport's own ground first, never
      drawn), then the lines with their width w in m (joined end to end), then the thresholds and aiming points (b the bearing, n the number) */
   let nAero = 0;
@@ -700,7 +713,7 @@ function make(id, A, D, release, pin, o) {
       if (!o.tilesOnly) L.forEach(l => { layerBytes[l.name] = (layerBytes[l.name] || 0) + zlib.gzipSync(tileBytes([l], SEED_FORMAT), { level: 9 }).length; });   /* (each layer alone, gzipped: its share) */
     }
   }
-  if (o.tilesOnly) return { tiles, perZ, maxzoom, counts: { seeds: pts.length, twins, pre1976: pts.filter(p => p.d & 0x8000).length, numbered: withA, streeted: withS, ranged, morphology: byMorph, shapes: byShape, ...(nGround ? { ground: nGround } : {}), ...(nAero ? { aero: nAero } : {}), ...(nStreets ? { street: nStreets } : {}) } };
+  if (o.tilesOnly) return { tiles, perZ, maxzoom, counts: { seeds: pts.length, twins, pre1976: pts.filter(p => p.d & 0x8000).length, numbered: withA, streeted: withS, ranged, morphology: byMorph, shapes: byShape, ...(nGround ? { ground: nGround } : {}), ...(nAero ? { aero: nAero } : {}), ...(nStreets ? { street: nStreets } : {}), ...(nPlant ? { planting: nPlant } : {}) } };
   const center = [R2((bounds[0] + bounds[2]) / 2), R2((bounds[1] + bounds[3]) / 2), maxzoom - 1];
   const srcs = (der.sources || []).join('; ');
   const meta = {
@@ -710,7 +723,7 @@ function make(id, A, D, release, pin, o) {
       (ex.tiger ? '; house-number ranges: US Census Bureau, TIGER/Line ' + ex.tiger.file.replace(/\.zip$/, '') + ' (public domain)' : '') +   /* (0.8.3, B2) */
       (ex.ghsl ? '; building ages: GHS-BUILT-S R2023A, European Commission JRC (CC BY 4.0)' : ''),   /* (0.8.4, B3) */
     vector_layers: ['water', 'waterway', 'transportation', 'building', 'building_part', 'place', 'seeds', 'landuse'].map(id => ({ id, fields: {}, minzoom: id === 'seeds' || id === 'building' || id === 'building_part' || id === 'landuse' ? maxzoom : MINZOOM, maxzoom }))
-      .concat(moreLayers({ ground: nGround, aero: nAero, street: nStreets }, maxzoom).map(l => ({ id: l[0], fields: {}, minzoom: l[1], maxzoom }))),
+      .concat(moreLayers({ ground: nGround, aero: nAero, street: nStreets, planting: nPlant }, maxzoom).map(l => ({ id: l[0], fields: {}, minzoom: l[1], maxzoom }))),
     bounds: bounds.map(R2), center,
     cw: { area: id, label: A.label, style: A.style, country: A.country, region: A.region, seedFormat: SEED_FORMAT, release, streets: names,
       counts: { seeds: pts.length, twins, pre1976: pts.filter(p => p.d & 0x8000).length, numbered: withA, streeted: withS, roads: roads.length, ranged, places: sets.length, streets: names.length, gers, morphology: byMorph, shapes: byShape } }
