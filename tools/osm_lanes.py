@@ -163,7 +163,7 @@ def main():
     q = '[out:json][timeout:170][date:"%sT00:00:00Z"];way[highway~"^(trunk|primary|secondary|tertiary|unclassified)(_link)?$"][~"^(lanes|turn|busway|bus|psv|cycleway|bicycle:lanes)"~"."](%r,%r,%r,%r);out tags;' % (a.date, b[1] - m, b[0] - m, b[3] + m, b[2] + m)
     for go in range(4):
         try:
-            with urllib.request.urlopen(urllib.request.Request(a.url, data=urllib.parse.urlencode({'data': q}).encode(), headers={'User-Agent': UA}), timeout=240) as r: d = json.load(r)
+            with urllib.request.urlopen(urllib.request.Request(a.url, data=urllib.parse.urlencode({'data': q}).encode(), headers={'User-Agent': UA}), timeout=240) as r: d = json.loads(r.read().decode('utf-8', 'replace'))   # (a broken byte in a name, seen over Kyoto; the tags kept are plain ASCII)
             if d.get('remark'): raise SystemExit('the server: ' + d['remark'])   # (a query cut short answers in part)
             break
         except urllib.error.HTTPError as e:

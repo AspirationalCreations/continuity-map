@@ -56,9 +56,9 @@ const REGIONS = {
   g5_jaipur: { label: 'Jaipur', style: 'generic', country: 'IN', region: null },
   g5_seoul: { label: 'The center of Seoul', style: 'generic', country: 'KR', region: null, city: true, parkRest: true },   /* South Korea (2026-12-29; notes/A_seoul.md) */
   g5_nerima: { label: 'Nerima, Tokyo', style: 'generic', country: 'JP', region: null },
-  g5_tokyo: { label: 'The center of Tokyo', style: 'generic', country: 'JP', region: null, city: true },   /* (Japan, 2026-12-29: notes/A_tokyo.md) */
-  g5_tokyoasakusa: { label: 'Ueno and Asakusa, Tokyo', style: 'generic', country: 'JP', region: null, city: true },
-  g5_tokyowest: { label: 'Shinjuku and Shibuya, Tokyo', style: 'generic', country: 'JP', region: null, city: true },
+  g5_tokyo: { label: 'The center of Tokyo', style: 'generic', country: 'JP', region: null, city: true, parkRest: true },   /* (Japan, 2026-12-29: notes/A_tokyo.md) */
+  g5_tokyoasakusa: { label: 'Ueno and Asakusa, Tokyo', style: 'generic', country: 'JP', region: null, city: true, parkRest: true },
+  g5_tokyowest: { label: 'Shinjuku and Shibuya, Tokyo', style: 'generic', country: 'JP', region: null, city: true, parkRest: true },
   g5_kyoto: { label: 'Gion and Higashiyama, Kyoto', style: 'generic', country: 'JP', region: null, city: true, parkRest: true },
   g5_osaka: { label: 'Dotonbori to the castle, Osaka', style: 'generic', country: 'JP', region: null, city: true, parkRest: true },
   g5_coyoacan: { label: 'Coyoacan, Mexico City', style: 'generic', country: 'MX', region: null },
@@ -72,7 +72,7 @@ const REGIONS = {
   g5_viennagurtel: { label: 'Margareten, Meidling and Favoriten on the Gürtel, Vienna', style: 'generic', country: 'AT', region: null, city: true },
   g5_viennawest: { label: 'Neubau, Josefstadt, Ottakring and Hernals on the western Gürtel, Vienna', style: 'generic', country: 'AT', region: null, city: true },
   g5_viennabelvedere: { label: 'The Belvedere and the Schwarzenbergplatz\'s south, Vienna', style: 'generic', country: 'AT', region: null, city: true },
-  g5_viennaeast: { label: 'Landstraße and the Leopoldstadt with the Prater, Vienna', style: 'generic', country: 'AT', region: null, city: true },
+  g5_viennaeast: { label: 'Landstraße and the Leopoldstadt with the Prater, Vienna', style: 'generic', country: 'AT', region: null, city: true, parkRest: true },
   g5_viennaschoenbrunn: { label: 'Schönbrunn and Hietzing, Vienna', style: 'generic', country: 'AT', region: null, city: true },
   g5_innsbruck: { label: 'Innsbruck', style: 'generic', country: 'AT', region: null },
   g5_hallstatt: { label: 'Hallstatt', style: 'generic', country: 'AT', region: null },
@@ -89,10 +89,10 @@ const REGIONS = {
   g5_paris_lm: { label: 'The Louvre and the Cité, Paris', style: 'generic', country: 'FR', region: 'FR-IDF' },
   g5_pariscenter: { label: 'The center of Paris', style: 'generic', country: 'FR', region: 'FR-IDF', city: true },
   g5_kremlin: { label: 'The Kremlin and Red Square, Moscow', style: 'generic', country: 'RU', region: null },
-  g5_gardenring: { label: 'Moscow within the Garden Ring', style: 'generic', country: 'RU', region: null, city: true },
-  g5_leninhills: { label: 'The Lenin Hills and Luzhniki, Moscow', style: 'generic', country: 'RU', region: null, city: true },
+  g5_gardenring: { label: 'Moscow within the Garden Ring', style: 'generic', country: 'RU', region: null, city: true, parkRest: true },
+  g5_leninhills: { label: 'The Lenin Hills and Luzhniki, Moscow', style: 'generic', country: 'RU', region: null, city: true, parkRest: true },
   g5_spb: { label: 'The Winter Palace and the Spilled Blood, St. Petersburg', style: 'generic', country: 'RU', region: null },
-  g5_leningrad: { label: 'The center of Leningrad', style: 'generic', country: 'RU', region: null, city: true },
+  g5_leningrad: { label: 'The center of Leningrad', style: 'generic', country: 'RU', region: null, city: true, parkRest: true },
   g5_istanbul: { label: 'Hagia Sophia and the Blue Mosque, Istanbul', style: 'generic', country: 'TR', region: null },
   g5_rome: { label: 'The Forum and the Palatine, Rome', style: 'generic', country: 'IT', region: null },
   g5_coruna: { label: 'A Coruna, the Marina and the old town', style: 'generic', country: 'ES', region: 'ES-GA' },
@@ -109,8 +109,8 @@ const REGIONS = {
   g5_auckland: { label: 'The center of Auckland', style: 'generic', country: 'NZ', region: 'NZ-AUK', city: true, parkRest: true },
   g5_wellington: { label: 'The center of Wellington', style: 'generic', country: 'NZ', region: 'NZ-WGN', city: true, parkRest: true },
   g5_christchurch: { label: 'The center of Christchurch', style: 'generic', country: 'NZ', region: 'NZ-CAN', city: true, parkRest: true },
-  g5_sydney: { label: 'Central Sydney', style: 'generic', country: 'AU', region: 'AU-NSW', city: true },   /* (Australia, 2026-12-29: notes/A_sydney.md) */
-  g5_melbournecenter: { label: 'The center of Melbourne', style: 'generic', country: 'AU', region: 'AU-VIC' },   /* (Australia, 2026-12-29) */
+  g5_sydney: { label: 'Central Sydney', style: 'generic', country: 'AU', region: 'AU-NSW', city: true, parkRest: true },   /* (Australia, 2026-12-29: notes/A_sydney.md) */
+  g5_melbournecenter: { label: 'The center of Melbourne', style: 'generic', country: 'AU', region: 'AU-VIC', city: true, parkRest: true },   /* (Australia, 2026-12-29) */
   g5_melbourne: { label: 'Melbourne', style: 'generic', country: 'AU', region: null },
   g5_iowacity: { label: 'Iowa City, Iowa', style: 'us', country: 'US', region: 'US-IA' }
 };
