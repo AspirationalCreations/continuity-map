@@ -17,6 +17,7 @@ the folder into a PMTiles archive (tile type WebP) that build.js --terrain puts 
     python3 tools/terrain_build.py --area rome --box 12.23,41.65,12.86,42.10 --out DIR [--data D] [--maxz 12] [--minz 8]
         [--dem tinitaly]   (Italy: INGV's 10 m model, CC BY 4.0; with --maxz 14 for its detail)
         [--dem linz]   (New Zealand: LINZ's 1 m laser-scanned ground, CC BY 4.0, fetched by tools/linz_box.py --kinds dem into <data>/terrain/linz/<area>/)
+        [--dem usgs --pads pads.json]   (the United States: 3DEP's ground, public domain, fetched by tools/usgs_dem.py; the landmarks' own level ground, tools/hero_pads.js)
         [--chunk 1 [--part i/n]]   (a country or a range: the deepest zoom by squares, the zooms above from it; n
                                      processes take a part each, then one run with --resume makes the zooms above)
 """
@@ -137,6 +138,7 @@ def box_blur(a, rx, ry):
 
 
 TINITALY_CREDIT = 'TINITALY 1.1 (Tarquini et al., INGV, doi:10.13127/tinitaly/1.1; CC BY 4.0)'
+USGS_CREDIT = 'USGS 3D Elevation Program (public domain)'
 LINZ_CREDIT = 'Toitū Te Whenua Land Information New Zealand, 1 m elevation (CC BY 4.0)'
 
 
@@ -248,6 +250,40 @@ def with_fine(g, dsm, lat, glon0, glat1, dlon, dlat, rings):
     return out.astype(np.float32)
 
 
+PAD_FEATHER_M = 24.0
+
+
+def with_pads(g, lat, glon0, glat1, dlon, dlat, pads):
+    """(--pads, tools/hero_pads.js) level ground under each landmark, at the median of the ground there, the large ones first; the edge smooth over PAD_FEATHER_M outside the ring"""
+    from PIL import ImageDraw
+    from scipy.ndimage import distance_transform_edt
+    my, mx = dlat * 111320.0, dlon * 111320.0 * math.cos(math.radians(lat))
+    out, real, n, most = g.copy(), g, 0, []
+    px, py = int(PAD_FEATHER_M / mx) + 3, int(PAD_FEATHER_M / my) + 3
+    for A in pads:
+        P = [((lon - glon0) / dlon - 0.5, (glat1 - la) / dlat - 0.5) for lon, la in A['ring']]
+        x0, x1 = int(min(p[0] for p in P)) - px, int(max(p[0] for p in P)) + px + 1
+        y0, y1 = int(min(p[1] for p in P)) - py, int(max(p[1] for p in P)) + py + 1
+        if x0 < 0 or y0 < 0 or x1 > g.shape[1] or y1 > g.shape[0]:
+            continue
+        im = Image.new('L', (x1 - x0, y1 - y0), 0)
+        ImageDraw.Draw(im).polygon([(p[0] - x0, p[1] - y0) for p in P], fill=1)
+        m = np.asarray(im) > 0
+        if not m.any():
+            continue
+        r = real[y0:y1, x0:x1][m]
+        lv = float(np.median(r))
+        k = np.clip(1 - distance_transform_edt(~m, sampling=(my, mx)) / PAD_FEATHER_M, 0, 1)
+        k = k * k * (3 - 2 * k)
+        w = out[y0:y1, x0:x1]
+        out[y0:y1, x0:x1] = w * (1 - k) + lv * k
+        n += 1
+        most.append((float(r.max() - r.min()), A['id'], lv))
+    most.sort(reverse=True)
+    print('  %d landmarks leveled; the steepest: %s' % (n, ', '.join('%s %.1f m at %.0f' % (i, d, v) for d, i, v in most[:14])), flush=True)
+    return out.astype(np.float32)
+
+
 def tile_bounds(z, x, y):
     n = 2.0 ** z
     def lat(t):
@@ -274,7 +310,7 @@ def encode(h):
 
 
 def whole(a, box, cache, margin):
-    global WINDOW_M, BLUR_M, FINE_WINDOW_M, FINE_BLUR_M, CREDIT
+    global WINDOW_M, BLUR_M, FINE_WINDOW_M, FINE_BLUR_M, CREDIT, QUANT
     lat_mid = (box[1] + box[3]) / 2
     if a.dem == 'tinitaly':
         # a ground model already (its buildings are 0.1 m on average): no opening (whose plateaus' steep edges part
@@ -285,16 +321,26 @@ def whole(a, box, cache, margin):
     elif a.dem == 'linz':   # (New Zealand, 2026-12-29: a laser scan's ground, the buildings out; the sea has no value: 0)
         WINDOW_M, BLUR_M, FINE_WINDOW_M, FINE_BLUR_M, CREDIT = 0.0, 40.0, 0.0, 10.0, LINZ_CREDIT   # (12 m kept every bank and the map engine's coarser ground came up through the streets)
         dsm, glon0, glat1, dlon, dlat = mosaic_tinitaly(box, os.path.join(a.data, 'terrain', 'linz', a.area), margin, 6.0, ('dem.tif',), 'LINZ')
+    elif a.dem == 'usgs':   # (the United States, 2026-12-29: 3DEP's ground from its image service, GeoTIFFs in <data>/terrain/usgs/<area>/dem*.tif; Washington's: 16 of 1408 x 1670 px over -77.15,38.77,-76.89,39.01)
+        WINDOW_M, BLUR_M, FINE_WINDOW_M, FINE_BLUR_M, CREDIT = 0.0, 40.0, 0.0, 10.0, USGS_CREDIT
+        QUANT = 0.1   # (half-meter steps showed as wedges on the Potomac)
+        dsm, glon0, glat1, dlon, dlat = mosaic_tinitaly(box, os.path.join(a.data, 'terrain', 'usgs', a.area), margin, 6.0, ('dem*.tif',), 'USGS')
     else:
         dsm, glon0, glat1, dlon, dlat = mosaic(box, cache, margin)
     dsm[~np.isfinite(dsm)] = 0
     dsm[dsm < -500] = 0
+    if a.dem == 'usgs':   # (a tidal river: one level from bank to bank, 2 m, about its banks'; the 5% outside the scan's box is no water of the city's)
+        dsm = np.where(dsm > 0.75, dsm, 2.0).astype(np.float32)
     if a.dem == 'linz':   # (2026-12-29: the blur drew the wharves below the sea; the water beside the land takes the land's level first, 3 m at most, as the map lays its water at the bank's level)
         land = (dsm > 0.6).astype(np.float32); rx, ry = (max(1, round(60 / (d * 111320.0))) for d in (dlon * math.cos(math.radians(lat_mid)), dlat)); w = box_blur(land, rx, ry)
         dsm = np.where(land > 0, dsm, np.minimum(3.0, box_blur(dsm * land, rx, ry) / np.maximum(w, 1e-3)) * np.clip(w / 0.08, 0, 1)).astype(np.float32)
     g = ground(dsm, lat_mid, dlon, dlat)
+    if a.dem == 'usgs':   # (level to the water's edge: the blurred bank came up through the water)
+        g = np.where(dsm == 2.0, 2.0, np.maximum(g, 2.0 * (dsm > 2.0))).astype(np.float32)
     if not a.no_fine:
         g = with_fine(g, dsm, lat_mid, glon0, glat1, dlon, dlat, fine_areas())
+    if a.pads:
+        g = with_pads(g, lat_mid, glon0, glat1, dlon, dlat, json.load(open(a.pads)))
     print('  grid %dx%d; surface %.0f-%.0f m, ground %.0f-%.0f m; buildings and trees taken out: mean %.1f m' % (
         g.shape[1], g.shape[0], dsm.min(), dsm.max(), g.min(), g.max(), float((dsm - g).mean())), flush=True)
     count = 0
@@ -421,10 +467,11 @@ def main():
     ap.add_argument('--data', default=os.path.expanduser('~/mapdata'))
     ap.add_argument('--maxz', type=int, default=12)
     ap.add_argument('--minz', type=int, default=8)
-    ap.add_argument('--dem', default='glo30', choices=['glo30', 'tinitaly', 'linz'],
+    ap.add_argument('--dem', default='glo30', choices=['glo30', 'tinitaly', 'linz', 'usgs'],
                     help='the source: Copernicus GLO-30 (the world, a surface model) or TINITALY (Italy, 10 m, mostly the ground)')
     ap.add_argument('--resume', action='store_true', help='keep the tiles already in --out (a run stopped part way)')
     ap.add_argument('--no-fine', action='store_true', help='leave out the ruin sites\' fine ground (data/ruins.js)')
+    ap.add_argument('--pads', default='', help='level ground under the landmarks: the JSON of tools/hero_pads.js (not with --chunk)')
     ap.add_argument('--chunk', type=float, default=0, help='a country or a range: the deepest zoom made in squares of this many degrees '
                     '(each its own mosaic, with its margin), the zooms above it from those tiles (2x2 means)')
     ap.add_argument('--effort', type=int, default=6, help='WebP\'s lossless method 0-6 (6: smallest, slowest)')
