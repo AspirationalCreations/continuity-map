@@ -26,6 +26,9 @@ SELECT CASE
   END AS k, geometry
 FROM read_parquet('${DIR}/land_use.parquet')
 UNION ALL
+-- (2026-12-29) k 'h': the railways' land once more by itself (it is in 'n' too), drawn as ballast and dust: Berlin's yards were lawn
+SELECT 'h' AS k, geometry FROM read_parquet('${DIR}/land_use.parquet') WHERE class = 'railway'
+UNION ALL
 -- (2026-12-13) k 'f': the transit platforms (a platform mapped as a line grown to about 4.4 m wide), raised by the
 -- style beside the tracks; k 'a': the parking lots, asphalt in the style (the infill may build on them)
 SELECT CASE WHEN class = 'platform' THEN 'f' ELSE 'a' END AS k,
