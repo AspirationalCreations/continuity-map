@@ -779,6 +779,7 @@ async function main() {
       r.meta.cw.counts.numbered + ' numbered, layers ' + JSON.stringify(Object.fromEntries(Object.entries(r.layerBytes).map(([k, v]) => [k, Math.round(v / 1e3) + ' KB']))) + ', ' + r.meta.cw.counts.ranged + ' named segments with ranges, ' + r.names.length + ' streets, ' + (pin ? r.pinned + ' seeds pinned to the previous archive\'s ids' : 'no previous archive to pin to') + '; read back ' + JSON.stringify(chk) + ' (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s)');
   }
   fs.writeFileSync(IDX, HEAD + '(function (root) { root.CW_SLICE = ' + JSON.stringify(man) + '; })(typeof window !== \'undefined\' ? window : globalThis);\n');
+  await require('./slice_far.js').builtin(out, IDX);   /* (2026-12-29: the greens at the lower zooms, the open ground; in both files) */
   console.log(path.relative(ROOT, IDX) + ': ' + man.areas.length + ' areas, ' + man.places.length + ' places, ' + man.streets.length + ' streets, ' + (fs.statSync(IDX).size / 1e3).toFixed(0) + ' KB');
 }
 if (require.main === module) main().catch(e => { console.error(e && e.stack || e); process.exit(1); });

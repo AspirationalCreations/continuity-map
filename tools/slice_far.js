@@ -13,6 +13,7 @@
 
      node tools/slice_far.js <archive.pmtiles> <out.pmtiles>          one archive (all else in it byte for byte)
      node tools/slice_far.js --dir <archives> --out <new folder>      a folder of region archives and their slice_<region>.json
+     node tools/slice_far.js --builtin                               the archives built into the game and src/map/slice.js (2026-12-29; slice_tiles.js calls it too)
    slice_region.js calls it on what it has written; run again on its own output it changes nothing (what it finds of its own
    is taken out first). A manifest's area gets far: 2 (1 before 2026-12-29, without the open ground; the page then draws the greens from zoom 10: ui_map_slice.js layersOf).
    ===================================================================== */
@@ -203,11 +204,22 @@ async function region(man, dir, out) {
   }
   fs.writeFileSync(path.join(out, man), JSON.stringify(m));
 }
+/* the built-in archives (tools/fixtures/slice, or the folder and the index a run of slice_tiles.js wrote) in place, their rows of the index with them */
+async function builtin(dir, idx) {
+  dir = dir || path.join(ROOT, 'tools', 'fixtures', 'slice'); idx = idx || path.join(ROOT, 'src', 'map', 'slice.js');
+  const t = fs.readFileSync(idx, 'utf8'), i = t.indexOf('root.CW_SLICE = ') + 16, j = t.lastIndexOf('; })('), m = JSON.parse(t.slice(i, j));
+  for (const a of m.areas) {
+    const f = path.join(dir, a.file); if (!fs.existsSync(f)) continue; const b = fs.readFileSync(f), r = await far(b, (a.outline || []).filter(p => p && p[0] && p[0].length).map(p => p[0]));
+    fs.writeFileSync(f, r.buf); a.bytes = r.buf.length; a.far = 2; console.log(a.file + ': ' + b.length + ' → ' + r.buf.length + ' bytes, [lawns, woods, open ground] by zoom ' + JSON.stringify(r.count));
+  }
+  fs.writeFileSync(idx, t.slice(0, i) + JSON.stringify(m) + t.slice(j));
+}
 async function main() {
+  if (process.argv.includes('--builtin')) return builtin();
   const A = k => { const i = process.argv.indexOf('--' + k); return i >= 0 ? process.argv[i + 1] : null; }, dir = A('dir'), out = A('out');
   if (dir && out) { fs.mkdirSync(out, { recursive: true }); for (const f of fs.readdirSync(dir).filter(f => /^slice_.*\.json$/.test(f)).sort()) await region(f, dir, out); return; }
   if (process.argv.length < 4) throw new Error('usage: slice_far.js <in.pmtiles> <out.pmtiles> | --dir D --out O');
   const r = await far(fs.readFileSync(process.argv[2])); fs.writeFileSync(process.argv[3], r.buf); console.log(process.argv[3] + ': ' + r.buf.length + ' bytes, [lawns, woods, open ground] by zoom ' + JSON.stringify(r.count));
 }
 if (require.main === module) main().catch(e => { console.error(e && e.stack || e); process.exit(1); });
-module.exports = { far, region, raster, contours, polygons, greens, fields };
+module.exports = { far, region, builtin, raster, contours, polygons, greens, fields };
