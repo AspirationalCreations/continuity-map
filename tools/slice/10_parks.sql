@@ -25,7 +25,10 @@ SELECT id, g, m2, subtype = 'protected' AS wild FROM pk_lu
 WHERE subtype IN ('park', 'cemetery') OR class IN ('recreation_ground', 'zoo', 'theme_park') OR (class = 'garden' AND m2 >= 400)
   OR (class IN ('national_park', 'nature_reserve') AND m2 < 500000);
 CREATE OR REPLACE TEMP TABLE pk_sq AS SELECT id, g FROM pk_lu WHERE subtype = 'pedestrian';
--- the areas: lawns only in a host or on a square; what stands in the water cut from them
+-- (2026-12-29, notes/A_ground.md, "Third batch": and the grass along a town's named streets, 40 m2 to 4,000, 13 m from one's middle at most: a promenade's strips under its trees, a boulevard's green. Unter den Linden's stood as bare paving)
+CREATE OR REPLACE TEMP TABLE pk_st AS SELECT loc(geometry) AS g FROM read_parquet('${DIR}/segments.parquet') WHERE class IN ('trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'pedestrian') AND name IS NOT NULL;
+CREATE OR REPLACE TEMP TABLE pk_verge AS SELECT DISTINCT l.id FROM pk_lu l JOIN pk_st s ON l.class = 'grass' AND l.m2 BETWEEN 40 AND 4000 AND ST_DWithin(l.g, s.g, 13);
+-- the areas: lawns only in a host, on a square or along a street; what stands in the water cut from them
 CREATE OR REPLACE TEMP TABLE pk_wat AS SELECT ST_MakeValid(loc(geometry)) AS g FROM read_parquet('${DIR}/water.parquet')
   WHERE ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON') AND NOT regexp_matches(coalesce(name, ''), '^Voûte ');
 CREATE OR REPLACE TEMP TABLE pk_area0 AS
@@ -33,6 +36,7 @@ SELECT l.id, CASE WHEN l.class = 'grass' THEN 'l' WHEN l.class = 'playground' TH
 FROM pk_lu l
 WHERE (l.class = 'flowerbed' AND l.m2 >= 12) OR (l.class = 'playground' AND l.m2 >= 50) OR (l.class = 'pitch' AND l.m2 >= 100)
   OR (l.class = 'grass' AND l.m2 >= 60 AND EXISTS (SELECT 1 FROM (SELECT g FROM pk_host UNION ALL SELECT g FROM pk_sq) h WHERE ST_Contains(h.g, ST_PointOnSurface(l.g))))
+  OR l.id IN (SELECT id FROM pk_verge)
   OR (l.class = 'garden' AND l.m2 BETWEEN 12 AND 1000 AND EXISTS (SELECT 1 FROM pk_host h WHERE h.id <> l.id AND h.m2 > 4 * l.m2 AND ST_Contains(h.g, ST_PointOnSurface(l.g))));
 CREATE OR REPLACE TEMP TABLE pk_wet AS SELECT a.id, ST_Union_Agg(w.g) AS w FROM (SELECT id, g FROM pk_area0 UNION ALL SELECT id, g FROM pk_host) a JOIN pk_wat w ON ST_Intersects(a.g, w.g) GROUP BY a.id;
 CREATE OR REPLACE TEMP TABLE pk_area AS

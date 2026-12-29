@@ -116,6 +116,8 @@ REGIONS = {
                         box=(139.736, 35.654, 139.784, 35.700), cells=1000000),
     'g5_tokyoasakusa': dict(label='Ueno, Asakusa and the Sumida, Tokyo', country='JP', region=None, subtype='cell', style='generic', prefix='ta',
                         box=(139.766, 35.700, 139.816, 35.722), cells=1000000),
+    'g5_tokyowest': dict(label='Shinjuku, Yoyogi, Harajuku and Shibuya, Tokyo', country='JP', region=None, subtype='cell', style='generic', prefix='tw',
+                        box=(139.686, 35.654, 139.709, 35.698), cells=1000000),
     # (2026-12-29, Japan: the old town east of the Kamo and the shopping streets west of it; wooden houses, temples)
     'g5_kyoto':    dict(label='Gion, Higashiyama and Shijo, Kyoto', country='JP', region=None, subtype='cell', style='generic', prefix='ky',
                         box=(135.762, 34.992, 135.787, 35.008), cells=1000000),
@@ -163,6 +165,8 @@ REGIONS = {
                         box=(-79.420, 43.632, -79.350, 43.682), cells=1000000),
     'g5_montreal': dict(label='Montreal: the old town, downtown and the Plateau', country='CA', region='CA-QC', subtype='cell', style='us', prefix='ym',
                         box=(-73.600, 45.490, -73.545, 45.532), cells=1000000),
+    'g5_ottawa':   dict(label='Ottawa: Parliament Hill, the canal and the ByWard Market', country='CA', region='CA-ON', subtype='cell', style='us', prefix='yw',
+                        box=(-75.708, 45.416, -75.685, 45.432), cells=1000000),
     'g5_prague':   dict(label='Old Town and the Castle, Prague (central_europe: a countries-pack zone)', country='CZ', region=None, subtype='cell', style='generic', prefix='pq',
                         box=(14.386, 50.078, 14.442, 50.096), cells=1000000),
     # (the landmarks' test areas: Westminster and the City, Berlin's Mitte, Budapest's Parliament and castle, Paris, the Kremlin, Leningrad, Giza)
@@ -366,6 +370,7 @@ def typed(con, d):
 
 # (2026-12-29, South Korea; notes/A_seoul.md) a city's building register joined to the outlines (tools/seoul_register.py)
 REGISTER = {'g5_seoul': 'seoul/register.csv.gz'}
+GROUNDS = {'g5_kyoto': 'kyoto/grounds.csv.gz', 'g5_osaka': 'osaka/grounds.csv.gz'}   # (Japan, 2026-12-29: tools/japan_grounds.py: the wooded hills, the temples' gravel, the castle's inner court)
 
 
 def registered(con, A, d, ty):
@@ -819,8 +824,8 @@ YARDS_OFFICE = [(-74.010, 40.747, -73.965, 40.764), (-74.022, 40.700, -73.996, 4
 # (2026-12-23, notes/A_paris.md) the green ground behind the houses, measured from the air (stage 09c): region -> tools/fixtures/green/<file>
 # (2026-12-29, Japan, notes/A_tokyo.md) heights, floors and uses measured by a city's official 3D model, for the outlines the map gives none (stage 03): region -> tools/fixtures/heights/<file>
 # (tools/plateau.py heights: its header; the use codes are PLATEAU's Building_usage)
-HEIGHTS = {'g5_tokyo': 'tokyo.csv.gz', 'g5_tokyoasakusa': 'tokyo.csv.gz', 'g5_kyoto': 'kyoto.csv.gz', 'g5_osaka': 'osaka.csv.gz'}
-STEPS = {'g5_tokyo': 'tokyo_parts.csv.gz', 'g5_tokyoasakusa': 'tokyo_parts.csv.gz', 'g5_kyoto': 'kyoto_parts.csv.gz', 'g5_osaka': 'osaka_parts.csv.gz'}   # (the same survey's steps, a tower over its podium, for the buildings the map holds as one outline: tools/plateau.py parts)
+HEIGHTS = {'g5_tokyo': 'tokyo.csv.gz', 'g5_tokyoasakusa': 'tokyo.csv.gz', 'g5_kyoto': 'kyoto.csv.gz', 'g5_osaka': 'osaka.csv.gz', 'g5_tokyowest': 'tokyowest.csv.gz'}
+STEPS = {'g5_tokyo': 'tokyo_parts.csv.gz', 'g5_tokyoasakusa': 'tokyo_parts.csv.gz', 'g5_kyoto': 'kyoto_parts.csv.gz', 'g5_osaka': 'osaka_parts.csv.gz', 'g5_tokyowest': 'tokyowest_parts.csv.gz', 'g5_melbournecenter': 'melbourne_roofs.csv.gz', 'g5_sydney': 'sydney_roofs.csv.gz' }   # (the same survey's steps, a tower over its podium, for the buildings the map holds as one outline: tools/plateau.py parts) (Australia: roofs on posts alone, tools/platform_roofs.py)
 STEPS_SQL = ("(SELECT * FROM read_parquet('%s') UNION ALL BY NAME SELECT 'step' || row_number() OVER (ORDER BY c.id, c.h0, c.wkt) AS id, b.id AS building_id, c.h / 10.0::DOUBLE AS height, c.h0 / 10.0::DOUBLE AS min_height, "
              "CASE c.kind WHEN 'c' THEN '#a9adac' WHEN 'o' THEN '#8b908f' WHEN 'p' THEN '#a39f96' END AS facade_color, CASE c.kind WHEN 'c' THEN '#b4b7b5' WHEN 'o' THEN '#8b908f' WHEN 'p' THEN '#aeaaa1' END AS roof_color, "
              "ST_GeomFromText(c.wkt) AS geometry FROM read_csv('%s', delim = ';', header = true, columns = {'id': 'VARCHAR', 'h0': 'INTEGER', 'h': 'INTEGER', 'wkt': 'VARCHAR', 'kind': 'VARCHAR'}) c "
@@ -865,7 +870,7 @@ def measured(con, d, name):
     return o.replace('\\', '/')
 
 # (2026-12-29, notes/A_canada.md) walls and roofs measured building by building (stage 03): region -> tools/fixtures/heights/<file>
-MEASURED_CA = {'g5_toronto': 'tor.csv.gz', 'g5_montreal': 'mtl.csv.gz'}
+MEASURED_CA = {'g5_toronto': 'tor.csv.gz', 'g5_montreal': 'mtl.csv.gz', 'g5_ottawa': 'ott.csv.gz'}
 
 def keep_zone_sql():
     """src/data/fidelity.js's zones as a predicate on the seeds' s.lon, s.lat (07_seeds.sql), through node"""
@@ -921,15 +926,18 @@ def derive(area, A, rel, data):
     hf = os.path.join(ROOT, 'tools', 'fixtures', 'heights', HEIGHTS.get(A.get('unit_of'), '-')).replace('\\', '/')
     # (Kyoto: the survey's use 422, culture and welfare, under a pitched or unmeasured roof and of 2 floors at most is a temple's or a shrine's building here, its schools having flat roofs: an ESTIMATE)
     hsql = HEIGHTS_SQL.replace("WHEN use = '401'", "WHEN use = '422' AND coalesce(roof, '') <> 'f' AND coalesce(fl, 0) <= 2 THEN 'temple' WHEN use = '401'") if A.get('unit_of') == 'g5_kyoto' else HEIGHTS_SQL
-    if A.get('unit_of') in ('g5_tokyo', 'g5_tokyoasakusa', 'g5_osaka'):   # (there a measured pitched roof and 3 floors at most: 9 in 10 of 45 names drawn at random were temples, shrines or their gates)
+    if A.get('unit_of') in ('g5_tokyo', 'g5_tokyoasakusa', 'g5_tokyowest', 'g5_osaka'):   # (there a measured pitched roof and 3 floors at most: 9 in 10 of 45 names drawn at random were temples, shrines or their gates)
         hsql = HEIGHTS_SQL.replace("WHEN use = '401'", "WHEN use = '422' AND roof IN ('g', 'h') AND coalesce(fl, 0) <= 3 THEN 'temple' WHEN use = '401'")
     V['HEIGHTS'] = hsql % hf if os.path.exists(hf) and A.get('unit_of') in HEIGHTS else HEIGHTS_NONE
     # (2026-12-29, notes/A_ground.md: the crossings, bus stops, cycle tracks and bus lanes; an extract from before has none; --themes street)
     af = os.path.join(d, 'street.parquet').replace('\\', '/')
     V['STREET'] = ("read_parquet('%s')" % af) if os.path.exists(af) else STREET_NONE
-    # (2026-12-29, notes/A_ground.md, Streets 3: the streets' lanes: the segments' OpenStreetMap ways (--themes ways) and their tags (tools/osm_lanes.py); none without both, nor in the areas the page carries itself)
-    af, lf = os.path.join(d, 'ways.parquet').replace('\\', '/'), os.path.join(data, 'osm', (A.get('unit_of') or '') + '_lanes.parquet').replace('\\', '/')
-    V['LANES'] = ("(SELECT w.id, w.a0, w.a1, l.ln FROM read_parquet('%s') w JOIN read_parquet('%s') l ON l.way = w.way WHERE l.ln IS NOT NULL)" % (af, lf)) if A.get('unit_of') and os.path.exists(af) and os.path.exists(lf) else LANES_NONE
+    # (2026-12-29, notes/A_ground.md, Streets 3: the streets' lanes: the segments' OpenStreetMap ways (--themes ways) and their tags (tools/osm_lanes.py, tools/fixtures/lanes/); none without both, nor in the areas the page carries itself)
+    af = os.path.join(d, 'ways.parquet').replace('\\', '/'); V['LANES'] = LANES_NONE
+    if A.get('unit_of') and os.path.exists(af):
+        import osm_lanes
+        T = osm_lanes.table(A['country'], set(x[0] for x in con.execute("SELECT DISTINCT way FROM read_parquet('%s')" % af).fetchall()))
+        if T: con.execute('CREATE OR REPLACE TEMP TABLE osm_ln (way BIGINT, ln VARCHAR)'); con.executemany('INSERT INTO osm_ln VALUES (?, ?)', T); V['LANES'] = "(SELECT w.id, w.a0, w.a1, l.ln FROM read_parquet('%s') w JOIN osm_ln l ON l.way = w.way)" % af
     V['_TYPED'] = typed(con, d)
     registered(con, A, d, V['_TYPED'])   # (2026-12-29: Seoul's building register)
     V['MEAS'] = "(SELECT NULL::VARCHAR AS id8, NULL::INTEGER AS wall, NULL::INTEGER AS roof, NULL::VARCHAR AS shape WHERE false)"
@@ -941,6 +949,7 @@ def derive(area, A, rel, data):
     yards = A.get('region') == 'US-NY' and any(x0 < b[2] and x1 > b[0] and y0 < b[3] and y1 > b[1] for b in YARDS)
     if A.get('unit_of') in MEASURED:
         V['MDIR'] = measured(con, d, MEASURED[A['unit_of']]); V['PARTS'] = "read_parquet('%s/building_parts.parquet')" % V['MDIR']
+        if A['unit_of'] in STEPS and os.path.exists(stp): V['PARTS'] = STEPS_SQL % (V['MDIR'] + '/building_parts.parquet', stp, V['MDIR'] + '/buildings.parquet')   # (Australia: Melbourne has both)
     for s in DERIVE:
         if s == '09b_yards.sql' and not yards:
             con.execute('CREATE OR REPLACE TEMP TABLE pk_yard (id VARCHAR, k VARCHAR, geom GEOMETRY)'); continue
@@ -948,9 +957,9 @@ def derive(area, A, rel, data):
             if A.get('unit_of') not in GREEN: continue
             V['GREEN'] = os.path.join(ROOT, 'tools', 'fixtures', 'green', GREEN[A['unit_of']]).replace('\\', '/')
         if s == '10_parks.sql':   # (2026-12-29: Seoul's palace grounds and courts)
-            own = os.path.join(ROOT, 'tools', 'fixtures', os.path.dirname(REGISTER.get(A.get('unit_of'), '')), 'grounds.csv.gz').replace('\\', '/')
+            own = os.path.join(ROOT, 'tools', 'fixtures', GROUNDS.get(A.get('unit_of')) or os.path.join(os.path.dirname(REGISTER.get(A.get('unit_of'), '')), 'grounds.csv.gz')).replace('\\', '/')
             con.execute('CREATE OR REPLACE TEMP TABLE pk_own (n INTEGER, k VARCHAR, g GEOMETRY)')
-            if A.get('unit_of') in REGISTER: con.execute("INSERT INTO pk_own SELECT row_number() OVER (), k, ST_MakeValid(loc(ST_GeomFromText(wkt))) FROM read_csv('%s', delim = ';', header = true, columns = {'k': 'VARCHAR', 'wkt': 'VARCHAR'})" % own)
+            if A.get('unit_of') in REGISTER or A.get('unit_of') in GROUNDS: con.execute("INSERT INTO pk_own SELECT row_number() OVER (), k, ST_MakeValid(loc(ST_GeomFromText(wkt))) FROM read_csv('%s', delim = ';', header = true, columns = {'k': 'VARCHAR', 'wkt': 'VARCHAR'})" % own)
         run(con, s, V)
         if s == '06_addresses.sql': street_numbers(con, A, d, data, V)   # (G2: Russia's numbers by the register and made)
     counts = json.loads(con.execute("SELECT to_json(c) FROM counts c").fetchone()[0])

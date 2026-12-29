@@ -95,6 +95,7 @@
     { id: 'washington_georgetown', label: 'Washington: Georgetown', box: [-77.075, 38.900, -77.054, 38.916] },
     { id: 'washington_hill', label: 'Washington: Capitol Hill, Eastern Market', box: [-77.000, 38.878, -76.980, 38.900] },
     /* CANADA (2026-12-29, notes/A_canada.md): walls and roofs measured (tools/ca_heights.py) */
+    { id: 'ottawa_center', label: 'Ottawa: Parliament Hill, the canal and the ByWard Market', box: [-75.708, 45.416, -75.685, 45.432] },
     { id: 'toronto_center', label: 'Toronto: the harbor front to the Annex and Casa Loma, Trinity Bellwoods to the Don', box: [-79.420, 43.632, -79.350, 43.682] },
     { id: 'montreal_center', label: 'Montreal: the old town, downtown, the Plateau', box: [-73.600, 45.490, -73.545, 45.532] },
     { id: 'budapest_core', label: 'Budapest: the Castle Hill, the Parliament, the Inner City', box: [19.030, 47.490, 19.062, 47.512] },

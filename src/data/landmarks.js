@@ -34,6 +34,15 @@
   var COPPER = '#6fa58e', COPPER_OLD = '#5f8f7a', COPPER_GRAY = '#7f8f86', LEAD = '#7d8187', SLATE = '#4f545c', ZINC = '#8a9096', GOLD = '#c9a440', TILE = '#9b4a33';
   var BRICK = '#9b5a44', STUCCO_Y = '#e8cf8a', STUCCO_W = '#efe9dc', CONCRETE = '#a8a59d', TERRACOTTA = '#b8664a';
   var E = [
+    /* ---- CANADA: Ottawa (2026-12-29, notes/A_canada.md; the tints read off photographs, ESTIMATES; the Centre Block and the Library: data/heroes.js) */
+    { id: 'ott_east', label: 'The East Block, Ottawa', at: [-75.6974, 45.42465], name: '^East Block$', cls: 'civic', wall: { col: '#a19479', mat: 'stone', win: 'tall' }, roof: { mat: 'metal_roof', col: '#7fa792' } },
+    { id: 'ott_west', label: 'The West Block, Ottawa', at: [-75.7006, 45.42328], name: '^West Block$', cls: 'civic', wall: { col: '#a19479', mat: 'stone', win: 'tall' }, roof: { mat: 'metal_roof', col: '#7fa792' } },
+    { id: 'ott_laurier', label: 'The Ch\u00e2teau Laurier, Ottawa', at: [-75.69514, 45.42553], name: 'Laurier$', cls: 'palace', wall: { col: '#cfc7b2', mat: 'stone', win: 'casement' }, roof: { mat: 'metal_roof', col: '#7c9088' } },
+    { id: 'ott_arts', label: 'The National Arts Centre, Ottawa', at: [-75.6934, 45.4232], name: '^National Arts Centre$', cls: 'culture', wall: { col: '#8d7f6e', mat: 'panel', win: 'none' }, roof: { shape: 'flat', mat: 'membrane', col: '#9a948a', flat: '#9a948a' } },
+    { id: 'ott_senate', label: 'The Senate of Canada Building, Ottawa', at: [-75.6936, 45.4246], name: '^Senate of Canada', cls: 'civic', wall: { col: '#cdc4ae', mat: 'stone', win: 'tall' }, roof: { shape: 'flat', mat: 'membrane', col: '#a39d90', flat: '#a39d90' } },
+    { id: 'ott_court', label: 'The Supreme Court of Canada, Ottawa', at: [-75.7055, 45.422], name: '^Supreme Court', cls: 'civic', wall: { col: '#b5b0a4', mat: 'stone', win: 'tall' }, roof: { mat: 'metal_roof', col: '#7fa792' } },
+    { id: 'ott_rideau', label: 'A shopping center on Rideau Street, Ottawa', at: [-75.6911, 45.4253], name: '^Rideau Centre$', cls: 'commercial', wall: { col: '#b9ae9c', mat: 'panel', win: 'none' }, roof: { mat: 'membrane', col: '#a19d94', flat: '#a19d94' } },
+    { id: 'ott_history', label: 'The Canadian Museum of History, Gatineau', at: [-75.709, 45.4291], name: 'histoire$', cls: 'museum', wall: { col: '#cbbd9f', mat: 'stone', win: 'none' }, roof: { mat: 'metal_roof', col: '#86a594' } },
     /* ---- Vienna (the Innere Stadt and the Ring) */
     { id: 'vie_stephansdom', label: 'St. Stephen\'s Cathedral, Vienna', at: [16.3731, 48.2085], name: '^Stephansdom$', cls: 'cathedral',
       wall: { col: '#b3a480', mat: 'stone', win: 'tall' }, roof: { mat: 'glazed', col: '#8d9894',   /* (2026-12-13: the orthophoto's silver gray from afar, not green) */
@@ -1677,6 +1686,7 @@
     { id: 'chicago', at: [-87.627, 41.881], r: 6000, wall: [W_(45, '#d8cdb5', 'stone'), W_(30, '#c9b48d', 'stone'), W_(25, '#a8604a', 'brick_red')], roof: [R_(80, 'membrane', '#8c8c88'), R_(20, 'metal_roof', COPPER_OLD)] },
     { id: 'sanfrancisco', at: [-122.417, 37.785], r: 5000, wall: [W_(60, '#e3dccb', 'stone'), W_(40, '#efe8d8', 'plaster')], roof: [R_(70, 'membrane', '#a9a69f'), R_(30, 'metal_roof', COPPER_OLD)] },
     { id: 'toronto', at: [-79.385, 43.65], r: 5000, mute: 0.22, wall: [W_(50, '#c9b48d', 'stone'), W_(50, '#a8604a', 'brick_red')], roof: [R_(50, 'metal_roof', COPPER_OLD), R_(50, 'slate', SLATE)] },
+    { id: 'ottawa', at: [-75.697, 45.424], r: 3000, mute: 0.22, wall: [W_(60, '#b3a68c', 'stone'), W_(20, '#a8a69d', 'stone'), W_(20, '#8e5a4d', 'brick_red')], roof: [R_(70, 'metal_roof', COPPER_OLD), R_(30, 'slate', SLATE)] },
     { id: 'montreal', at: [-73.565, 45.512], r: 5000, mute: 0.22, wall: [W_(60, '#a9a8a2', 'stone'), W_(25, '#8e6659', 'brick_red'), W_(15, '#b9a78a', 'stone')], roof: [R_(50, 'metal_roof', COPPER_OLD), R_(50, 'metal_roof', '#7d8288')] },
     { id: 'mexicocity', at: [-99.133, 19.433], r: 6000, wall: [W_(45, '#8f6b5a', 'stone'), W_(35, '#e8dcc2', 'stone'), W_(20, '#c9876a', 'plaster')], roof: [R_(70, 'membrane', '#a9a69f'), R_(30, 'metal_roof', '#d9b84a')] },
     { id: 'havana', at: [-82.36, 23.137], r: 5000, wall: [W_(50, '#e3d8c0', 'stone'), W_(30, '#e8c87a', 'plaster'), W_(20, '#a9c3d6', 'plaster')], roof: [R_(80, 'membrane', '#bdb8ad'), R_(20, 'terracotta', TILE)] },

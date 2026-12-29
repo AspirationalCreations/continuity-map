@@ -7,6 +7,7 @@
 --       l and w its rectangle's sides in dm, a the long side's direction (tenths of a degree from east, counterclockwise). A pitch that is no rectangle (under 0.8 of the one round it) is left out
 --   'z' a churchyard's or cemetery's ground
 --   'l' a canal's lock: its line from the upper gate to the lower one
+--   'n' a bench as mapped (2026-12-29): a point; a the direction one sits facing (tenths of a degree from east, counterclockwise): the mapper's, else to the nearest walk or street within 8 m; none: not told; s 1 without a back
 -- Variables: DIR, OUT, PLANT (stage 02's planting, or none), HEDGES (the measured heights' files), KX, KY, LON0, LAT0
 CREATE OR REPLACE TEMP TABLE pl_zone AS SELECT z, h, w, loc(ST_GeomFromText(wkt)) AS g FROM (VALUES
   ('tui_nw', 6.9, 5.5, 'POLYGON((2.322626 48.865202, 2.323376 48.866228, 2.324327 48.866228, 2.325365 48.865848, 2.325399 48.865544, 2.324904 48.865278, 2.324615 48.865297, 2.323116 48.865297, 2.322914 48.865108, 2.322626 48.865202))'),   -- the Tuileries: the Jeu de Paume's quarter
@@ -51,10 +52,15 @@ UNION ALL SELECT 's', NULL, CAST(round(w * 10) AS INTEGER), CASE WHEN what LIKE 
   CAST(round(l * 10) AS INTEGER), a, id, g FROM pl_pitch
 UNION ALL SELECT 'z', NULL, NULL, NULL, NULL, NULL, id, geom FROM (SELECT id, unnest(ST_Dump(ST_SimplifyPreserveTopology(g, 0.8))).geom AS geom FROM (SELECT id, ST_MakeValid(g) AS g FROM pl_in WHERE k = 'c')) WHERE ST_GeometryType(geom) = 'POLYGON' AND ST_Area(geom) >= 200;
 INSERT INTO pl_out (k, id, g) SELECT 'l', id, g FROM pl_in WHERE k = 'l';
+CREATE OR REPLACE TEMP TABLE pl_bw AS SELECT id, loc(geometry) AS g FROM read_parquet('${DIR}/segments.parquet') WHERE subtype = 'road' AND coalesce(subclass, '') <> 'crosswalk' AND ST_GeometryType(geometry) = 'LINESTRING';
+CREATE OR REPLACE TEMP TABLE pl_bn AS SELECT b.id, ST_X(b.g) AS x, ST_Y(b.g) AS y, ST_EndPoint(ST_ShortestLine(b.g, w.g)) AS p FROM pl_in b JOIN pl_bw w ON b.k = 'n' AND ST_DWithin(b.g, w.g, 8) WHERE ST_Distance(b.g, w.g) > 0.3
+  QUALIFY row_number() OVER (PARTITION BY b.id ORDER BY round(ST_Distance(b.g, w.g), 2), w.id) = 1;
+INSERT INTO pl_out (k, id, s, a, g) SELECT 'n', b.id, CASE WHEN b.what = 'no' THEN 1 END, round(((CASE WHEN b.h BETWEEN 0 AND 360 THEN 90 - b.h ELSE degrees(atan2(ST_Y(n.p) - n.y, ST_X(n.p) - n.x)) END) + 720) % 360, 0), b.g
+  FROM pl_in b LEFT JOIN pl_bn n ON n.id = b.id WHERE b.k = 'n';
 -- (each in the archive its middle is in: the extracts of two that lie side by side overlap, and a hedge would stand twice)
 DELETE FROM pl_out WHERE NOT ST_Intersects(ST_Centroid(ST_Envelope(g)), (SELECT loc(geom) FROM read_parquet('${DIR}/area.parquet')));
 COPY (
   SELECT k, h, w, s, l, a, ST_AsGeoJSON(ST_ReducePrecision(unloc(g), 0.0000005)) AS geom FROM pl_out
   ORDER BY k, id, round(ST_XMin(g), 1), round(ST_YMin(g), 1), round(ST_XMax(g), 1), round(ST_YMax(g), 1)
 ) TO '${OUT}/planting.ndjson' (FORMAT json);
-CREATE OR REPLACE TABLE counts AS SELECT *, (SELECT count(*) FROM pl_out WHERE k = 'h') AS hedges, (SELECT count(*) FROM pl_out WHERE k = 'r') AS clipped_trees, (SELECT count(*) FROM pl_out WHERE k = 's') AS pitch_boxes, (SELECT count(*) FROM pl_out WHERE k = 'z') AS cemeteries, (SELECT count(*) FROM pl_out WHERE k = 'l') AS locks FROM counts;
+CREATE OR REPLACE TABLE counts AS SELECT *, (SELECT count(*) FROM pl_out WHERE k = 'h') AS hedges, (SELECT count(*) FROM pl_out WHERE k = 'r') AS clipped_trees, (SELECT count(*) FROM pl_out WHERE k = 's') AS pitch_boxes, (SELECT count(*) FROM pl_out WHERE k = 'z') AS cemeteries, (SELECT count(*) FROM pl_out WHERE k = 'l') AS locks, (SELECT count(*) FROM pl_out WHERE k = 'n') AS benches FROM counts;

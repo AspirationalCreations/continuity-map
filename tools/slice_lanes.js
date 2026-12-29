@@ -3,7 +3,8 @@
    laneWidths(street, roads): stage 12's rows k 'r' ({ sid: the segment, ln: its lanes, tools/osm_lanes.py lanes() }) and the roads → Map(segment id → how many lanes its street is wide): the most lanes any piece
    has between two junctions, so that a street's curbs stand still from corner to corner though the lanes change on the way (as built: the room for a turning lane is parking or a bus stop further back). */
 const DRIVE = { trunk: 1, primary: 1, secondary: 1, tertiary: 1, minor: 1 };
-const nLanes = ln => ln.split('/').reduce((n, d) => n + (d ? d.split('|').length : 0), 0);
+/* (a cycle lane, 'c' or 'd' and its decimeters, 1.6 m where it has none: its share of a lane's 3.2 m) */
+const laneU = t => /^[cd]/.test(t) ? (+t.slice(1) || 16) / 32 : 1, nLanes = ln => Math.round(ln.split('/').reduce((n, d) => n + (d ? d.split('|').reduce((m, t) => m + laneU(t), 0) : 0), 0) * 100) / 100;
 const linesOf = g => !g ? [] : g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : g.type === 'GeometryCollection' ? g.geometries.filter(x => x.type === 'LineString').map(x => x.coordinates) : [];
 function laneWidths(street, roads) {
   const n = new Map(); street.forEach(r => { if (r.k === 'r') n.set(r.sid, Math.max(n.get(r.sid) || 0, nLanes(r.ln))); });

@@ -58,8 +58,9 @@ const REGIONS = {
   g5_nerima: { label: 'Nerima, Tokyo', style: 'generic', country: 'JP', region: null },
   g5_tokyo: { label: 'The center of Tokyo', style: 'generic', country: 'JP', region: null, city: true },   /* (Japan, 2026-12-29: notes/A_tokyo.md) */
   g5_tokyoasakusa: { label: 'Ueno and Asakusa, Tokyo', style: 'generic', country: 'JP', region: null, city: true },
-  g5_kyoto: { label: 'Gion and Higashiyama, Kyoto', style: 'generic', country: 'JP', region: null, city: true },
-  g5_osaka: { label: 'Dotonbori to the castle, Osaka', style: 'generic', country: 'JP', region: null, city: true },
+  g5_tokyowest: { label: 'Shinjuku and Shibuya, Tokyo', style: 'generic', country: 'JP', region: null, city: true },
+  g5_kyoto: { label: 'Gion and Higashiyama, Kyoto', style: 'generic', country: 'JP', region: null, city: true, parkRest: true },
+  g5_osaka: { label: 'Dotonbori to the castle, Osaka', style: 'generic', country: 'JP', region: null, city: true, parkRest: true },
   g5_coyoacan: { label: 'Coyoacan, Mexico City', style: 'generic', country: 'MX', region: null },
   g5_aix: { label: 'Aix-en-Provence', style: 'generic', country: 'FR', region: 'FR-PAC' },
   g5_paris: { label: 'Paris 15e', style: 'generic', country: 'FR', region: 'FR-IDF' },
@@ -80,6 +81,7 @@ const REGIONS = {
   g5_manhattan: { label: 'Lower and Midtown Manhattan, New York', style: 'us', country: 'US', region: 'US-NY', city: true },
   g5_toronto: { label: 'Toronto', style: 'us', country: 'CA', region: 'CA-ON', city: true, parkRest: true },   /* CANADA (notes/A_canada.md) */
   g5_montreal: { label: 'Montreal', style: 'us', country: 'CA', region: 'CA-QC', city: true, parkRest: true },
+  g5_ottawa: { label: 'Ottawa', style: 'us', country: 'CA', region: 'CA-ON', city: true, parkRest: true },
   g5_prague: { label: 'Old Town and the Castle, Prague', style: 'generic', country: 'CZ', region: null },
   g5_london: { label: 'Westminster and the City, London', style: 'generic', country: 'GB', region: null },
   g5_berlin: { label: 'Mitte, Berlin', style: 'generic', country: 'DE', region: null },
