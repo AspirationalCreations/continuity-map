@@ -373,6 +373,7 @@ async function main() {
   if (!fs.existsSync(path.join(work, 'bucketed.json'))) { console.log(rg + ': bucket'); bucket(rg, dir, work); }
   console.log(rg + ': tiles'); tiles(rg, work, release);
   console.log(rg + ': archive'); archive(rg, work, out, release);
+  await require('./slice_far.js').region('slice_' + rg + '.json', out, out);   /* (2026-12-28: the greens at the lower zooms) */
   console.log('done in ' + Math.round((Date.now() - t0) / 1000) + ' s');
 }
 if (require.main === module) main().catch(e => { console.error(e && e.stack || e); process.exit(1); });
