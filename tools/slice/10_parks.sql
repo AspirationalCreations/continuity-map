@@ -64,7 +64,9 @@ CREATE OR REPLACE TEMP TABLE pk_hw AS SELECT h.id, sum(ST_Length(ST_Intersection
   FROM pk_host h JOIN pk_hl x ON x.id = h.id JOIN pk_ln l ON ST_Intersects(l.g, h.g) GROUP BY h.id;
 CREATE OR REPLACE TEMP TABLE pk_gr AS
 SELECT h.id, CASE WHEN w.w IS NULL THEN h.g ELSE ST_Difference(h.g, w.w) END AS g FROM pk_host h JOIN pk_hl x ON x.id = h.id JOIN pk_hw y ON y.id = h.id LEFT JOIN pk_wet w ON w.id = h.id
-WHERE h.m2 < 500000 AND x.a >= 0.4 * h.m2 AND y.onlawn <= 0.2 * y.len AND h.m2 - x.a <= 9 * y.len;
+WHERE h.m2 < 500000 AND (x.a >= 0.4 * h.m2 AND y.onlawn <= 0.2 * y.len AND h.m2 - x.a <= 9 * y.len
+  -- (2026-12-29: and the formal gardens whose groves stand on gravel, with under two fifths of them lawn; read off IGN's orthophoto, 2026-12-29. Their neighbors, the Champ de Mars, the Jardin des Plantes, the Champs-Elysees' squares, are lawn between walks)
+  OR h.id IN (SELECT id FROM read_parquet('${DIR}/land_use.parquet') WHERE name IN ('Jardin des Tuileries', 'Jardin du Luxembourg', 'Petit Luxembourg', 'Jardin des Grands-Explorateurs Marco Polo et Robert Cavelier-de-la-Salle')));
 CREATE OR REPLACE TEMP TABLE pk_gone AS SELECT DISTINCT l.n FROM pk_ln l JOIN pk_gr g ON ST_Intersects(l.g, g.g) WHERE ST_Length(ST_Intersection(l.g, g.g)) > 0.7 * ST_Length(l.g);
 DELETE FROM pk_ln WHERE n IN (SELECT n FROM pk_gone);
 -- the parks whose grass nobody mapped (under a tenth of them has a lawn, a bed or a field): their own ground is the lawn, less what is mapped on it, the water, a square's

@@ -21,7 +21,8 @@ CREATE OR REPLACE TEMP TABLE park_hut AS
 WITH small AS (
   SELECT id, name, lon, lat, area, class, coalesce(height, 0) AS h, id IN (SELECT id FROM snum WHERE how = 'in') AS addressed FROM seeds0
   WHERE area < 250 AND NOT has_parts AND coalesce(floors, 1) <= 2 AND coalesce(height, 0) < 9
-    AND (subtype IS NULL OR subtype IN ('service', 'outbuilding')) AND coalesce(class, '') IN ('', 'service', 'guardhouse', 'hut', 'shed', 'roof', 'toilets', 'transformer_tower'))
+    -- (2026-12-29: a cafe, a shop, a stand too: the Tuileries' cafe, mapped with no height, stood as a house of five floors)
+    AND (subtype IS NULL OR subtype IN ('service', 'outbuilding', 'commercial')) AND coalesce(class, '') IN ('', 'service', 'guardhouse', 'hut', 'shed', 'roof', 'toilets', 'transformer_tower', 'commercial', 'retail', 'kiosk'))
 SELECT DISTINCT s.id FROM small s JOIN park_ground p ON ST_Contains(p.g, ST_Point(s.lon, s.lat))
 WHERE NOT s.addressed OR s.name IS NOT NULL OR (s.h > 0 AND s.h < 5.5) OR s.area < 60          -- (a park's own kiosks have address points too)
 UNION
