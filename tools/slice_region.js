@@ -59,6 +59,7 @@ const REGIONS = {
   g5_tokyo: { label: 'The center of Tokyo', style: 'generic', country: 'JP', region: null, city: true },   /* (Japan, 2026-12-29: notes/A_tokyo.md) */
   g5_tokyoasakusa: { label: 'Ueno and Asakusa, Tokyo', style: 'generic', country: 'JP', region: null, city: true },
   g5_kyoto: { label: 'Gion and Higashiyama, Kyoto', style: 'generic', country: 'JP', region: null, city: true },
+  g5_osaka: { label: 'Dotonbori to the castle, Osaka', style: 'generic', country: 'JP', region: null, city: true },
   g5_coyoacan: { label: 'Coyoacan, Mexico City', style: 'generic', country: 'MX', region: null },
   g5_aix: { label: 'Aix-en-Provence', style: 'generic', country: 'FR', region: 'FR-PAC' },
   g5_paris: { label: 'Paris 15e', style: 'generic', country: 'FR', region: 'FR-IDF' },

@@ -75,6 +75,7 @@
     /* (2026-12-29, Japan, notes/A_tokyo.md) nearly every outline has the city model's measured height (tools/plateau.py); the rest: huts and new buildings, low */
     { id: 'tokyo_center', label: 'Tokyo: Marunouchi, the Palace, Ginza, Nagatacho, Shiba, Kanda', box: [139.735, 35.653, 139.785, 35.701], heights: { floors: [3.6, 6.4, 9.4, 12.4, 15.8, 19.8, 23.6, 27.4], area: [[25, 2.8], [80, 6], [300, 9], [1200, 13]] } },
     { id: 'tokyo_asakusa', label: 'Tokyo: Ueno, Asakusa, the Sumida', box: [139.765, 35.699, 139.817, 35.723], heights: { floors: [3.6, 6.4, 9.4, 12.4, 15.8, 19.8, 23.6, 27.4], area: [[25, 2.8], [80, 6], [300, 9], [1200, 13]] } },
+    { id: 'osaka_center', label: 'Osaka: Dotonbori, Shinsaibashi, Honmachi, the castle', box: [135.495, 34.663, 135.533, 34.693], heights: { floors: [3.6, 6.4, 9.4, 12.4, 15.8, 19.8, 23.6, 27.4], area: [[25, 2.8], [80, 6], [300, 9], [1200, 13]] } },
     { id: 'kyoto_higashiyama', label: 'Kyoto: Shijo, Gion, Higashiyama', box: [135.761, 34.991, 135.788, 35.009], heights: { floors: [3.6, 6.4, 9.4, 12.4, 15.8, 19.8, 23.6, 27.4], area: [[25, 2.8], [80, 5.6], [300, 6.4], [1200, 9]] } },
     { id: 'istanbul_old', label: 'Istanbul: Sultanahmet and the Grand Bazaar', box: [28.962, 41.000, 28.986, 41.016] },
     { id: 'istanbul_galata', label: 'Istanbul: Galata, Karakoy and the Golden Horn\'s north shore', box: [28.968, 41.019, 28.986, 41.031] },

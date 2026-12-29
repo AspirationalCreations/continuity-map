@@ -18,6 +18,8 @@ WHERE (subtype IN ('park', 'cemetery', 'pedestrian') OR class IN ('garden', 'rec
   AND ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON')
   -- (2026-12-29: the Belvedere reaches into the inner city's archive too, which has none of its lawns: that one's walks and grass lay over the other's gravel. The archive its middle is in draws it)
   AND NOT (coalesce(name, '') IN ('Belvedere', 'Belvederegarten') AND NOT ST_Intersects(ST_Centroid(geometry), (SELECT geom FROM read_parquet('${DIR}/area.parquet'))));
+-- (2026-12-29, Seoul: pk_own, the palaces' grounds and courts the map does not outline, tools/seoul_register.py; empty elsewhere)
+INSERT INTO pk_lu SELECT 'own' || n, 'park', 'park', g, ST_Area(g) FROM pk_own WHERE k = 'h';
 CREATE OR REPLACE TEMP TABLE pk_host AS
 SELECT id, g, m2, subtype = 'protected' AS wild FROM pk_lu
 WHERE subtype IN ('park', 'cemetery') OR class IN ('recreation_ground', 'zoo', 'theme_park') OR (class = 'garden' AND m2 >= 400)
@@ -71,6 +73,7 @@ WHERE h.m2 < 500000 AND (x.a >= 0.4 * h.m2 AND y.onlawn <= 0.2 * y.len AND h.m2 
   OR h.id IN (SELECT id FROM read_parquet('${DIR}/land_use.parquet') WHERE name IN ('Jardin des Tuileries', 'Jardin du Luxembourg', 'Petit Luxembourg', 'Jardin des Grands-Explorateurs Marco Polo et Robert Cavelier-de-la-Salle')
   -- (and Vienna's Belvedere, 2026-12-29, off the city's orthophoto: its parterres and bosquets stand in gravel. The Schwarzenberg garden and the botanical garden beside it are lawn; the Augarten, outside every region, too)
     OR (name = 'Belvederegarten' AND class = 'garden')));
+INSERT INTO pk_gr SELECT 'own' || n, g FROM pk_own WHERE k = 'g';
 CREATE OR REPLACE TEMP TABLE pk_gone AS SELECT DISTINCT l.n FROM pk_ln l JOIN pk_gr g ON ST_Intersects(l.g, g.g) WHERE ST_Length(ST_Intersection(l.g, g.g)) > 0.7 * ST_Length(l.g);
 DELETE FROM pk_ln WHERE n IN (SELECT n FROM pk_gone);
 -- the parks whose grass nobody mapped (under a tenth of them has a lawn, a bed or a field): their own ground is the lawn, less what is mapped on it, the water, a square's

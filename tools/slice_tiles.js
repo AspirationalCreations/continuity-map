@@ -459,7 +459,7 @@ function make(id, A, D, release, pin, o) {
       const hp = HASP.has(p.s.g) ? 1 : undefined;   /* (a building with parts: its parts are drawn in its place; its footprint stays for picking and the plan view) */
       /* (its map attributes, where it has them: the roof's shape code, height, color and material, the facade's color and
          material; a dome or a spire raised as tiers over its walls, as a part's) */
-      const bp = { render_height: Math.round(h * 10) / 10, class: OFF ? 'office' : p.s.role || p.s.class || (p.s.prot || p.s.morph === 'tower' ? 'civic' : 'building'), name: p.s.name || undefined, g: p.s.g, hp,
+      const bp = { render_height: Math.round(h * 10) / 10, class: OFF ? 'office' : A.country === 'JP' && /^(temple|shrine)$/.test(p.s.class || '') ? p.s.class : p.s.role || p.s.class || (p.s.prot || p.s.morph === 'tower' ? 'civic' : 'building'), name: p.s.name || undefined, g: p.s.g, hp,
         roof: hk ? undefined : ROOF_SHAPES[p.s.rs] || undefined, rh: !hk && p.s.rh > 0 ? p.s.rh : undefined, rc: roofHexAt(p.s.rc, p.s.rm, p.s.lon, p.s.lat), rm: ROOF_MATS[p.s.rm] || undefined, colour: hexAt(p.s.fc, p.s.lon, p.s.lat, 'wallTags'), m: MATERIALS[p.s.fm] || undefined };
       if (p.s.class === 'raft') { bp.colour = '#5f584c'; bp.rc = /^(l['’]île|jardin|garden)/i.test(p.s.name || '') || p.s.g.slice(0, 8) === '3c651db4' ? '#7d9460' : '#8d8371'; }   /* (the id: the fifth of the Seine's gardens, unnamed) */
       if (p.s.class === 'boat') { bp.colour = bp.colour || ['#2b3138', '#1f3b4d', '#4a2a26', '#2f4536', '#3a3a3a'][h31(p.s.g) % 5]; bp.rc = bp.rc || '#8d8371'; bp.mid = midline(p.s.foot, p.s.area); }

@@ -14,7 +14,7 @@ vector tile archives (PMTiles), built cell by cell on GitHub Actions. Only the p
 
 Map data © Overture Maps Foundation and its sources (ODbL, CDLA Permissive 2.0 and others: see overturemaps.org);
 house numbers © OpenStreetMap contributors (ODbL).
-Derived tables in `tools/fixtures/`: Tokyo's and Kyoto's building heights and uses, processed from Project PLATEAU, Ministry of Land,
+Derived tables in `tools/fixtures/`: Tokyo's, Kyoto's and Osaka's building heights and uses, processed from Project PLATEAU, Ministry of Land,
 Infrastructure, Transport and Tourism, Japan (www.mlit.go.jp/plateau; Public Data License 1.0); Auckland's, Wellington's and Christchurch's
 walls, roofs and green ground, measured from Toitū Te Whenua Land Information New Zealand's elevation models and aerial
 photographs (CC BY 4.0); Melbourne's roofs and building parts, from the City of Melbourne's Open Data (2023 Building Footprints, data.melbourne.vic.gov.au, CC BY 4.0); Seoul's building register, from the Seoul Metropolitan Government's Seoul Open Data Plaza (data.seoul.go.kr, OA-22424);

@@ -119,6 +119,8 @@ REGIONS = {
     # (2026-12-29, Japan: the old town east of the Kamo and the shopping streets west of it; wooden houses, temples)
     'g5_kyoto':    dict(label='Gion, Higashiyama and Shijo, Kyoto', country='JP', region=None, subtype='cell', style='generic', prefix='ky',
                         box=(135.762, 34.992, 135.787, 35.008), cells=1000000),
+    'g5_osaka':    dict(label='Dotonbori, Shinsaibashi, Honmachi and the castle, Osaka', country='JP', region=None, subtype='cell', style='generic', prefix='os',
+                        box=(135.496, 34.664, 135.532, 34.692), cells=1000000),
     'g5_coyoacan': dict(label='Coyoacan, Mexico City (latin_america)', country='MX', region=None, subtype='cell', style='generic', prefix='co',
                         box=(-99.175, 19.34, -99.15, 19.36), cells=1000000),
     'g5_aix':      dict(label='Aix-en-Provence (france_south)', country='FR', region='FR-PAC', subtype='cell', style='generic', prefix='ax',
@@ -817,8 +819,8 @@ YARDS_OFFICE = [(-74.010, 40.747, -73.965, 40.764), (-74.022, 40.700, -73.996, 4
 # (2026-12-23, notes/A_paris.md) the green ground behind the houses, measured from the air (stage 09c): region -> tools/fixtures/green/<file>
 # (2026-12-29, Japan, notes/A_tokyo.md) heights, floors and uses measured by a city's official 3D model, for the outlines the map gives none (stage 03): region -> tools/fixtures/heights/<file>
 # (tools/plateau.py heights: its header; the use codes are PLATEAU's Building_usage)
-HEIGHTS = {'g5_tokyo': 'tokyo.csv.gz', 'g5_tokyoasakusa': 'tokyo.csv.gz', 'g5_kyoto': 'kyoto.csv.gz'}
-STEPS = {'g5_tokyo': 'tokyo_parts.csv.gz', 'g5_tokyoasakusa': 'tokyo_parts.csv.gz', 'g5_kyoto': 'kyoto_parts.csv.gz'}   # (the same survey's steps, a tower over its podium, for the buildings the map holds as one outline: tools/plateau.py parts)
+HEIGHTS = {'g5_tokyo': 'tokyo.csv.gz', 'g5_tokyoasakusa': 'tokyo.csv.gz', 'g5_kyoto': 'kyoto.csv.gz', 'g5_osaka': 'osaka.csv.gz'}
+STEPS = {'g5_tokyo': 'tokyo_parts.csv.gz', 'g5_tokyoasakusa': 'tokyo_parts.csv.gz', 'g5_kyoto': 'kyoto_parts.csv.gz', 'g5_osaka': 'osaka_parts.csv.gz'}   # (the same survey's steps, a tower over its podium, for the buildings the map holds as one outline: tools/plateau.py parts)
 STEPS_SQL = ("(SELECT * FROM read_parquet('%s') UNION ALL BY NAME SELECT 'step' || row_number() OVER (ORDER BY c.id, c.h0, c.wkt) AS id, b.id AS building_id, c.h / 10.0::DOUBLE AS height, c.h0 / 10.0::DOUBLE AS min_height, "
              "CASE c.kind WHEN 'c' THEN '#a9adac' WHEN 'o' THEN '#8b908f' WHEN 'p' THEN '#a39f96' END AS facade_color, CASE c.kind WHEN 'c' THEN '#b4b7b5' WHEN 'o' THEN '#8b908f' WHEN 'p' THEN '#aeaaa1' END AS roof_color, "
              "ST_GeomFromText(c.wkt) AS geometry FROM read_csv('%s', delim = ';', header = true, columns = {'id': 'VARCHAR', 'h0': 'INTEGER', 'h': 'INTEGER', 'wkt': 'VARCHAR', 'kind': 'VARCHAR'}) c "
@@ -919,6 +921,8 @@ def derive(area, A, rel, data):
     hf = os.path.join(ROOT, 'tools', 'fixtures', 'heights', HEIGHTS.get(A.get('unit_of'), '-')).replace('\\', '/')
     # (Kyoto: the survey's use 422, culture and welfare, under a pitched or unmeasured roof and of 2 floors at most is a temple's or a shrine's building here, its schools having flat roofs: an ESTIMATE)
     hsql = HEIGHTS_SQL.replace("WHEN use = '401'", "WHEN use = '422' AND coalesce(roof, '') <> 'f' AND coalesce(fl, 0) <= 2 THEN 'temple' WHEN use = '401'") if A.get('unit_of') == 'g5_kyoto' else HEIGHTS_SQL
+    if A.get('unit_of') in ('g5_tokyo', 'g5_tokyoasakusa', 'g5_osaka'):   # (there a measured pitched roof and 3 floors at most: 9 in 10 of 45 names drawn at random were temples, shrines or their gates)
+        hsql = HEIGHTS_SQL.replace("WHEN use = '401'", "WHEN use = '422' AND roof IN ('g', 'h') AND coalesce(fl, 0) <= 3 THEN 'temple' WHEN use = '401'")
     V['HEIGHTS'] = hsql % hf if os.path.exists(hf) and A.get('unit_of') in HEIGHTS else HEIGHTS_NONE
     # (2026-12-29, notes/A_ground.md: the crossings, bus stops, cycle tracks and bus lanes; an extract from before has none; --themes street)
     af = os.path.join(d, 'street.parquet').replace('\\', '/')
@@ -943,6 +947,10 @@ def derive(area, A, rel, data):
         if s == '09c_green.sql':
             if A.get('unit_of') not in GREEN: continue
             V['GREEN'] = os.path.join(ROOT, 'tools', 'fixtures', 'green', GREEN[A['unit_of']]).replace('\\', '/')
+        if s == '10_parks.sql':   # (2026-12-29: Seoul's palace grounds and courts)
+            own = os.path.join(ROOT, 'tools', 'fixtures', os.path.dirname(REGISTER.get(A.get('unit_of'), '')), 'grounds.csv.gz').replace('\\', '/')
+            con.execute('CREATE OR REPLACE TEMP TABLE pk_own (n INTEGER, k VARCHAR, g GEOMETRY)')
+            if A.get('unit_of') in REGISTER: con.execute("INSERT INTO pk_own SELECT row_number() OVER (), k, ST_MakeValid(loc(ST_GeomFromText(wkt))) FROM read_csv('%s', delim = ';', header = true, columns = {'k': 'VARCHAR', 'wkt': 'VARCHAR'})" % own)
         run(con, s, V)
         if s == '06_addresses.sql': street_numbers(con, A, d, data, V)   # (G2: Russia's numbers by the register and made)
     counts = json.loads(con.execute("SELECT to_json(c) FROM counts c").fetchone()[0])
