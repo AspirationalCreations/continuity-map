@@ -25,6 +25,10 @@
 (function (root) {
   'use strict';
   var F = {};
+  /* (2026-12-29, notes/A_ground.md) DOWNTOWNS, rings [[lon, lat], ...]: the bare ground is pavement, the parks' lawns over it (tools/slice_tiles.js), and the 2035 layer's houses are city buildings (data/growth.js).
+     Detroit's: inside the Lodge, Fisher and Chrysler freeways (their middles as mapped, some 40 m in) and the river */
+  F.DOWNTOWNS = [[[-83.0500, 42.3245], [-83.0527, 42.3268], [-83.0546, 42.3275], [-83.0589, 42.3302], [-83.0600, 42.3315], [-83.0614, 42.3328], [-83.0635, 42.3349], [-83.0634, 42.3350], [-83.0595, 42.3359], [-83.0573, 42.3369], [-83.0546, 42.3385],
+    [-83.0509, 42.3403], [-83.0480, 42.3415], [-83.0457, 42.3422], [-83.0441, 42.3416], [-83.0427, 42.3401], [-83.0404, 42.3386], [-83.0382, 42.3354], [-83.0366, 42.3325], [-83.0350, 42.3312], [-83.0345, 42.3285], [-83.0420, 42.3262], [-83.0500, 42.3245]]];
   /* (2026-12-22) KEPT GROUNDS, boxes [west, south, east, north]: the 2035 layer (data/growth.js) adds nothing in them, whatever land the archive
      has there (Washington's Mall with the memorials and the Capitol's grounds; the White House's; the Navy Memorial; the park
      south of the Willard; Arlington's Air Force Memorial, the cemetery's southern expansion and Henderson Hall; London's royal parks, Parliament and the Tower); the pipeline takes their small unnamed buildings for huts (tools/slice/07_seeds.sql) */
