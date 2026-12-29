@@ -153,6 +153,11 @@ REGIONS = {
     # (2026-12-23, notes/A_nyc.md: the hero models' page; Manhattan below 72nd Street, the bridges, the Statue of Liberty)
     'g5_manhattan': dict(label='Manhattan below 125th Street and the Statue of Liberty, New York (the heroes)', country='US', region='US-NY', subtype='cell', style='us', prefix='mh',
                         box=(-74.050, 40.684, -73.930, 40.816), cells=1000000),
+    # CANADA (2026-12-29; notes/A_canada.md): the centers of Toronto and Montreal
+    'g5_toronto':  dict(label='Toronto: the harbor front to the Annex and Casa Loma, Trinity Bellwoods to the Don', country='CA', region='CA-ON', subtype='cell', style='us', prefix='yt',
+                        box=(-79.420, 43.632, -79.350, 43.682), cells=1000000),
+    'g5_montreal': dict(label='Montreal: the old town, downtown and the Plateau', country='CA', region='CA-QC', subtype='cell', style='us', prefix='ym',
+                        box=(-73.600, 45.490, -73.545, 45.532), cells=1000000),
     'g5_prague':   dict(label='Old Town and the Castle, Prague (central_europe: a countries-pack zone)', country='CZ', region=None, subtype='cell', style='generic', prefix='pq',
                         box=(14.386, 50.078, 14.442, 50.096), cells=1000000),
     # (the landmarks' test areas: Westminster and the City, Berlin's Mitte, Budapest's Parliament and castle, Paris, the Kremlin, Leningrad, Giza)
@@ -810,7 +815,7 @@ HEIGHTS_SQL = ("(SELECT id AS vid, h / 10.0::DOUBLE AS h, nullif(fl, 0) AS fl, C
                "CASE roof WHEN 'f' THEN 'flat' WHEN 'g' THEN 'gabled' WHEN 'h' THEN 'hipped' END AS rsh, rh / 10.0::DOUBLE AS rh "
                "FROM read_csv('%s', columns = {'id': 'VARCHAR', 'h': 'INTEGER', 'fl': 'INTEGER', 'use': 'VARCHAR', 'wood': 'VARCHAR', 'roof': 'VARCHAR', 'rh': 'INTEGER'}, header = true))")
 
-GREEN = {'g5_auckland': 'akl.csv.gz', 'g5_wellington': 'wlg.csv.gz', 'dc': 'dc.csv.gz', 'g5_pariscenter': 'par.csv.gz', 'g5_vienna': 'vie.csv.gz', 'g5_viennabelvedere': 'vie_belvedere.csv.gz', 'g5_viennaeast': 'vie_east.csv.gz', 'g5_viennaschoenbrunn': 'vie_schoenbrunn.csv.gz'}   # (2026-12-24: Vienna's by tools/tree_cover.py vie --cell; 2026-12-26: Washington's paving, k 'p', by tools/dc_walks.py)
+GREEN = {'g5_toronto': 'tor.csv.gz', 'g5_montreal': 'mtl.csv.gz', 'g5_auckland': 'akl.csv.gz', 'g5_wellington': 'wlg.csv.gz', 'dc': 'dc.csv.gz', 'g5_pariscenter': 'par.csv.gz', 'g5_vienna': 'vie.csv.gz', 'g5_viennabelvedere': 'vie_belvedere.csv.gz', 'g5_viennaeast': 'vie_east.csv.gz', 'g5_viennaschoenbrunn': 'vie_schoenbrunn.csv.gz'}   # (2026-12-24: Vienna's by tools/tree_cover.py vie --cell; 2026-12-26: Washington's paving, k 'p', by tools/dc_walks.py)
 
 # (New Zealand, 2026-12-29, notes/A_newzealand.md) walls, roofs and roof colors measured from the air (tools/roof_measure.py) where the map has next to none: region -> tools/fixtures/measured/<file>
 MEASURED = {'g5_auckland': 'auckland.csv.gz', 'g5_wellington': 'wellington.csv.gz'}
@@ -834,6 +839,8 @@ def measured(con, d, name):
                      "FROM read_parquet('%s') b LEFT JOIN me m ON m.k = b.id[1:13] ORDER BY b.id) TO '%s' (FORMAT parquet)") % (h, shp, hexa, p, os.path.join(o, f + '.parquet')))
     return o.replace('\\', '/')
 
+# (2026-12-29, notes/A_canada.md) walls and roofs measured building by building (stage 03): region -> tools/fixtures/heights/<file>
+MEASURED_CA = {'g5_toronto': 'tor.csv.gz', 'g5_montreal': 'mtl.csv.gz'}
 
 def keep_zone_sql():
     """src/data/fidelity.js's zones as a predicate on the seeds' s.lon, s.lat (07_seeds.sql), through node"""
@@ -891,6 +898,8 @@ def derive(area, A, rel, data):
     V['STREET'] = ("read_parquet('%s')" % af) if os.path.exists(af) else STREET_NONE
     V['_TYPED'] = typed(con, d)
     registered(con, A, d, V['_TYPED'])   # (2026-12-29: Seoul's building register)
+    V['MEAS'] = "(SELECT NULL::VARCHAR AS id8, NULL::INTEGER AS wall, NULL::INTEGER AS roof, NULL::VARCHAR AS shape WHERE false)"
+    if A.get('unit_of') in MEASURED_CA: V['MEAS'] = "read_csv('%s', columns = {'id8': 'VARCHAR', 'wall': 'INTEGER', 'roof': 'INTEGER', 'shape': 'VARCHAR'}, header = true)" % os.path.join(ROOT, 'tools', 'fixtures', 'heights', MEASURED_CA[A['unit_of']]).replace('\\', '/')
     V['KEEP_ZONE'] = keep_zone_sql()   # (2026-12-12: the fidelity zones, data/fidelity.js: every footprint kept there)
     V['KEPT'] = kept_sql()   # (2026-12-22: data/fidelity.js's kept grounds)
     bx = lambda B: ' OR '.join('(lon BETWEEN %r AND %r AND lat BETWEEN %r AND %r)' % (b[0], b[2], b[1], b[3]) for b in B)

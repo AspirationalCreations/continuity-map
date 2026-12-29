@@ -91,6 +91,9 @@
     { id: 'washington_dupont', label: 'Washington: Dupont Circle, Logan Circle, Embassy Row', box: [-77.054, 38.905, -77.020, 38.920], heights: { area: [[35, 7.8], [60, 9.4], [100, 11.4], [150, 12.8], [300, 14.3]] } },
     { id: 'washington_georgetown', label: 'Washington: Georgetown', box: [-77.075, 38.900, -77.054, 38.916] },
     { id: 'washington_hill', label: 'Washington: Capitol Hill, Eastern Market', box: [-77.000, 38.878, -76.980, 38.900] },
+    /* CANADA (2026-12-29, notes/A_canada.md): walls and roofs measured (tools/ca_heights.py) */
+    { id: 'toronto_center', label: 'Toronto: the harbor front to the Annex and Casa Loma, Trinity Bellwoods to the Don', box: [-79.420, 43.632, -79.350, 43.682] },
+    { id: 'montreal_center', label: 'Montreal: the old town, downtown, the Plateau', box: [-73.600, 45.490, -73.545, 45.532] },
     { id: 'budapest_core', label: 'Budapest: the Castle Hill, the Parliament, the Inner City', box: [19.030, 47.490, 19.062, 47.512] },
     { id: 'st_petersburg_core', label: 'Leningrad: the Winter Palace, the Spit, the fortress, Nevsky Prospekt to Vosstaniya Square', box: [30.270, 59.922, 30.368, 59.955] },   /* (2026-12-23; before: 30.300-30.345, 59.930-59.945) */
     /* (2026-12-13, with the countries' packs: the centers of the cities in them) */

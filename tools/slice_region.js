@@ -76,6 +76,8 @@ const REGIONS = {
   g5_whitehouse: { label: 'The White House, Washington', style: 'us', country: 'US', region: 'US-DC' },
   g5_wallst: { label: 'Wall Street, New York', style: 'us', country: 'US', region: 'US-NY' },
   g5_manhattan: { label: 'Lower and Midtown Manhattan, New York', style: 'us', country: 'US', region: 'US-NY', city: true },
+  g5_toronto: { label: 'Toronto', style: 'us', country: 'CA', region: 'CA-ON', city: true, parkRest: true },   /* CANADA (notes/A_canada.md) */
+  g5_montreal: { label: 'Montreal', style: 'us', country: 'CA', region: 'CA-QC', city: true, parkRest: true },
   g5_prague: { label: 'Old Town and the Castle, Prague', style: 'generic', country: 'CZ', region: null },
   g5_london: { label: 'Westminster and the City, London', style: 'generic', country: 'GB', region: null },
   g5_berlin: { label: 'Mitte, Berlin', style: 'generic', country: 'DE', region: null },
