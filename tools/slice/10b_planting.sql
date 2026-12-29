@@ -6,6 +6,7 @@
 --   's' a sports pitch: a point, its middle; s its sport (1 football, 2 tennis, 3 basketball and netball, 4 rugby, 5 hockey and handball, 6 volleyball, 7 American football, 8 baseball, 9 cricket, 0 any other or not told),
 --       l and w its rectangle's sides in dm, a the long side's direction (tenths of a degree from east, counterclockwise). A pitch that is no rectangle (under 0.8 of the one round it) is left out
 --   'z' a churchyard's or cemetery's ground
+--   'l' a canal's lock: its line from the upper gate to the lower one
 -- Variables: DIR, OUT, PLANT (stage 02's planting, or none), HEDGES (the measured heights' files), KX, KY, LON0, LAT0
 CREATE OR REPLACE TEMP TABLE pl_zone AS SELECT z, h, w, loc(ST_GeomFromText(wkt)) AS g FROM (VALUES
   ('tui_nw', 6.9, 5.5, 'POLYGON((2.322626 48.865202, 2.323376 48.866228, 2.324327 48.866228, 2.325365 48.865848, 2.325399 48.865544, 2.324904 48.865278, 2.324615 48.865297, 2.323116 48.865297, 2.322914 48.865108, 2.322626 48.865202))'),   -- the Tuileries: the Jeu de Paume's quarter
@@ -49,10 +50,11 @@ UNION ALL SELECT 's', NULL, CAST(round(w * 10) AS INTEGER), CASE WHEN what LIKE 
     WHEN what LIKE '%hockey%' OR what LIKE '%handball%' THEN 5 WHEN what LIKE '%volleyball%' THEN 6 WHEN what LIKE 'american_football%' THEN 7 WHEN what LIKE 'baseball%' OR what LIKE 'softball%' THEN 8 WHEN what LIKE 'cricket%' THEN 9 ELSE 0 END,
   CAST(round(l * 10) AS INTEGER), a, id, g FROM pl_pitch
 UNION ALL SELECT 'z', NULL, NULL, NULL, NULL, NULL, id, geom FROM (SELECT id, unnest(ST_Dump(ST_SimplifyPreserveTopology(g, 0.8))).geom AS geom FROM (SELECT id, ST_MakeValid(g) AS g FROM pl_in WHERE k = 'c')) WHERE ST_GeometryType(geom) = 'POLYGON' AND ST_Area(geom) >= 200;
+INSERT INTO pl_out (k, id, g) SELECT 'l', id, g FROM pl_in WHERE k = 'l';
 -- (each in the archive its middle is in: the extracts of two that lie side by side overlap, and a hedge would stand twice)
 DELETE FROM pl_out WHERE NOT ST_Intersects(ST_Centroid(ST_Envelope(g)), (SELECT loc(geom) FROM read_parquet('${DIR}/area.parquet')));
 COPY (
   SELECT k, h, w, s, l, a, ST_AsGeoJSON(ST_ReducePrecision(unloc(g), 0.0000005)) AS geom FROM pl_out
   ORDER BY k, id, round(ST_XMin(g), 1), round(ST_YMin(g), 1), round(ST_XMax(g), 1), round(ST_YMax(g), 1)
 ) TO '${OUT}/planting.ndjson' (FORMAT json);
-CREATE OR REPLACE TABLE counts AS SELECT *, (SELECT count(*) FROM pl_out WHERE k = 'h') AS hedges, (SELECT count(*) FROM pl_out WHERE k = 'r') AS clipped_trees, (SELECT count(*) FROM pl_out WHERE k = 's') AS pitch_boxes, (SELECT count(*) FROM pl_out WHERE k = 'z') AS cemeteries FROM counts;
+CREATE OR REPLACE TABLE counts AS SELECT *, (SELECT count(*) FROM pl_out WHERE k = 'h') AS hedges, (SELECT count(*) FROM pl_out WHERE k = 'r') AS clipped_trees, (SELECT count(*) FROM pl_out WHERE k = 's') AS pitch_boxes, (SELECT count(*) FROM pl_out WHERE k = 'z') AS cemeteries, (SELECT count(*) FROM pl_out WHERE k = 'l') AS locks FROM counts;

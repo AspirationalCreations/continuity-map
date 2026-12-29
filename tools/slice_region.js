@@ -107,6 +107,7 @@ const REGIONS = {
   g5_wellington: { label: 'The center of Wellington', style: 'generic', country: 'NZ', region: 'NZ-WGN', city: true, parkRest: true },
   g5_christchurch: { label: 'The center of Christchurch', style: 'generic', country: 'NZ', region: 'NZ-CAN', city: true, parkRest: true },
   g5_sydney: { label: 'Central Sydney', style: 'generic', country: 'AU', region: 'AU-NSW', city: true },   /* (Australia, 2026-12-29: notes/A_sydney.md) */
+  g5_melbournecenter: { label: 'The center of Melbourne', style: 'generic', country: 'AU', region: 'AU-VIC' },   /* (Australia, 2026-12-29) */
   g5_melbourne: { label: 'Melbourne', style: 'generic', country: 'AU', region: null },
   g5_iowacity: { label: 'Iowa City, Iowa', style: 'us', country: 'US', region: 'US-IA' }
 };

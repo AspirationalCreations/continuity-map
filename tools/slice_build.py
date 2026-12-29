@@ -218,6 +218,9 @@ REGIONS = {
     # (Australia, 2026-12-29, notes/A_sydney.md)
     'g5_sydney':   dict(label='Central Sydney: the harbor from North Sydney and Kirribilli to Surry Hills and Paddington (oceania_sydney)', country='AU', region='AU-NSW', subtype='cell', style='generic', prefix='sy',
                         box=(151.182, -33.893, 151.244, -33.836), cells=1000000),
+    # (Australia, 2026-12-29, notes/A_melbourne.md)
+    'g5_melbournecenter': dict(label='The center of Melbourne: the grid and its laneways, Southbank, Carlton, Fitzroy, East Melbourne (oceania_melbourne)', country='AU', region='AU-VIC', subtype='cell', style='generic', prefix='mc',
+                        box=(144.940, -37.832, 144.990, -37.792), cells=1000000),
     'g5_melbourne': dict(label='Melbourne (oceania)', country='AU', region=None, subtype='cell', style='generic', prefix='mb',
                         box=(145.0, -37.81, 145.03, -37.79), cells=1000000),
     'g5_iowacity': dict(label='Iowa City, Iowa (us_midwest_urban)', country='US', region='US-IA', subtype='cell', style='us', prefix='ia',
@@ -829,7 +832,9 @@ HEIGHTS_SQL = ("(SELECT id AS vid, h / 10.0::DOUBLE AS h, nullif(fl, 0) AS fl, C
 GREEN = {'g5_toronto': 'tor.csv.gz', 'g5_montreal': 'mtl.csv.gz', 'g5_auckland': 'akl.csv.gz', 'g5_wellington': 'wlg.csv.gz', 'g5_christchurch': 'chc.csv.gz', 'dc': 'dc.csv.gz', 'g5_pariscenter': 'par.csv.gz', 'g5_vienna': 'vie.csv.gz', 'g5_viennabelvedere': 'vie_belvedere.csv.gz', 'g5_viennaeast': 'vie_east.csv.gz', 'g5_viennaschoenbrunn': 'vie_schoenbrunn.csv.gz'}   # (2026-12-24: Vienna's by tools/tree_cover.py vie --cell; 2026-12-26: Washington's paving, k 'p', by tools/dc_walks.py)
 
 # (New Zealand, 2026-12-29, notes/A_newzealand.md) walls, roofs and roof colors measured from the air (tools/roof_measure.py) where the map has next to none: region -> tools/fixtures/measured/<file>
-MEASURED = {'g5_auckland': 'auckland.csv.gz', 'g5_wellington': 'wellington.csv.gz', 'g5_christchurch': 'christchurch.csv.gz'}
+MEASURED = {'g5_auckland': 'auckland.csv.gz', 'g5_wellington': 'wellington.csv.gz', 'g5_christchurch': 'christchurch.csv.gz', 'g5_melbournecenter': 'melbourne.csv.gz'}
+# (Australia, 2026-12-29, notes/A_melbourne.md) and building parts from a council's measured slabs (tools/melbourne_footprints.py), for outlines without parts of their own
+MEASURED_PARTS = {'g5_melbournecenter': 'melbourne_parts.csv.gz'}
 
 
 def measured(con, d, name):
@@ -848,6 +853,13 @@ def measured(con, d, name):
         if not os.path.exists(p): continue
         con.execute(("COPY (SELECT b.* REPLACE (%s AS height, coalesce(b.roof_shape, %s) AS roof_shape, coalesce(b.roof_height, CASE WHEN b.roof_shape IS NULL AND m.rise > 0 THEN m.rise END) AS roof_height, coalesce(b.roof_color, %s) AS roof_color, coalesce(b.roof_material, CASE WHEN m.col = 'n' AND m.shape <> 'f' THEN 'roof_tiles' END) AS roof_material) "
                      "FROM read_parquet('%s') b LEFT JOIN me m ON m.k = b.id[1:13] ORDER BY b.id) TO '%s' (FORMAT parquet)") % (h, shp, hexa, p, os.path.join(o, f + '.parquet')))
+    if name in MEASURED.values() and any(MEASURED[k] == name for k in MEASURED_PARTS):
+        q = os.path.join(ROOT, 'tools', 'fixtures', 'measured', next(v for k, v in MEASURED_PARTS.items() if MEASURED[k] == name)).replace('\\', '/')
+        b, t = os.path.join(o, 'buildings.parquet'), os.path.join(o, 'building_parts.parquet')
+        con.execute("CREATE OR REPLACE TEMP TABLE mp AS SELECT row_number() OVER () AS n, id, h, h0, roof, rise, wkt FROM read_csv('%s', header = true, columns = {'id': 'VARCHAR', 'h': 'DOUBLE', 'h0': 'DOUBLE', 'roof': 'VARCHAR', 'rise': 'DOUBLE', 'wkt': 'VARCHAR'})" % q)
+        con.execute("COPY (SELECT * REPLACE (coalesce(has_parts, false) OR id IN (SELECT id FROM mp) AS has_parts) FROM read_parquet('%s') ORDER BY id) TO '%s' (FORMAT parquet)" % (b, b + '.new')); os.replace(b + '.new', b)
+        con.execute(("COPY (SELECT * FROM (SELECT * FROM read_parquet('%s') UNION ALL BY NAME SELECT b.id || '-m' || lpad(m.n::VARCHAR, 5, '0') AS id, b.id AS building_id, m.h AS height, m.h0 AS min_height, m.roof AS roof_shape, m.rise AS roof_height, "
+                     "b.facade_color, b.roof_color, ST_GeomFromText(m.wkt)::%s AS geometry FROM mp m JOIN read_parquet('%s') b ON b.id = m.id) ORDER BY id) TO '%s' (FORMAT parquet)") % (t, con.execute("SELECT column_type FROM (DESCRIBE SELECT geometry FROM read_parquet('%s'))" % t).fetchone()[0], b, t + '.new')); os.replace(t + '.new', t)
     return o.replace('\\', '/')
 
 # (2026-12-29, notes/A_canada.md) walls and roofs measured building by building (stage 03): region -> tools/fixtures/heights/<file>

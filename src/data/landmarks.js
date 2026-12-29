@@ -294,6 +294,7 @@
     taj: ['#f0ede6', 'stone', 'none', 'membrane', '#e8e4da', 'flat'], china_y: ['#9e3b2e', 'plaster', 'tall', 'terracotta', '#d9a52b', 'hipped'], china_g: ['#9e3b2e', 'plaster', 'tall', 'tile_gray', '#4f545c', 'hipped'],
     japan: ['#efece4', 'plaster', 'tall', 'metal_roof', COPPER_OLD], diet: ['#d9cdb4', 'stone', 'tall', 'membrane', '#b9b2a2', 'flat'], tokyo_st: ['#a8604a', 'brick_red', 'tall', 'slate', SLATE],
     /* the Americas and Australia */
+    mel_stone: ['#d2c5a8', 'stone', 'tall', 'membrane', '#a9a59b', 'flat'], mel_blue: ['#6b6b69', 'stone', 'tall', 'slate', SLATE], mel_cream: ['#e0d5ba', 'plaster', 'tall', 'slate', '#7d8187'], mel_faience: ['#d9cfb6', 'stone', 'tall', 'membrane', '#a9a59b', 'flat'], mel_bare: ['#b9a68a', 'panel', 'none', 'membrane', '#a39a88', 'flat'], mel_granite: ['#b5b0a2', 'stone', 'none', 'membrane', '#a5a092'],   /* (Melbourne: after photographs, ESTIMATES) */
     capitol: ['#f1efe9', 'stone', 'tall', 'metal_roof', '#d9d6cf'], un: ['#7f97a8', 'glass', 'curtain', 'membrane', '#8c8c88', 'flat'], citicorp: ['#c9c6bd', 'metal_wall', 'ribbon', 'membrane', '#c9c6bd'],
     chrysler: ['#c9c3b6', 'brick_brown', 'grid', 'metal_roof', '#c5c9cc'], willis: ['#3f3d3b', 'metal_wall', 'curtain', 'membrane', '#3f3d3b', 'flat'], sfch: ['#e3ddd0', 'stone', 'tall', 'metal_roof', '#c9a440'],
     phl_ch: ['#d9cdb4', 'stone', 'tall', 'slate', SLATE], statehouse: ['#a65a45', 'brick_red', 'tall', 'metal_roof', GOLD], havana_cap: ['#e6e0cf', 'stone', 'tall', 'metal_roof', '#d9d6cf'],
@@ -304,7 +305,7 @@
     /* Strasbourg's pink stone, Salzburg */
     sxb_cath: ['#b9796a', 'stone', 'tall', 'metal_roof', COPPER_OLD], sxb_sand: ['#c99a86', 'stone', 'tall', 'terracotta', TILE], szg_dom: ['#ddd3bc', 'stone', 'tall', 'metal_roof', COPPER]
   };
-  var CITY = { par: 'Paris', rom: 'Rome', vat: 'Vatican City', lon: 'London', ber: 'Berlin', bud: 'Budapest', pra: 'Prague', mad: 'Madrid', bcn: 'Barcelona', lis: 'Lisbon', ams: 'Amsterdam', bru: 'Brussels', mos: 'Moscow', spb: 'Leningrad', ist: 'Istanbul', ath: 'Athens', flo: 'Florence', ven: 'Venice', mil: 'Milan', muc: 'Munich', cgn: 'Cologne', dre: 'Dresden', waw: 'Warsaw', krk: 'Kraków', cph: 'Copenhagen', sto: 'Stockholm', osl: 'Oslo', hel: 'Helsinki', edi: 'Edinburgh', dub: 'Dublin', was: 'Washington', nyc: 'New York', chi: 'Chicago', sfo: 'San Francisco', pek: 'Beijing', tyo: 'Tokyo', del: 'New Delhi', agr: 'Agra', giz: 'Giza', hav: 'Havana', svq: 'Seville', szg: 'Salzburg', buh: 'Bucharest', rio: 'Rio de Janeiro', phl: 'Philadelphia', bos: 'Boston', sxb: 'Strasbourg', grx: 'Granada', kyi: 'Kyiv', mex: 'Mexico City', bue: 'Buenos Aires', syd: 'Sydney', yto: 'Toronto', jer: 'Jerusalem', cai: 'Cairo', zrh: 'Zurich', lju: 'Ljubljana', bts: 'Bratislava', zag: 'Zagreb', opo: 'Porto' };
+  var CITY = { mel: 'Melbourne', par: 'Paris', rom: 'Rome', vat: 'Vatican City', lon: 'London', ber: 'Berlin', bud: 'Budapest', pra: 'Prague', mad: 'Madrid', bcn: 'Barcelona', lis: 'Lisbon', ams: 'Amsterdam', bru: 'Brussels', mos: 'Moscow', spb: 'Leningrad', ist: 'Istanbul', ath: 'Athens', flo: 'Florence', ven: 'Venice', mil: 'Milan', muc: 'Munich', cgn: 'Cologne', dre: 'Dresden', waw: 'Warsaw', krk: 'Kraków', cph: 'Copenhagen', sto: 'Stockholm', osl: 'Oslo', hel: 'Helsinki', edi: 'Edinburgh', dub: 'Dublin', was: 'Washington', nyc: 'New York', chi: 'Chicago', sfo: 'San Francisco', pek: 'Beijing', tyo: 'Tokyo', del: 'New Delhi', agr: 'Agra', giz: 'Giza', hav: 'Havana', svq: 'Seville', szg: 'Salzburg', buh: 'Bucharest', rio: 'Rio de Janeiro', phl: 'Philadelphia', bos: 'Boston', sxb: 'Strasbourg', grx: 'Granada', kyi: 'Kyiv', mex: 'Mexico City', bue: 'Buenos Aires', syd: 'Sydney', yto: 'Toronto', jer: 'Jerusalem', cai: 'Cairo', zrh: 'Zurich', lju: 'Ljubljana', bts: 'Bratislava', zag: 'Zagreb', opo: 'Porto' };
   var X = [
     /* Paris */
     ['par', 'Palais du Louvre', 2.33585, 48.86102, 'palace', 'limez', { h: 20, roof: { pitch: 48, rise: 8 } }],
@@ -1455,6 +1456,31 @@
     ['bue', 'Claustro Santa Catalina de Siena', -58.37372, -34.59927, 'church', 'stucco_w'],
     ['bue', 'Stadium Luna Park', -58.3687, -34.60232, 'culture', 'stucco_w'],
     ['bue', 'Cabildo de Buenos Aires', -58.37368, -34.6088, 'civic', 'sand_cu'],
+    /* Melbourne (2026-12-29) */
+    ['mel', "Saint Paul's Cathedral", 144.96761, -37.8168, 'church', 'syd_sand'],
+    ['mel', "Saint Patrick's Cathedral", 144.97636, -37.81013, 'church', 'mel_blue'],
+    ['mel', "Scots Church", 144.96849, -37.81451, 'church', 'syd_sand'],
+    ['mel', "St Michael's Uniting Church", 144.96925, -37.81432, 'church', 'redbrick'],
+    ['mel', "Parliament House", 144.97379, -37.81106, 'civic', 'mel_stone'],
+    ['mel', "State Library Victoria", 144.9655, -37.8097, 'culture', 'mel_stone'],
+    ['mel', "Melbourne Town Hall", 144.96686, -37.81499, 'civic', 'syd_sand'],
+    ['mel', "Melbourne's GPO", 144.96329, -37.8136, 'civic', 'mel_stone'],
+    ['mel', "Old Treasury Building", 144.97439, -37.81319, 'civic', 'mel_stone'],
+    ['mel', "Royal Exhibition Building", 144.9715, -37.80471, 'culture', 'mel_cream'],
+    ['mel', "Old Melbourne Gaol", 144.96509, -37.80782, 'historic', 'mel_blue'],
+    ['mel', "Melbourne City Baths", 144.9634, -37.807, 'culture', 'redbrick'],
+    ['mel', "Immigration Museum", 144.9604, -37.81913, 'museum', 'mel_stone'],
+    ['mel', "Princess Theatre", 144.97234, -37.81071, 'culture', 'mel_cream'],
+    ['mel', "Manchester Unity Building", 144.96613, -37.81527, 'civic', 'mel_faience'],
+    ['mel', "Nicholas Building", 144.96671, -37.81674, 'civic', 'mel_faience'],
+    ['mel', "Forum Melbourne", 144.96939, -37.81647, 'culture', 'syd_sand'],
+    ['mel', "Block Arcade", 144.96443, -37.81559, 'culture', 'mel_cream'],
+    ['mel', "Royal Arcade", 144.96406, -37.81458, 'culture', 'mel_cream'],
+    ['mel', "Hamer Hall", 144.96798, -37.82013, 'culture', 'mel_bare'],
+    ['mel', "Shrine of Remembrance", 144.97345, -37.83053, 'monument', 'mel_granite'],
+    ['mel', "Rialto Towers", 144.95751, -37.81868, 'civic', 'glass'],
+    ['mel', "Old High Court Building", 144.95905, -37.81398, 'civic', 'redbrick'],
+    ['mel', "Fitzroy Town Hall", 144.97966, -37.80209, 'civic', 'mel_cream'],
     /* Sydney */
     ['syd', 'Sydney Opera House', 151.21512, -33.85711, 'culture', 'opera_syd'],
     ['syd', 'Parliament of New South Wales', 151.21302, -33.86731, 'civic', 'stucco_w'],
@@ -1662,7 +1688,8 @@
     { id: 'beijing', at: [116.391, 39.915], r: 8000, wall: [W_(60, '#a83a2e', 'plaster'), W_(40, '#b9b4aa', 'brick_brown')], roof: [R_(60, 'terracotta', '#d9a83a'), R_(40, 'tile_gray', '#5d6066')] },
     { id: 'tokyo', at: [139.755, 35.68], r: 8000, mute: 0.34, tags: { '#ff0000': '#a4573f' }, wall: [W_(40, '#cfc9bd', 'limestone'), W_(34, '#b9b2a8', 'granite'), W_(26, '#d9d5ca', 'panel')], roof: [R_(100, 'membrane', '#a3a5a2')] },   /* (2026-12-29: no red brick, no copper on its offices, museums and stations: A_tokyo.md) */
     { id: 'kyoto', at: [135.775, 35.0], r: 6000, mute: 0.34, tags: { '#ff0000': '#a4573f' }, wall: [W_(60, '#6b5341', 'timber'), W_(40, '#d9d0bd', 'plaster')], roof: [R_(100, 'tile_gray', '#565a60')] },
-    { id: 'sydney', at: [151.211, -33.862], r: 5000, wall: [W_(80, '#d9c49a', 'stone'), W_(20, '#a8604a', 'brick_red')], roof: [R_(34, 'slate', SLATE), R_(56, 'metal_roof', ['#8b8f91', '#9a9d9e', '#7f8486']), R_(10, 'metal_roof', COPPER_OLD)] }
+    { id: 'melbourne', at: [144.965, -37.813], r: 5000, wall: [W_(45, '#d2c5a8', 'stone'), W_(30, '#dcd0b4', 'plaster'), W_(25, '#94553f', 'brick_red')], tall: [W_(34, '#6f8494', 'glass'), W_(22, '#58697a', 'glass'), W_(24, '#a9a59b', 'panel'), W_(20, '#8b8780', 'panel')], roof: [R_(30, 'slate', SLATE), R_(25, 'metal_roof', '#8b8f91'), R_(25, 'metal_roof', '#9a9d9e'), R_(20, 'metal_roof', '#7f8486')] },
+    { id: 'sydney', at: [151.211, -33.862], r: 5000, wall: [W_(80, '#d9c49a', 'stone'), W_(20, '#a8604a', 'brick_red')], tall: [W_(35, '#6f8494', 'glass'), W_(20, '#58697a', 'glass'), W_(25, '#a9a59b', 'panel'), W_(20, '#8b8780', 'panel')] /* (towers, for the view from afar) */, roof: [R_(34, 'slate', SLATE), R_(20, 'metal_roof', '#8b8f91'), R_(18, 'metal_roof', '#9a9d9e'), R_(18, 'metal_roof', '#7f8486'), R_(10, 'metal_roof', COPPER_OLD)] }
   ];
   /* an entry from the survey's table X: [city, the map's name, lon, lat, class, look] */
   function fromX(x) {
@@ -1710,7 +1737,7 @@
       (e.kit || []).forEach(function (k) { if (!T[k.t]) bad.push(e.id + ': kit ' + k.t); });
     });
     A.forEach(function (a) {
-      ['wall', 'roof'].forEach(function (k) { var t = 0; (a[k] || []).forEach(function (x) { t += x[0]; var c = k === 'wall' ? x[1] : x[2]; if (!/^#[0-9a-f]{6}$/i.test(c)) bad.push(a.id + ': color ' + c); }); if (t !== 100) bad.push(a.id + ': ' + k + ' shares ' + t); });
+      ['wall', 'roof'].concat(a.tall ? ['tall'] : []).forEach(function (k) { var t = 0; (a[k] || []).forEach(function (x) { t += x[0]; var c = k !== 'roof' ? x[1] : x[2]; if (!/^#[0-9a-f]{6}$/i.test(c)) bad.push(a.id + ': color ' + c); }); if (t !== 100) bad.push(a.id + ': ' + k + ' shares ' + t); });
     });
     return bad;
   };

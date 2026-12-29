@@ -466,7 +466,7 @@ function make(id, A, D, release, pin, o) {
       if (!REG.has(p.s.g) && p.s.prot && !OFF && !bp.colour) {   /* (a city's landmark palette: data/landmarks.js AREAS) */
         let ar = null, bd = Infinity;
         LM_AREAS.forEach(a => { const d = Math.hypot((p.s.lon - a.at[0]) * 111320 * Math.cos(a.at[1] * Math.PI / 180), (p.s.lat - a.at[1]) * 111320); if (d < a.r && d < bd) { bd = d; ar = a; } });
-        if (ar) { const gh = h31(p.s.g); bp.colour = sharePick(ar.wall, gh % 100)[1]; if (!bp.rc) bp.rc = sharePick(ar.roof, (gh >>> 8) % 100)[2]; }
+        if (ar) { const gh = h31(p.s.g); bp.colour = sharePick(ar.tall && (h >= 60 || p.s.floors >= 18) ? ar.tall : ar.wall, gh % 100)[1]; if (!bp.rc) bp.rc = sharePick(ar.roof, (gh >>> 8) % 100)[2]; }
       }
       if (RF) { bp.ru = 1; bp.roof = undefined; bp.rh = undefined; bp.colour = RF.colors[(h31(p.s.g) >>> 7) % RF.colors.length]; bp.rc = bp.colour; }
       const LE = REG.get(p.s.g); if (LE) { if (LE.e.wall && LE.e.wall.col) bp.colour = LE.e.wall.col; if (LE.e.roof && LE.e.roof.col) bp.rc = LE.e.roof.col; }
