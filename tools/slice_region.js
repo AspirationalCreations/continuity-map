@@ -23,7 +23,7 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib'), { Stri
 const W = require('./pmtiles_writer.js'), ST = require('./slice_tiles.js'), SF = require('../src/data/seed_format.js');
 const ARG = k => { const i = process.argv.indexOf('--' + k); return i >= 0 ? process.argv[i + 1] : null; };
 const URBAN = 300, BZ = 10, LOWZ = 9;
-const NOLOW = { landuse: 1, ground: 1, aero: 1 };   /* (nothing of theirs at zooms 8-9) */
+const NOLOW = { landuse: 1, ground: 1, aero: 1, street: 1 };   /* (nothing of theirs at zooms 8-9) */
 /* a city by what it is (G2, proving run 2: a Soviet city's large slabs are few seeds a km2): in the reach of a locality
    of CITY_POP people or more (a disc of CITY_DENSITY people a km2 around its point), a zoom-10 tile is a city when its
    large buildings (BIG_M2 or more) are at least BIG a km2 and BIG_SHARE of its seeds. Measured (A_g2.md): Novosibirsk's
@@ -55,6 +55,8 @@ const REGIONS = {
   g5_amman: { label: 'Amman', style: 'generic', country: 'JO', region: null },
   g5_jaipur: { label: 'Jaipur', style: 'generic', country: 'IN', region: null },
   g5_nerima: { label: 'Nerima, Tokyo', style: 'generic', country: 'JP', region: null },
+  g5_tokyo: { label: 'The center of Tokyo', style: 'generic', country: 'JP', region: null, city: true },   /* (Japan, 2026-12-29: notes/A_tokyo.md) */
+  g5_tokyoasakusa: { label: 'Ueno and Asakusa, Tokyo', style: 'generic', country: 'JP', region: null, city: true },
   g5_coyoacan: { label: 'Coyoacan, Mexico City', style: 'generic', country: 'MX', region: null },
   g5_aix: { label: 'Aix-en-Provence', style: 'generic', country: 'FR', region: 'FR-PAC' },
   g5_paris: { label: 'Paris 15e', style: 'generic', country: 'FR', region: 'FR-IDF' },
@@ -96,6 +98,9 @@ const REGIONS = {
   g5_giza: { label: 'The pyramids of Giza', style: 'generic', country: 'EG', region: null },
   g5_acropolis: { label: 'The Acropolis and the Agora, Athens', style: 'generic', country: 'GR', region: null },
   g5_hanoi: { label: 'Hanoi', style: 'generic', country: 'VN', region: null },
+  /* (New Zealand, 2026-12-29: notes/A_newzealand.md; parkRest: a half mapped park's other ground is lawn) */
+  g5_auckland: { label: 'The center of Auckland', style: 'generic', country: 'NZ', region: 'NZ-AUK', city: true, parkRest: true },
+  g5_wellington: { label: 'The center of Wellington', style: 'generic', country: 'NZ', region: 'NZ-WGN', city: true, parkRest: true },
   g5_melbourne: { label: 'Melbourne', style: 'generic', country: 'AU', region: null },
   g5_iowacity: { label: 'Iowa City, Iowa', style: 'us', country: 'US', region: 'US-IA' }
 };
@@ -239,7 +244,7 @@ function bucket(rg, dir, work) {
     eachLine(path.join(out, 'seeds.ndjson'), l => { const s = JSON.parse(l), g = gOf(tileX(s.lon, BZ) + '_' + tileY(s.lat, BZ)); G[g].seeds++; put('seeds', l, [s.lon, s.lat, s.lon, s.lat]).forEach(gg => { if (s.st) G[gg].names.add(s.st); }); });
     eachLine(path.join(out, 'parts.ndjson'), l => { const r = JSON.parse(l), gg = ST.geo(r.foot); if (gg) put('parts', l, bboxOf(gg), false); });   /* (the landmarks' parts: a bucket each meets) */
     eachLine(path.join(out, 'transit.ndjson'), l => { const s = JSON.parse(l); put('transit', l, [s.lon, s.lat, s.lon, s.lat], false); });   /* (B3: the metro's stations) */
-    for (const kind of ['roads', 'water', 'landuse', 'ground', 'aero']) eachLine(path.join(out, kind + '.ndjson'), l => {
+    for (const kind of ['roads', 'water', 'landuse', 'ground', 'aero', 'street']) eachLine(path.join(out, kind + '.ndjson'), l => {
       const r = JSON.parse(l), gg = ST.geo(r.geom); if (!gg) return;
       const bb = bboxOf(gg), ks = gg.type === 'GeometryCollection' ? [] : bucketsOf(bb);
       if (ks.length <= CUT) { put(kind, l, bb, !NOLOW[kind]); return; }
@@ -278,7 +283,7 @@ function bucket(rg, dir, work) {
 /* a bucket's data in make()'s shape */
 function loadBucket(d) {
   const L = k => { const a = []; eachLine(path.join(d, k + '.ndjson'), l => a.push(JSON.parse(l))); return a; };
-  return { seeds: L('seeds'), roads: L('roads'), water: L('water'), sets: L('settlements'), streets: [], landuse: L('landuse'), ground: L('ground'), aero: L('aero'), parts: L('parts'), transit: L('transit') };
+  return { seeds: L('seeds'), roads: L('roads'), water: L('water'), sets: L('settlements'), streets: [], landuse: L('landuse'), ground: L('ground'), aero: L('aero'), street: L('street'), parts: L('parts'), transit: L('transit') };
 }
 function writeTiles(f, tiles) {
   const parts = [];

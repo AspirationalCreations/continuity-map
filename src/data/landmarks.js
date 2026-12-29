@@ -1658,7 +1658,7 @@
     { id: 'jerusalem', at: [35.232, 31.777], r: 4000, wall: [W_(100, '#e3d2a8', 'stone')], roof: [R_(100, 'membrane', '#d8cdb5')] },
     { id: 'delhi', at: [77.21, 28.615], r: 9000, wall: [W_(50, '#c97a5a', 'stone'), W_(30, '#e3d2b0', 'stone'), W_(20, '#efe8d8', 'plaster')], roof: [R_(100, 'membrane', '#c9bea6')] },
     { id: 'beijing', at: [116.391, 39.915], r: 8000, wall: [W_(60, '#a83a2e', 'plaster'), W_(40, '#b9b4aa', 'brick_brown')], roof: [R_(60, 'terracotta', '#d9a83a'), R_(40, 'tile_gray', '#5d6066')] },
-    { id: 'tokyo', at: [139.755, 35.68], r: 8000, wall: [W_(50, '#d8cdb5', 'stone'), W_(30, '#a8604a', 'brick_red'), W_(20, '#efe8d8', 'plaster')], roof: [R_(50, 'metal_roof', COPPER_OLD), R_(50, 'tile_gray', '#4f545c')] },
+    { id: 'tokyo', at: [139.755, 35.68], r: 8000, wall: [W_(40, '#cfc9bd', 'limestone'), W_(34, '#b9b2a8', 'granite'), W_(26, '#d9d5ca', 'panel')], roof: [R_(100, 'membrane', '#a3a5a2')] },   /* (2026-12-29: no red brick, no copper on its offices, museums and stations: A_tokyo.md) */
     { id: 'sydney', at: [151.211, -33.862], r: 5000, wall: [W_(80, '#d9c49a', 'stone'), W_(20, '#a8604a', 'brick_red')], roof: [R_(50, 'slate', SLATE), R_(50, 'metal_roof', COPPER_OLD)] }
   ];
   /* an entry from the survey's table X: [city, the map's name, lon, lat, class, look] */

@@ -16,6 +16,7 @@ the folder into a PMTiles archive (tile type WebP) that build.js --terrain puts 
 
     python3 tools/terrain_build.py --area rome --box 12.23,41.65,12.86,42.10 --out DIR [--data D] [--maxz 12] [--minz 8]
         [--dem tinitaly]   (Italy: INGV's 10 m model, CC BY 4.0; with --maxz 14 for its detail)
+        [--dem linz]   (New Zealand: LINZ's 1 m laser-scanned ground, CC BY 4.0, fetched by tools/linz_box.py --kinds dem into <data>/terrain/linz/<area>/)
         [--chunk 1 [--part i/n]]   (a country or a range: the deepest zoom by squares, the zooms above from it; n
                                      processes take a part each, then one run with --resume makes the zooms above)
 """
@@ -136,9 +137,10 @@ def box_blur(a, rx, ry):
 
 
 TINITALY_CREDIT = 'TINITALY 1.1 (Tarquini et al., INGV, doi:10.13127/tinitaly/1.1; CC BY 4.0)'
+LINZ_CREDIT = 'Toitū Te Whenua Land Information New Zealand, 1 m elevation (CC BY 4.0)'
 
 
-def mosaic_tinitaly(box, folder, margin, res_m=10.0):
+def mosaic_tinitaly(box, folder, margin, res_m=10.0, pattern=('*', '*.tif'), name='TINITALY'):
     """(--dem tinitaly) Italy's 10 m elevation model (INGV; UTM 32N GeoTIFFs, 50 km a tile, unzipped into
     <data>/terrain/tinitaly/<tile>/<tile>.tif from tinitaly.pi.ingv.it/data_1.1/) warped to a lon/lat grid of about
     res_m: (array, lon0, lat1, dlon, dlat), north up"""
@@ -151,9 +153,9 @@ def mosaic_tinitaly(box, folder, margin, res_m=10.0):
     nx, ny = int(math.ceil((E - W) / dlon)), int(math.ceil((N - S) / dlat))
     out = np.full((ny, nx), np.nan, np.float32)
     dst_t = rasterio.transform.from_origin(W, N, dlon, dlat)
-    files = sorted(glob.glob(os.path.join(folder, '*', '*.tif')))
+    files = sorted(glob.glob(os.path.join(folder, *pattern)))
     if not files:
-        raise SystemExit('no TINITALY tiles in %s' % folder)
+        raise SystemExit('no %s tiles in %s' % (name, folder))
     for f in files:
         with rasterio.open(f) as r:
             part = np.full((ny, nx), np.nan, np.float32)
@@ -163,7 +165,7 @@ def mosaic_tinitaly(box, folder, margin, res_m=10.0):
             out[ok] = part[ok]
     miss = ~np.isfinite(out)
     if miss.any():
-        print('  TINITALY: %.2f%% of the grid without data (set to 0)' % (100.0 * miss.mean()), flush=True)
+        print('  %s: %.2f%% of the grid without data (set to 0)' % (name, 100.0 * miss.mean()), flush=True)
         out[miss] = 0
     return out, W, N, dlon, dlat
 
@@ -280,6 +282,9 @@ def whole(a, box, cache, margin):
         # the Tiber's banks) stays
         WINDOW_M, BLUR_M, FINE_WINDOW_M, FINE_BLUR_M, CREDIT = 0.0, 15.0, 0.0, 10.0, TINITALY_CREDIT
         dsm, glon0, glat1, dlon, dlat = mosaic_tinitaly(box, os.path.join(a.data, 'terrain', 'tinitaly'), margin)
+    elif a.dem == 'linz':   # (New Zealand, 2026-12-29: a laser scan's ground, the buildings out; the sea has no value: 0)
+        WINDOW_M, BLUR_M, FINE_WINDOW_M, FINE_BLUR_M, CREDIT = 0.0, 40.0, 0.0, 10.0, LINZ_CREDIT   # (12 m kept every bank and the map engine's coarser ground came up through the streets)
+        dsm, glon0, glat1, dlon, dlat = mosaic_tinitaly(box, os.path.join(a.data, 'terrain', 'linz', a.area), margin, 6.0, ('dem.tif',), 'LINZ')
     else:
         dsm, glon0, glat1, dlon, dlat = mosaic(box, cache, margin)
     dsm[~np.isfinite(dsm)] = 0
@@ -413,7 +418,7 @@ def main():
     ap.add_argument('--data', default=os.path.expanduser('~/mapdata'))
     ap.add_argument('--maxz', type=int, default=12)
     ap.add_argument('--minz', type=int, default=8)
-    ap.add_argument('--dem', default='glo30', choices=['glo30', 'tinitaly'],
+    ap.add_argument('--dem', default='glo30', choices=['glo30', 'tinitaly', 'linz'],
                     help='the source: Copernicus GLO-30 (the world, a surface model) or TINITALY (Italy, 10 m, mostly the ground)')
     ap.add_argument('--resume', action='store_true', help='keep the tiles already in --out (a run stopped part way)')
     ap.add_argument('--no-fine', action='store_true', help='leave out the ruin sites\' fine ground (data/ruins.js)')

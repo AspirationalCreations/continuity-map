@@ -118,3 +118,26 @@ COPY (
     AND subtype = 'airport' AND (class IN ('runway', 'taxiway', 'taxilane', 'stopway', 'apron', 'helipad', 'heliport', 'airstrip') OR class LIKE '%airport')
     AND ST_Intersects(geometry, ST_Buffer(ST_Envelope((SELECT geom FROM a)), ${B}))
 ) TO '${DIR}/airports.parquet' (FORMAT parquet, COMPRESSION zstd);
+
+-- streets (2026-12-29, notes/A_ground.md, Streets 2; its own file: --themes street fetches it alone, an area without it builds as before): the crossings for people on foot and the bus stops with
+-- OpenStreetMap's tags of their paint, signals and shelters; the cycle tracks and the ways for buses only, on the ground. Stage 12 writes them
+COPY (
+  SELECT id, CASE class WHEN 'crossing' THEN 'x' ELSE 'b' END AS k, coalesce(CASE class WHEN 'crossing' THEN source_tags['crossing'] ELSE source_tags['shelter'] END, '') AS a, source_tags['crossing:markings'] AS mk,
+    source_tags['crossing:signals'] AS sg, regexp_extract(source_tags['crossing_ref'], '^[a-z_]+') AS rf, geometry
+  FROM read_parquet(${F_INFRASTRUCTURE})
+  WHERE bbox.xmin <= ${X1} + ${B} AND bbox.xmax >= ${X0} - ${B} AND bbox.ymin <= ${Y1} + ${B} AND bbox.ymax >= ${Y0} - ${B}
+    AND ((subtype = 'transportation' AND class = 'crossing') OR (subtype = 'transit' AND class = 'bus_stop')) AND ST_GeometryType(geometry) = 'POINT' AND coalesce(level, 0) = 0
+    AND coalesce(source_tags['level'], '0') NOT LIKE '-%'
+  UNION ALL
+  SELECT id, CASE WHEN class = 'cycleway' THEN CASE WHEN subclass = 'cycle_crossing' THEN 'y' ELSE 'c' END ELSE 'l' END, class, NULL, NULL, NULL, geometry
+  FROM read_parquet(${F_SEGMENT})
+  WHERE bbox.xmin <= ${X1} + ${B} AND bbox.xmax >= ${X0} - ${B} AND bbox.ymin <= ${Y1} + ${B} AND bbox.ymax >= ${Y0} - ${B}
+    AND subtype = 'road' AND ST_GeometryType(geometry) = 'LINESTRING'
+    AND (class = 'cycleway' OR (class IN ('trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street', 'service')
+      AND len(list_filter(access_restrictions, lambda x: x.access_type IN ('allowed', 'designated') AND list_contains(x."when"."mode", 'bus') AND x."when"."using" IS NULL AND x."when".during IS NULL
+        AND (x."between" IS NULL OR x."between"[2] - x."between"[1] > 0.5))) > 0
+      AND len(list_filter(access_restrictions, lambda x: x.access_type = 'denied' AND x."when".during IS NULL AND x."when".vehicle IS NULL AND x."when".heading IS NULL AND x."when"."using" IS NULL AND x."when".recognized IS NULL
+        AND (x."when"."mode" IS NULL OR list_has_any(x."when"."mode", ['motor_vehicle', 'vehicle'])) AND (x."between" IS NULL OR x."between"[2] - x."between"[1] > 0.5))) > 0))
+    AND NOT coalesce(list_has_any(flatten(list_transform(road_flags, lambda x: x.values)), ['is_bridge', 'is_tunnel', 'is_covered', 'is_under_construction', 'is_abandoned']), false)
+    AND len(list_filter(coalesce(level_rules, []), lambda x: x.value <> 0)) = 0
+) TO '${DIR}/street.parquet' (FORMAT parquet, COMPRESSION zstd);

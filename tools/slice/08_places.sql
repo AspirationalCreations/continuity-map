@@ -21,7 +21,8 @@ COPY (SELECT r.id, r.name, r.omt AS class, r.brunnel, o.ow, p.sf, g.lf, g.lt, g.
   LEFT JOIN (SELECT id, 1 AS ow FROM read_parquet('${DIR}/segments.parquet') WHERE oneway AND class <> 'motorway'
     -- (2026-12-23) a freeway's: 1 one way, 2 a ramp (subclass link), 3 both; the map knows no lane count (width_rules is empty)
     UNION ALL SELECT id, CASE WHEN oneway THEN 1 ELSE 0 END + CASE WHEN subclass = 'link' THEN 2 ELSE 0 END FROM read_parquet('${DIR}/segments.parquet') WHERE class = 'motorway' AND (oneway OR subclass = 'link')) o
-    ON o.id = r.id AND r.omt IN ('motorway', 'trunk', 'primary', 'secondary', 'tertiary')   -- (2026-12-23: the streets with markings)
+    ON o.id = r.id AND (r.omt IN ('motorway', 'trunk', 'primary', 'secondary', 'tertiary')   -- (2026-12-23: the streets with markings)
+      OR (r.omt = 'minor' AND NOT ${PINNED}))   -- (2026-12-29: the small streets too, for their signs; not in the areas the page carries itself, whose archives stay as they are)
   -- (2026-12-28) sf 1: paved with stone (setts, cobbles, slabs)
   LEFT JOIN (SELECT id, 1 AS sf FROM read_parquet('${DIR}/segments.parquet') WHERE setts AND subtype = 'road') p ON p.id = r.id AND r.omt NOT IN ('motorway', 'trunk')
   ORDER BY ST_Hilbert(ST_Centroid(r.g), ST_Extent(ST_MakeEnvelope(-180, -90, 180, 90))), r.id)

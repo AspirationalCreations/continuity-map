@@ -22,9 +22,10 @@ CREATE OR REPLACE TEMP TABLE phantom AS SELECT DISTINCT m.id FROM machine m JOIN
 
 CREATE OR REPLACE TABLE b AS
 WITH r AS (
-  SELECT id, name, subtype, class, height, num_floors, roof_shape, roof_color, roof_material, roof_height, facade_color, facade_material,
+  SELECT id, name, subtype, coalesce(class, v.cls) AS class, coalesce(height, v.h) AS height, coalesce(num_floors, v.fl) AS num_floors, coalesce(roof_shape, v.rsh) AS roof_shape, roof_color, roof_material, CASE WHEN roof_shape IS NULL THEN coalesce(roof_height, v.rh) ELSE roof_height END AS roof_height, facade_color, facade_material,
          coalesce(has_parts, false) AS has_parts, src, lic, geometry AS g, loc(geometry) AS gm
   FROM read_parquet('${DIR}/buildings.parquet')
+  LEFT JOIN ${HEIGHTS} v ON v.vid = id[1:11]   -- (2026-12-29, Japan: a survey's heights, floors and uses where the map gives none: tools/plateau.py)
   WHERE NOT coalesce(is_underground, false) AND ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON')
     AND id NOT IN (SELECT id FROM phantom)
 ), m AS (

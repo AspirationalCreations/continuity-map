@@ -108,6 +108,11 @@ REGIONS = {
                         box=(75.8, 26.9, 75.83, 26.92), cells=1000000),
     'g5_nerima':   dict(label='Nerima, Tokyo (east_asia)', country='JP', region=None, subtype='cell', style='generic', prefix='nr',
                         box=(139.63, 35.73, 139.66, 35.75), cells=1000000),
+    # Japan (2026-12-29; notes/A_tokyo.md): the city's center and, joined to its northeast, Ueno, Asakusa and the Sumida
+    'g5_tokyo':    dict(label='Marunouchi, the palace grounds, Ginza, Nagatacho and Shiba, Tokyo (the landmarks)', country='JP', region=None, subtype='cell', style='generic', prefix='tk',
+                        box=(139.736, 35.654, 139.784, 35.700), cells=1000000),
+    'g5_tokyoasakusa': dict(label='Ueno, Asakusa and the Sumida, Tokyo', country='JP', region=None, subtype='cell', style='generic', prefix='ta',
+                        box=(139.766, 35.700, 139.816, 35.722), cells=1000000),
     'g5_coyoacan': dict(label='Coyoacan, Mexico City (latin_america)', country='MX', region=None, subtype='cell', style='generic', prefix='co',
                         box=(-99.175, 19.34, -99.15, 19.36), cells=1000000),
     'g5_aix':      dict(label='Aix-en-Provence (france_south)', country='FR', region='FR-PAC', subtype='cell', style='generic', prefix='ax',
@@ -192,6 +197,11 @@ REGIONS = {
                         box=(31.124, 29.970, 31.140, 29.983), cells=1000000),
     'g5_hanoi':    dict(label='Hanoi (southeast_asia)', country='VN', region=None, subtype='cell', style='generic', prefix='hn',
                         box=(105.82, 21.02, 105.85, 21.04), cells=1000000),
+    # (New Zealand, 2026-12-29, notes/A_newzealand.md: the two centers)
+    'g5_auckland': dict(label='The center of Auckland: the waterfront and Queen Street, Ponsonby, Parnell, the Domain, Mount Eden (new_zealand)', country='NZ', region='NZ-AUK', subtype='cell', style='generic', prefix='ak',
+                        box=(174.732, -36.888, 174.796, -36.826), cells=1000000),
+    'g5_wellington': dict(label='The center of Wellington: the harbor, Lambton Quay, Parliament, Mount Victoria, Thorndon, Kelburn, Te Aro (new_zealand)', country='NZ', region='NZ-WGN', subtype='cell', style='generic', prefix='wn',
+                        box=(174.755, -41.312, 174.802, -41.266), cells=1000000),
     'g5_melbourne': dict(label='Melbourne (oceania)', country='AU', region=None, subtype='cell', style='generic', prefix='mb',
                         box=(145.0, -37.81, 145.03, -37.79), cells=1000000),
     'g5_iowacity': dict(label='Iowa City, Iowa (us_midwest_urban)', country='US', region='US-IA', subtype='cell', style='us', prefix='ia',
@@ -204,6 +214,7 @@ PARTS_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS building_id, NULL::
 ADDRESSES_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS number, NULL::VARCHAR AS street, NULL::VARCHAR AS src, "
                   "NULL::VARCHAR AS lic, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)")
 INFRA_NONE = "(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS subtype, NULL::VARCHAR AS class, NULL::INTEGER AS level, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)"
+STREET_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS k, NULL::VARCHAR AS a, NULL::VARCHAR AS mk, NULL::VARCHAR AS sg, NULL::VARCHAR AS rf, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)")
 AIRPORTS_NONE = ("(SELECT NULL::VARCHAR AS id, NULL::VARCHAR AS class, NULL::INTEGER AS level, NULL::VARCHAR AS surface, NULL::VARCHAR AS ref, NULL::VARCHAR AS width, "
                  "NULL::VARCHAR AS part, false AS disused, NULL::GEOMETRY('OGC:CRS84') AS geometry WHERE false)")
 COUNTY_LIST = 'https://www2.census.gov/geo/docs/reference/codes2020/national_county2020.txt'
@@ -334,6 +345,7 @@ def run(con, name, V, quiet=False):
     t = time.time()
     sql = sql_file(name, V)
     for q, r in V.get('_TYPED', {}).items(): sql = sql.replace(q, r)
+    if V.get('MDIR'): sql = sql.replace('%s/buildings.parquet' % V['DIR'], '%s/buildings.parquet' % V['MDIR'])   # (MEASURED)
     con.execute(sql)
     if not quiet: print('  %-22s %6.1f s' % (name, time.time() - t), flush=True)
 
@@ -752,7 +764,7 @@ TIGER_NONE = ("(SELECT NULL::BIGINT AS tlid, NULL::VARCHAR AS street, NULL::INTE
 
 GHSL_NONE = "(SELECT NULL::INTEGER AS ix, NULL::INTEGER AS iy, NULL::DOUBLE AS b75, NULL::DOUBLE AS b20 WHERE false)"
 
-DERIVE = ['00_common.sql', '03_buildings.sql', '04_outbuildings.sql', '05_roads.sql', '06_addresses.sql', '07_seeds.sql', '08_places.sql', '09_landuse.sql', '09b_yards.sql', '09c_green.sql', '10_parks.sql', '11_airports.sql']
+DERIVE = ['00_common.sql', '03_buildings.sql', '04_outbuildings.sql', '05_roads.sql', '06_addresses.sql', '07_seeds.sql', '08_places.sql', '09_landuse.sql', '09b_yards.sql', '09c_green.sql', '10_parks.sql', '11_airports.sql', '12_street.sql']
 
 # (2026-12-23, notes/A_nyc.md, round 5) the yards of stage 09b: where the rows and tenements stand with their backs to a yard: Manhattan with inner Brooklyn (data/vernacular.js's box of us_newyork);
 # within it, OFFICE: Midtown, the Financial District with Tribeca and Chinatown, SoHo: mostly paved
@@ -760,7 +772,38 @@ YARDS = [(-74.026, 40.660, -73.915, 40.880)]
 YARDS_OFFICE = [(-74.010, 40.747, -73.965, 40.764), (-74.022, 40.700, -73.996, 40.7185), (-74.006, 40.7185, -73.9965, 40.7255)]
 
 # (2026-12-23, notes/A_paris.md) the green ground behind the houses, measured from the air (stage 09c): region -> tools/fixtures/green/<file>
-GREEN = {'dc': 'dc.csv.gz', 'g5_pariscenter': 'par.csv.gz', 'g5_vienna': 'vie.csv.gz', 'g5_viennabelvedere': 'vie_belvedere.csv.gz', 'g5_viennaeast': 'vie_east.csv.gz', 'g5_viennaschoenbrunn': 'vie_schoenbrunn.csv.gz'}   # (2026-12-24: Vienna's by tools/tree_cover.py vie --cell; 2026-12-26: Washington's paving, k 'p', by tools/dc_walks.py)
+# (2026-12-29, Japan, notes/A_tokyo.md) heights, floors and uses measured by a city's official 3D model, for the outlines the map gives none (stage 03): region -> tools/fixtures/heights/<file>
+# (tools/plateau.py heights: its header; the use codes are PLATEAU's Building_usage)
+HEIGHTS = {'g5_tokyo': 'tokyo.csv.gz', 'g5_tokyoasakusa': 'tokyo.csv.gz'}
+HEIGHTS_NONE = '(SELECT NULL::VARCHAR AS vid, NULL::DOUBLE AS h, NULL::INTEGER AS fl, NULL::VARCHAR AS cls, NULL::VARCHAR AS rsh, NULL::DOUBLE AS rh WHERE false)'
+HEIGHTS_SQL = ("(SELECT id AS vid, h / 10.0::DOUBLE AS h, nullif(fl, 0) AS fl, CASE WHEN use IN ('412', '414') THEN 'apartments' WHEN use IN ('411', '413', '415') THEN CASE WHEN wood IN ('w', 'm') THEN 'house' ELSE 'residential' END "
+               "WHEN use = '401' THEN 'office' WHEN use IN ('402', '404') THEN 'retail' WHEN use = '403' THEN 'hotel' WHEN use = '431' THEN 'warehouse' WHEN use = '441' THEN 'industrial' END AS cls, "
+               "CASE roof WHEN 'f' THEN 'flat' WHEN 'g' THEN 'gabled' WHEN 'h' THEN 'hipped' END AS rsh, rh / 10.0::DOUBLE AS rh "
+               "FROM read_csv('%s', columns = {'id': 'VARCHAR', 'h': 'INTEGER', 'fl': 'INTEGER', 'use': 'VARCHAR', 'wood': 'VARCHAR', 'roof': 'VARCHAR', 'rh': 'INTEGER'}, header = true))")
+
+GREEN = {'g5_auckland': 'akl.csv.gz', 'g5_wellington': 'wlg.csv.gz', 'dc': 'dc.csv.gz', 'g5_pariscenter': 'par.csv.gz', 'g5_vienna': 'vie.csv.gz', 'g5_viennabelvedere': 'vie_belvedere.csv.gz', 'g5_viennaeast': 'vie_east.csv.gz', 'g5_viennaschoenbrunn': 'vie_schoenbrunn.csv.gz'}   # (2026-12-24: Vienna's by tools/tree_cover.py vie --cell; 2026-12-26: Washington's paving, k 'p', by tools/dc_walks.py)
+
+# (New Zealand, 2026-12-29, notes/A_newzealand.md) walls, roofs and roof colors measured from the air (tools/roof_measure.py) where the map has next to none: region -> tools/fixtures/measured/<file>
+MEASURED = {'g5_auckland': 'auckland.csv.gz', 'g5_wellington': 'wellington.csv.gz'}
+
+
+def measured(con, d, name):
+    """The cell's buildings and building parts with the measured walls, roof shape, rise and color in them, as parquet files of their own in <d>/measured:
+    a building's height is the scan's; its roof's shape, rise and color, and all of a part's, only where the map gives none
+    (the page draws no pitched roof on walls under 3 m: a lower eave is lifted to that, its ridge kept; an orange roof is one of tiles)."""
+    import ast   # (its table of colors read, not the tool imported: it needs scipy)
+    src = open(os.path.join(ROOT, 'tools', 'roof_measure.py')).read(); i = src.index('PALETTE = ') + 10; pal = ast.literal_eval(src[i:src.index('}', i) + 1]); pal.update(l='#96604f', m='#7d4c42', n='#b28e78')   # (drawn a little grayer than the photograph's palette: the page's own light and steel add to a red)
+    o = os.path.join(d, 'measured'); os.makedirs(o, exist_ok=True)
+    con.execute("CREATE OR REPLACE TEMP TABLE me AS SELECT id AS k, CASE WHEN shape <> 'f' THEN greatest(wall, 3) ELSE wall END AS wall, CASE WHEN shape <> 'f' AND wall < 3 THEN greatest(0.8, rise + wall - 3) ELSE rise END AS rise, shape, col FROM read_csv('%s', header = true, columns = {'id': 'VARCHAR', 'wall': 'DOUBLE', 'rise': 'DOUBLE', 'shape': 'VARCHAR', 'col': 'VARCHAR'})"
+                % os.path.join(ROOT, 'tools', 'fixtures', 'measured', name).replace('\\', '/'))
+    hexa = "CASE m.col " + ' '.join("WHEN '%s' THEN '%s'" % kv for kv in sorted(pal.items())) + ' END'
+    shp = "CASE m.shape WHEN 'h' THEN 'hipped' WHEN 'g' THEN 'gabled' WHEN 'f' THEN 'flat' END"
+    for f, h in (('buildings', 'coalesce(m.wall, b.height)'), ('building_parts', 'CASE WHEN b.height IS NULL AND b.num_floors IS NULL THEN m.wall ELSE b.height END')):
+        p = os.path.join(d, f + '.parquet')
+        if not os.path.exists(p): continue
+        con.execute(("COPY (SELECT b.* REPLACE (%s AS height, coalesce(b.roof_shape, %s) AS roof_shape, coalesce(b.roof_height, CASE WHEN b.roof_shape IS NULL AND m.rise > 0 THEN m.rise END) AS roof_height, coalesce(b.roof_color, %s) AS roof_color, coalesce(b.roof_material, CASE WHEN m.col = 'n' AND m.shape <> 'f' THEN 'roof_tiles' END) AS roof_material) "
+                     "FROM read_parquet('%s') b LEFT JOIN me m ON m.k = b.id[1:13] ORDER BY b.id) TO '%s' (FORMAT parquet)") % (h, shp, hexa, p, os.path.join(o, f + '.parquet')))
+    return o.replace('\\', '/')
 
 
 def keep_zone_sql():
@@ -808,12 +851,19 @@ def derive(area, A, rel, data):
     # (2026-12-23, notes/A_airports.md: the airports' ground; an extract from before has none; --themes airports)
     af = os.path.join(d, 'airports.parquet').replace('\\', '/')
     V['AIRPORTS'] = ("read_parquet('%s')" % af) if os.path.exists(af) else AIRPORTS_NONE
+    hf = os.path.join(ROOT, 'tools', 'fixtures', 'heights', HEIGHTS.get(A.get('unit_of'), '-')).replace('\\', '/')
+    V['HEIGHTS'] = HEIGHTS_SQL % hf if os.path.exists(hf) and A.get('unit_of') in HEIGHTS else HEIGHTS_NONE
+    # (2026-12-29, notes/A_ground.md: the crossings, bus stops, cycle tracks and bus lanes; an extract from before has none; --themes street)
+    af = os.path.join(d, 'street.parquet').replace('\\', '/')
+    V['STREET'] = ("read_parquet('%s')" % af) if os.path.exists(af) else STREET_NONE
     V['_TYPED'] = typed(con, d)
     V['KEEP_ZONE'] = keep_zone_sql()   # (2026-12-12: the fidelity zones, data/fidelity.js: every footprint kept there)
     V['KEPT'] = kept_sql()   # (2026-12-22: data/fidelity.js's kept grounds)
     bx = lambda B: ' OR '.join('(lon BETWEEN %r AND %r AND lat BETWEEN %r AND %r)' % (b[0], b[2], b[1], b[3]) for b in B)
     V.update(BOX=bx(YARDS), OFFICE=bx(YARDS_OFFICE))
     yards = A.get('region') == 'US-NY' and any(x0 < b[2] and x1 > b[0] and y0 < b[3] and y1 > b[1] for b in YARDS)
+    if A.get('unit_of') in MEASURED:
+        V['MDIR'] = measured(con, d, MEASURED[A['unit_of']]); V['PARTS'] = "read_parquet('%s/building_parts.parquet')" % V['MDIR']
     for s in DERIVE:
         if s == '09b_yards.sql' and not yards:
             con.execute('CREATE OR REPLACE TEMP TABLE pk_yard (id VARCHAR, k VARCHAR, geom GEOMETRY)'); continue
