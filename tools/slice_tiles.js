@@ -667,6 +667,11 @@ function make(id, A, D, release, pin, o) {
       });
     }
     let nPave = 0;
+    /* (2026-12-29, notes/A_ground.md) DOWNTOWNS: paved from wall to curb whatever their buildings cover (lots, plazas, forecourts): the ring whole, the parks' lawns and the water drawn over it as over the cells.
+       Detroit's: inside the Lodge, Fisher and Chrysler freeways (their middles as mapped, some 40 m in) and the river, where lawn lay between the towers of Woodward Avenue */
+    const DOWNTOWNS = [[[-83.0500, 42.3245], [-83.0527, 42.3268], [-83.0546, 42.3275], [-83.0589, 42.3302], [-83.0600, 42.3315], [-83.0614, 42.3328], [-83.0635, 42.3349], [-83.0634, 42.3350], [-83.0595, 42.3359], [-83.0573, 42.3369], [-83.0546, 42.3385],
+      [-83.0509, 42.3403], [-83.0480, 42.3415], [-83.0457, 42.3422], [-83.0441, 42.3416], [-83.0427, 42.3401], [-83.0404, 42.3386], [-83.0382, 42.3354], [-83.0366, 42.3325], [-83.0350, 42.3312], [-83.0345, 42.3285], [-83.0420, 42.3262], [-83.0500, 42.3245]]];
+    DOWNTOWNS.forEach(R => { if (!bounds || bounds.length !== 4 || !R.every(q => q[0] > bounds[0] && q[0] < bounds[2] && q[1] > bounds[1] && q[1] < bounds[3])) return; T.add('landuse', { type: 'polygon', geom: [R.map(q => W.lonLatToWorld(q[0], q[1]))], props: { k: 'p' }, minzoom: maxzoom, maxzoom }); nPave++; });
     /* (London, 2026-12-23, notes/A_london.md) inner London's pavement had the 16 m cells' hard edges: a checker of paved and green squares over Kensington's gardens.
        There the cells are a field instead: evened out twice over their neighbors (1 2 1), and drawn along its half value (marching squares: whole cells merged
        in runs, the edge cells cut), so lone cells and lone holes go and the edges run smooth. In London's box only: elsewhere not a byte changes */
