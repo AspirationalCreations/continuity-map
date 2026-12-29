@@ -932,9 +932,9 @@ def derive(area, A, rel, data):
     # (2026-12-29, notes/A_ground.md: the crossings, bus stops, cycle tracks and bus lanes; an extract from before has none; --themes street)
     af = os.path.join(d, 'street.parquet').replace('\\', '/')
     V['STREET'] = ("read_parquet('%s')" % af) if os.path.exists(af) else STREET_NONE
-    # (2026-12-29, notes/A_ground.md, Streets 3: the streets' lanes: the segments' OpenStreetMap ways (--themes ways) and their tags (tools/osm_lanes.py, tools/fixtures/lanes/); none without both, nor in the areas the page carries itself)
+    # (2026-12-29, notes/A_ground.md, Streets 3: the streets' lanes: the segments' OpenStreetMap ways (--themes ways) and their tags (tools/osm_lanes.py, tools/fixtures/lanes/); none without both)
     af = os.path.join(d, 'ways.parquet').replace('\\', '/'); V['LANES'] = LANES_NONE
-    if A.get('unit_of') and os.path.exists(af):
+    if (A.get('unit_of') or area in AREAS) and os.path.exists(af):
         import osm_lanes
         T = osm_lanes.table(A['country'], set(x[0] for x in con.execute("SELECT DISTINCT way FROM read_parquet('%s')" % af).fetchall()))
         if T: con.execute('CREATE OR REPLACE TEMP TABLE osm_ln (way BIGINT, ln VARCHAR)'); con.executemany('INSERT INTO osm_ln VALUES (?, ?)', T); V['LANES'] = "(SELECT w.id, w.a0, w.a1, l.ln FROM read_parquet('%s') w JOIN osm_ln l ON l.way = w.way)" % af

@@ -149,11 +149,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--region'); ap.add_argument('--selftest', action='store_true'); ap.add_argument('--release', default='2026-11-18.0'); ap.add_argument('--date', default='2026-11-10')
     ap.add_argument('--url', default='https://overpass.private.coffee/api/interpreter'); ap.add_argument('--ways', default='', help='a parquet file with the release\'s ways (way), in place of reading the bucket')
-    a = ap.parse_args()
+    ap.add_argument('--area', default='', help='the area.parquet of an area the page carries itself (Detroit, Moore County, Durbuy)'); a = ap.parse_args()
     if a.selftest: return selftest()
     if not a.region: ap.error('--region')
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from slice_build import REGIONS
-    import duckdb; R = REGIONS[a.region]; b, m = R['box'], 0.004
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from slice_build import REGIONS, AREAS
+    import duckdb; R = REGIONS.get(a.region) or AREAS[a.region]; b, m = R.get('box'), 0.004
+    if not b: b = duckdb.execute('SELECT min(xmin), min(ymin), max(xmax), max(ymax) FROM read_parquet(?)', [a.area]).fetchone()   # (2026-12-29: an area the page carries itself has no box here: its area.parquet, --area)
     if a.ways: want = set(x[0] for x in duckdb.execute('SELECT DISTINCT way FROM read_parquet(?)', [a.ways]).fetchall())
     else:
         con = duckdb.connect(); con.execute("INSTALL spatial; LOAD spatial; INSTALL httpfs; LOAD httpfs; CREATE SECRET (TYPE s3, KEY_ID '', SECRET '', REGION 'us-west-2')")
