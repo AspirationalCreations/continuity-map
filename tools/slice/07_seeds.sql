@@ -135,7 +135,7 @@ COPY (
          round(least(25, greatest(4, coalesce(s.height, 7.5))) - 0.5, 1) AS h0, NULL AS rs, NULL AS rh,
          NULL AS fc, s.roof_color AS rc, NULL AS fm, s.roof_material AS rm,
          ST_AsGeoJSON(ST_SimplifyPreserveTopology(s.g, 0.000004)) AS foot
-  FROM seeds s WHERE coalesce(s.class, '') = 'roof' AND s.area >= 5000 AND NOT s.has_parts
+  FROM seeds s WHERE coalesce(s.class, '') = 'roof' AND s.area >= 5000 AND NOT s.has_parts AND s.id NOT IN (SELECT building_id FROM ${PARTS} WHERE id LIKE 'step%')   -- (Japan's have theirs: tools/plateau.py canopies)
   ) ORDER BY b, k0, pid
 ) TO '${OUT}/parts.ndjson' (FORMAT json);
 

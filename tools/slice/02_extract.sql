@@ -141,6 +141,18 @@ COPY (
     AND NOT coalesce(list_has_any(flatten(list_transform(road_flags, lambda x: x.values)), ['is_bridge', 'is_tunnel', 'is_covered', 'is_under_construction', 'is_abandoned']), false)
     AND len(list_filter(coalesce(level_rules, []), lambda x: x.value <> 0)) = 0
 ) TO '${DIR}/street.parquet' (FORMAT parquet, COMPRESSION zstd);
+
+-- the OpenStreetMap ways a street is made of (2026-12-29, notes/A_ground.md, Streets 3; --themes ways): each with the version Overture took and its stretch of the segment (a0 to a1, fractions; both 0 to 1: all of it).
+-- tools/osm_lanes.py asks for their lanes; an area without it builds as before
+COPY (
+  SELECT id, class, CAST(regexp_extract(s.record_id, '^w([0-9]+)@', 1) AS BIGINT) AS way, CAST(regexp_extract(s.record_id, '@([0-9]+)$', 1) AS INTEGER) AS ver, coalesce(s."between"[1], 0.0::DOUBLE) AS a0, coalesce(s."between"[2], 1.0::DOUBLE) AS a1
+  FROM (SELECT id, class, unnest(sources) AS s FROM read_parquet(${F_SEGMENT})
+    WHERE bbox.xmin <= ${X1} + ${B} AND bbox.xmax >= ${X0} - ${B} AND bbox.ymin <= ${Y1} + ${B} AND bbox.ymax >= ${Y0} - ${B}
+      AND subtype = 'road' AND class IN ('trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street'))
+  WHERE s.dataset = 'OpenStreetMap' AND coalesce(s.property, '') = '' AND regexp_matches(s.record_id, '^w[0-9]+@[0-9]+$')
+  ORDER BY id, a0, way
+) TO '${DIR}/ways.parquet' (FORMAT parquet, COMPRESSION zstd);
+
 -- planting (2026-12-29, notes/A_ground.md, "Formal gardens"): what the map knows of planted things. k 'h' the hedges (the infrastructure's barriers: lines, and outlines of broad ones), 'r' the tree rows and 't' the
 -- single trees (the land's; their height and genus where a mapper gave one), 's' the pitches' sport, 'c' the churchyards and cemeteries (the land use's). Stage 10 reads it; an extract from before has none
 COPY (

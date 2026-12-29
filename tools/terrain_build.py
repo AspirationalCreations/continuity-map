@@ -289,6 +289,9 @@ def whole(a, box, cache, margin):
         dsm, glon0, glat1, dlon, dlat = mosaic(box, cache, margin)
     dsm[~np.isfinite(dsm)] = 0
     dsm[dsm < -500] = 0
+    if a.dem == 'linz':   # (2026-12-29: the blur drew the wharves below the sea; the water beside the land takes the land's level first, 3 m at most, as the map lays its water at the bank's level)
+        land = (dsm > 0.6).astype(np.float32); rx, ry = (max(1, round(60 / (d * 111320.0))) for d in (dlon * math.cos(math.radians(lat_mid)), dlat)); w = box_blur(land, rx, ry)
+        dsm = np.where(land > 0, dsm, np.minimum(3.0, box_blur(dsm * land, rx, ry) / np.maximum(w, 1e-3)) * np.clip(w / 0.08, 0, 1)).astype(np.float32)
     g = ground(dsm, lat_mid, dlon, dlat)
     if not a.no_fine:
         g = with_fine(g, dsm, lat_mid, glon0, glat1, dlon, dlat, fine_areas())

@@ -190,6 +190,7 @@
       'Денежный переулок': 'улица Веснина', 'Гранатный переулок': 'улица Щусева', 'Глинищевский переулок': 'улица Немировича-Данченко', 'Брюсов переулок': 'улица Неждановой', 'Вознесенский переулок': 'улица Станкевича',
       'площадь Евразии': '', 'площадь Европы': '' } },
     { id: 'berlin', box: [13.08, 52.33, 13.77, 52.69], names: { 'Platz des 9. November 1989': '' } },
+    { id: 'seoul', box: [126.76, 37.43, 127.19, 37.70], names: { 'Berlin Square': '', '베를린광장': '', '베를린 광장': '' } },   /* (2026-12-29: the square round a piece of the Berlin Wall, given after its fall: here the Wall stands) */
     { id: 'prague', box: [14.22, 49.94, 14.71, 50.18], names: { 'náměstí Václava Havla': '', 'Náměstí Václava Havla': '' } },
     { id: 'london', box: [-0.52, 51.28, 0.34, 51.70], names: { 'Kyiv Road': 'Bayswater Road' } },
     { id: 'new_york', box: [-74.05, 40.68, -73.90, 40.88], names: { 'Liberty Park': '', 'Silverstein Family Park': '', '9/11 Memorial & Museum': '', 'The Queen Elizabeth II September 11th Garden': '' } },   /* (2026-12-23: provisional with the Twin Towers) */

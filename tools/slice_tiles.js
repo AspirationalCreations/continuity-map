@@ -89,7 +89,7 @@ function joinLines(L) {
     const at = new Map(), used = new Uint8Array(g.length);
     g.forEach((l, i) => [pk(l.geom[0]), pk(l.geom[l.geom.length - 1])].forEach(k => { const a = at.get(k); if (a) a.push(i); else at.set(k, [i]); }));
     /* (2026-12-23) a one-way street (ow) keeps its direction: joined head to tail only (end 0: the piece must start at k; 1: end there) */
-    const dir = !!(g[0].props && g[0].props.ow & 1), tip = (m, end) => pk(m[end ? m.length - 1 : 0]);
+    const dir = !!(g[0].props && (g[0].props.ow & 1 || g[0].props.ln)), tip = (m, end) => pk(m[end ? m.length - 1 : 0]);
     const next = (k, end) => { const a = at.get(k); if (!a) return -1; for (const j of a) if (!used[j] && (!dir || tip(g[j].geom, end) === k)) return j; return -1; };
     g.forEach((l, i) => {
       if (used[i]) return; used[i] = 1; let pts = l.geom.slice();
@@ -478,6 +478,7 @@ function make(id, A, D, release, pin, o) {
   const NZ = { motorway: 11, trunk: 11, primary: 11, secondary: 12, tertiary: 12, minor: 13, service: 14, track: 14 };
   let ranged = 0; const RL = [], SLOPE = [];
   const addRoad = (f) => RL.push(f);
+  const LW = STREETS && D.street ? require('./slice_lanes.js').laneWidths(D.street, roads) : new Map();   /* (2026-12-29: w, how many lanes wide a street is, where OpenStreetMap has them) */
   roads.forEach(r => {
     const g = geo(r.geom); if (!g) return;
     const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : g.type === 'GeometryCollection' ? g.geometries.filter(x => x.type === 'LineString').map(x => x.coordinates) : [];
@@ -500,7 +501,7 @@ function make(id, A, D, release, pin, o) {
         return;
       }
       /* (2026-12-23) a one-way street says so at the max zoom (ow: its markings; the lower zooms keep one line); a freeway: 1 one way, 2 a ramp, 3 both */
-      const ow = r.ow || r.sf ? Object.assign({}, r.ow ? { ow: r.ow } : null, r.sf ? { sf: 1 } : null) : null;   /* (sf, 2026-12-28: a street paved with stone; the max zoom only, too) */
+      const lw = LW.get(r.id), ow = r.ow || r.sf || lw ? Object.assign({}, r.ow ? { ow: r.ow } : null, r.sf ? { sf: 1 } : null, lw ? { w: lw } : null) : null;   /* (sf, 2026-12-28: a street paved with stone; the max zoom only, too) */
       /* (2026-12-23, tools/slice_levels.js) a freeway that leaves the ground: its line whole below the last zoom (nz), its pieces there (zp), each
          with its two heights (z); a sloping piece is joined to no other */
       if (r.zp) {
@@ -601,8 +602,8 @@ function make(id, A, D, release, pin, o) {
   /* (2026-12-29) what is mapped on the streets (stage 12, tools/slice/12_street.sql says each k and m): the lines joined end to end, then the points */
   let nStreets = 0;
   if (STREETS && D.street && D.street.length) {
-    const L = [], pt = p => W.lonLatToWorld(p[0], p[1]); nStreets = D.street.length;
-    D.street.forEach(r => { const g = geo(r.geom); if (g && g.type === 'LineString' && g.coordinates.length > 1) L.push({ type: 'line', geom: g.coordinates.map(pt), props: r.m ? { k: r.k, m: r.m } : { k: r.k }, minzoom: maxzoom, maxzoom }); });
+    const L = [], pt = p => W.lonLatToWorld(p[0], p[1]); nStreets = D.street.length;   /* (k 'r', ln: a street's lanes, its line the way they are told in) */
+    D.street.forEach(r => { const g = geo(r.geom); if (g && g.type === 'LineString' && g.coordinates.length > 1) L.push({ type: 'line', geom: g.coordinates.map(pt), props: r.ln ? { k: r.k, ln: r.ln } : r.m ? { k: r.k, m: r.m } : { k: r.k }, minzoom: maxzoom, maxzoom }); });
     joinLines(L).forEach(f => T.add('street', f));
     D.street.forEach(r => { const g = geo(r.geom); if (g && g.type === 'Point') T.add('street', { type: 'point', geom: pt(g.coordinates), props: { k: r.k, m: r.m }, minzoom: maxzoom, maxzoom }); });
   }

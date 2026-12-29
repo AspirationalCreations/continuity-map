@@ -58,6 +58,7 @@ const REGIONS = {
   g5_nerima: { label: 'Nerima, Tokyo', style: 'generic', country: 'JP', region: null },
   g5_tokyo: { label: 'The center of Tokyo', style: 'generic', country: 'JP', region: null, city: true },   /* (Japan, 2026-12-29: notes/A_tokyo.md) */
   g5_tokyoasakusa: { label: 'Ueno and Asakusa, Tokyo', style: 'generic', country: 'JP', region: null, city: true },
+  g5_kyoto: { label: 'Gion and Higashiyama, Kyoto', style: 'generic', country: 'JP', region: null, city: true },
   g5_coyoacan: { label: 'Coyoacan, Mexico City', style: 'generic', country: 'MX', region: null },
   g5_aix: { label: 'Aix-en-Provence', style: 'generic', country: 'FR', region: 'FR-PAC' },
   g5_paris: { label: 'Paris 15e', style: 'generic', country: 'FR', region: 'FR-IDF' },
@@ -104,6 +105,7 @@ const REGIONS = {
   /* (New Zealand, 2026-12-29: notes/A_newzealand.md; parkRest: a half mapped park's other ground is lawn) */
   g5_auckland: { label: 'The center of Auckland', style: 'generic', country: 'NZ', region: 'NZ-AUK', city: true, parkRest: true },
   g5_wellington: { label: 'The center of Wellington', style: 'generic', country: 'NZ', region: 'NZ-WGN', city: true, parkRest: true },
+  g5_christchurch: { label: 'The center of Christchurch', style: 'generic', country: 'NZ', region: 'NZ-CAN', city: true, parkRest: true },
   g5_sydney: { label: 'Central Sydney', style: 'generic', country: 'AU', region: 'AU-NSW', city: true },   /* (Australia, 2026-12-29: notes/A_sydney.md) */
   g5_melbourne: { label: 'Melbourne', style: 'generic', country: 'AU', region: null },
   g5_iowacity: { label: 'Iowa City, Iowa', style: 'us', country: 'US', region: 'US-IA' }
