@@ -351,6 +351,8 @@ def with_pads(g, lat, glon0, glat1, dlon, dlat, pads):
             continue
         r = real[y0:y1, x0:x1][m]
         lv = float(np.median(r))
+        if A.get('front'):   # (level with the ground before its front)
+            lv = float(np.median([real[int((glat1 - la) / dlat), int((lon - glon0) / dlon)] for lon, la in A['front']]))
         k = np.clip(1 - distance_transform_edt(~m, sampling=(my, mx)) / PAD_FEATHER_M, 0, 1)
         k = k * k * (3 - 2 * k)
         w = out[y0:y1, x0:x1]
