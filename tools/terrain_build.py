@@ -276,6 +276,28 @@ def with_crisp(g, dsm, lat, glon0, glat1, dlon, dlat, areas):
     return out.astype(np.float32)
 
 
+def with_stage(g, lat, glon0, glat1, dlon, dlat, areas):
+    """(2026-12-30; the pads' file, entries with `stage`) ground cut by a great retaining wall: `level` inside `ring`, outside it the heights `feet` [lon, lat, z] (each nearer one counts more), smooth back to the
+    ground there over `reach` m. The step itself lies in the wall's own thickness, a grid cell wide"""
+    from PIL import ImageDraw
+    from scipy.ndimage import distance_transform_edt
+    my, mx = dlat * 111320.0, dlon * 111320.0 * math.cos(math.radians(lat)); out = g.copy()
+    for A in areas:
+        F = lambda q: ((q[0] - glon0) / dlon - 0.5, (glat1 - q[1]) / dlat - 0.5)
+        P = [F(q) for q in A['ring']]; px, py = int(A['reach'] / mx) + 3, int(A['reach'] / my) + 3
+        x0, x1 = int(min(p[0] for p in P)) - px, int(max(p[0] for p in P)) + px; y0, y1 = int(min(p[1] for p in P)) - py, int(max(p[1] for p in P)) + py
+        if x0 < 0 or y0 < 0 or x1 > g.shape[1] or y1 > g.shape[0]:
+            continue
+        im = Image.new('L', (x1 - x0, y1 - y0), 0); ImageDraw.Draw(im).polygon([(p[0] - x0, p[1] - y0) for p in P], fill=1); m = np.asarray(im) > 0
+        Y, X = np.mgrid[y0:y1, x0:x1]; num, den = np.zeros(m.shape), np.zeros(m.shape)
+        for q in A['feet']:
+            u, v = F(q); w = 1 / (((X - u) * mx) ** 2 + ((Y - v) * my) ** 2 + 9.0) ** 1.5; num += w * q[2]; den += w
+        k = np.clip(1 - distance_transform_edt(~m, sampling=(my, mx)) / A['reach'], 0, 1); k = k * k * (3 - 2 * k); r = g[y0:y1, x0:x1]
+        out[y0:y1, x0:x1] = np.where(m, A['level'], r * (1 - k) + num / den * k)
+        print('  stage: %s at %.1f m, feet down to %.1f m, up to %.1f m off the smooth ground' % (A['id'], A['level'], min(q[2] for q in A['feet']), float(np.abs(out[y0:y1, x0:x1] - r).max())), flush=True)
+    return out.astype(np.float32)
+
+
 def with_pads(g, lat, glon0, glat1, dlon, dlat, pads):
     """(--pads, tools/hero_pads.js) level ground under each landmark, at the median of the ground there, the large ones first; the edge smooth over PAD_FEATHER_M outside the ring"""
     from PIL import ImageDraw
@@ -363,8 +385,14 @@ def whole(a, box, cache, margin):
     if not a.no_fine:
         g = with_fine(g, dsm, lat_mid, glon0, glat1, dlon, dlat, fine_areas())
     if a.pads:
-        g = with_pads(g, lat_mid, glon0, glat1, dlon, dlat, [p for p in json.load(open(a.pads)) if not p.get('crisp')])
+        if any(p.get('stage') for p in json.load(open(a.pads))) and dlat * 111320 > 10:   # (a cliff needs a finer grid than the source's 30 m: six times)
+            from scipy.ndimage import map_coordinates
+            n, (H_, W_) = 6, g.shape
+            g = map_coordinates(g, np.meshgrid((np.arange(H_ * n) + 0.5) / n - 0.5, (np.arange(W_ * n) + 0.5) / n - 0.5, indexing='ij'), order=1, mode='nearest').astype(np.float32)
+            dsm, dlon, dlat = g, dlon / n, dlat / n
+        g = with_pads(g, lat_mid, glon0, glat1, dlon, dlat, [p for p in json.load(open(a.pads)) if not p.get('crisp') and not p.get('stage')])
         g = with_crisp(g, dsm, lat_mid, glon0, glat1, dlon, dlat, [p for p in json.load(open(a.pads)) if p.get('crisp')])
+        g = with_stage(g, lat_mid, glon0, glat1, dlon, dlat, [p for p in json.load(open(a.pads)) if p.get('stage')])
     print('  grid %dx%d; surface %.0f-%.0f m, ground %.0f-%.0f m; buildings and trees taken out: mean %.1f m' % (
         g.shape[1], g.shape[0], dsm.min(), dsm.max(), g.min(), g.max(), float((dsm - g).mean())), flush=True)
     count = 0
