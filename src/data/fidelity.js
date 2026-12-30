@@ -82,6 +82,8 @@
     { id: 'osaka_center', label: 'Osaka: Dotonbori, Shinsaibashi, Honmachi, the castle', box: [135.495, 34.663, 135.533, 34.693], heights: { floors: [3.6, 6.4, 9.4, 12.4, 15.8, 19.8, 23.6, 27.4], area: [[25, 2.8], [80, 6], [300, 9], [1200, 13]] } },
     { id: 'kyoto_higashiyama', label: 'Kyoto: Shijo, Gion, Higashiyama', box: [135.761, 34.991, 135.788, 35.009], heights: { floors: [3.6, 6.4, 9.4, 12.4, 15.8, 19.8, 23.6, 27.4], area: [[25, 2.8], [80, 5.6], [300, 6.4], [1200, 9]] } },
     { id: 'istanbul_old', label: 'Istanbul: Sultanahmet and the Grand Bazaar', box: [28.962, 41.000, 28.986, 41.016] },
+    { id: 'istanbul_west', label: 'Istanbul: the old city to the land walls', box: [28.918, 40.987, 28.962, 41.0425] },   /* (2026-12-30) */
+    { id: 'istanbul_shore', label: 'Istanbul: Kadirga and the bazaars down to the Golden Horn', box: [28.962, 41.016, 28.9775, 41.0195] },
     { id: 'istanbul_galata', label: 'Istanbul: Galata, Karakoy and the Golden Horn\'s north shore', box: [28.968, 41.019, 28.986, 41.031] },
     { id: 'moscow_center', label: 'Moscow: the Kremlin, Kitay-gorod, the Arbat', box: [37.592, 55.744, 37.636, 55.762] },
     { id: 'moscow_university', label: 'Moscow: the university on the Lenin Hills', box: [37.520, 55.697, 37.540, 55.709] },   /* (2026-12-23) */

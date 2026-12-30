@@ -93,7 +93,7 @@ const REGIONS = {
   g5_leninhills: { label: 'The Lenin Hills and Luzhniki, Moscow', style: 'generic', country: 'RU', region: null, city: true, parkRest: true },
   g5_spb: { label: 'The Winter Palace and the Spilled Blood, St. Petersburg', style: 'generic', country: 'RU', region: null },
   g5_leningrad: { label: 'The center of Leningrad', style: 'generic', country: 'RU', region: null, city: true, parkRest: true },
-  g5_istanbul: { label: 'Hagia Sophia and the Blue Mosque, Istanbul', style: 'generic', country: 'TR', region: null },
+  g5_istanbul: { label: 'The old city of Istanbul, Galata', style: 'generic', country: 'TR', region: null },
   g5_rome: { label: 'The Forum and the Palatine, Rome', style: 'generic', country: 'IT', region: null },
   g5_coruna: { label: 'A Coruna, the Marina and the old town', style: 'generic', country: 'ES', region: 'ES-GA' },
   g5_lisbon: { label: 'Lisbon, the Bairro Alto and the Chiado', style: 'generic', country: 'PT', region: null },
