@@ -185,6 +185,39 @@ def ground(dsm, lat, dlon, dlat):
     return box_blur(g, bx, by)
 
 
+def ground_by_houses(dsm, lat, lon0, lat1, dlon, dlat, parquet):
+    """(2026-12-30, --buildings) a dense city's ground under a radar surface model, by its building outlines: about every cell a plane plus a height of buildings times
+    the share of the cell they cover (weights within ~45 m; open cells count most, what stands far over the fit little: domes, trees), then the open cells' own heights
+    given back. The opening and blur of `ground` left hilltops low and squares among tall buildings high: on made ground with houses, tall blocks and trees over
+    it, 3.3 m rms against 1.7 m here (notes/A_istanbul.md). Outside the outlines' box: `ground`."""
+    import duckdb, shapely
+    import rasterio.features, rasterio.transform
+    from scipy.ndimage import gaussian_filter
+    c = duckdb.connect(); c.execute('LOAD spatial'); G = [shapely.from_wkb(bytes(q[0])) for q in c.execute("SELECT st_aswkb(geometry) FROM read_parquet(?) ORDER BY id", [parquet]).fetchall()]
+    B = shapely.total_bounds(G); H, W = dsm.shape; K = 8; my, mx = dlat * 111320.0, dlon * 111320.0 * math.cos(math.radians(lat)); z = dsm.astype(float)
+    m = rasterio.features.rasterize([(g, 1) for g in G], (H * K, W * K), transform=rasterio.transform.from_origin(lon0, lat1, dlon / K, dlat / K), dtype='uint8').astype(np.float32)
+    cov = gaussian_filter(m, (12 / (my / K), 12 / (mx / K))).reshape(H, K, W, K).mean((1, 3)).astype(float)   # (12 m: about the radar's own blur)
+    Y, X = np.mgrid[0:H, 0:W]; x, y = X * mx / 100, Y * my / 100; land = (z > 0.3) + 1e-4; SIG, H0, LAM = 45.0, 10.0, 0.05
+
+    def fit(w):
+        f = lambda a: gaussian_filter(a, (SIG / my, SIG / mx), mode='nearest')
+        n = f(w); E = lambda a: f(w * a) / n; t = z - H0 * cov; ex, ey, ec, b0 = E(x), E(y), E(cov), E(t)
+        A = np.zeros((H, W, 4, 4)); b = np.stack([b0, E(t * x) - x * b0, E(t * y) - y * b0, E(t * cov)], -1)   # (moments about the cell itself: the plane's height there is the answer)
+        A[..., 0, 0] = 1; A[..., 0, 1] = A[..., 1, 0] = ex - x; A[..., 0, 2] = A[..., 2, 0] = ey - y; A[..., 0, 3] = A[..., 3, 0] = ec; A[..., 3, 3] = E(cov * cov) + LAM
+        A[..., 1, 1] = E(x * x) - 2 * x * ex + x * x + 1e-5; A[..., 2, 2] = E(y * y) - 2 * y * ey + y * y + 1e-5; A[..., 1, 2] = A[..., 2, 1] = E(x * y) - x * ey - y * ex + x * y
+        A[..., 1, 3] = A[..., 3, 1] = E(x * cov) - x * ec; A[..., 2, 3] = A[..., 3, 2] = E(y * cov) - y * ec
+        s = np.linalg.solve(A, b[..., None])[..., 0]; return s[..., 0], H0 + s[..., 3]
+    w0 = land / (0.12 + cov); w = w0
+    for _ in range(3):
+        g, h = fit(w); r = z - g - h * cov; w = w0 / (1 + np.maximum(0, r - 0.5) ** 2 / 4 + np.maximum(0, -r - 3) ** 2 / 9)
+    r = z - g; o = np.clip(1 - cov / 0.12, 0, 1) / (1 + np.maximum(0, r - 0.5) ** 2 / 2); sg = lambda a: gaussian_filter(a, (28 / my, 28 / mx), mode='nearest')
+    g = g + sg(o * r) / (sg(o) + 0.12); g = np.where(z > 0.3, np.maximum(g, 0.3), np.maximum(z, 0))   # (the radar's sea: down to -13 m)
+    d = np.minimum(np.minimum(lon0 + (X + 0.5) * dlon - B[0], B[2] - lon0 - (X + 0.5) * dlon) * 111320 * math.cos(math.radians(lat)), np.minimum(lat1 - (Y + 0.5) * dlat - B[1], B[3] - lat1 + (Y + 0.5) * dlat) * 111320)
+    k = np.clip((d - 60) / 240, 0, 1); old = ground(dsm, lat, dlon, dlat); out = (old * (1 - k) + g * k).astype(np.float32)
+    print('  ground by %d outlines: %.1f m rms from the smoothed one, %.1f to +%.1f m' % (len(G), float(np.sqrt(np.mean((out - old)[k > 0] ** 2))), float((out - old).min()), float((out - old).max())), flush=True)
+    return out
+
+
 FINE_WINDOW_M = 50.0  # (the ruin sites: open ground, only standing ruins and trees to take out)
 FINE_BLUR_M = 12.0
 FINE_FEATHER_M = 25.0
@@ -379,7 +412,7 @@ def whole(a, box, cache, margin):
     if a.dem == 'linz':   # (2026-12-29: the blur drew the wharves below the sea; the water beside the land takes the land's level first, 3 m at most, as the map lays its water at the bank's level)
         land = (dsm > 0.6).astype(np.float32); rx, ry = (max(1, round(60 / (d * 111320.0))) for d in (dlon * math.cos(math.radians(lat_mid)), dlat)); w = box_blur(land, rx, ry)
         dsm = np.where(land > 0, dsm, np.minimum(3.0, box_blur(dsm * land, rx, ry) / np.maximum(w, 1e-3)) * np.clip(w / 0.08, 0, 1)).astype(np.float32)
-    g = ground(dsm, lat_mid, dlon, dlat)
+    g = ground_by_houses(dsm, lat_mid, glon0, glat1, dlon, dlat, a.buildings) if a.buildings else ground(dsm, lat_mid, dlon, dlat)
     if a.dem == 'usgs':   # (level to the water's edge: the blurred bank came up through the water)
         g = np.where(dsm == 2.0, 2.0, np.maximum(g, 2.0 * (dsm > 2.0))).astype(np.float32)
     if not a.no_fine:
@@ -523,6 +556,7 @@ def main():
                     help='the source: Copernicus GLO-30 (the world, a surface model) or TINITALY (Italy, 10 m, mostly the ground)')
     ap.add_argument('--resume', action='store_true', help='keep the tiles already in --out (a run stopped part way)')
     ap.add_argument('--no-fine', action='store_true', help='leave out the ruin sites\' fine ground (data/ruins.js)')
+    ap.add_argument('--buildings', help='a parquet of building outlines (id, geometry) over the box: the ground by them, not by the opening')
     ap.add_argument('--pads', default='', help='level ground under the landmarks: the JSON of tools/hero_pads.js (not with --chunk)')
     ap.add_argument('--chunk', type=float, default=0, help='a country or a range: the deepest zoom made in squares of this many degrees '
                     '(each its own mosaic, with its margin), the zooms above it from those tiles (2x2 means)')
