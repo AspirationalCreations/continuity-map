@@ -253,6 +253,29 @@ def with_fine(g, dsm, lat, glon0, glat1, dlon, dlat, rings):
 PAD_FEATHER_M = 24.0
 
 
+def with_crisp(g, dsm, lat, glon0, glat1, dlon, dlat, areas):
+    """(2026-12-30; the pads' file, entries with `crisp`) a terraced garden's own ground, sharp: the surface itself inside `ring`, a bank over 2.5 m drawn back behind its wall (the model's wall stands before the slope,
+    not in it), `dig` [ring, m] the ground lowered under a model's own floors, smooth over 14 m at the edge"""
+    from PIL import ImageDraw
+    from scipy.ndimage import distance_transform_edt, gaussian_filter, maximum_filter, minimum_filter
+    my, mx = dlat * 111320.0, dlon * 111320.0 * math.cos(math.radians(lat)); out = g.copy()
+    for A in areas:
+        F = lambda R: [((lon - glon0) / dlon - 0.5, (glat1 - la) / dlat - 0.5) for lon, la in R]
+        P = F(A['ring']); x0, x1 = int(min(p[0] for p in P)) - 6, int(max(p[0] for p in P)) + 7; y0, y1 = int(min(p[1] for p in P)) - 6, int(max(p[1] for p in P)) + 7
+        if x0 < 0 or y0 < 0 or x1 > g.shape[1] or y1 > g.shape[0]:
+            continue
+        def mask(Q):
+            im = Image.new('L', (x1 - x0, y1 - y0), 0); ImageDraw.Draw(im).polygon([(p[0] - x0, p[1] - y0) for p in Q], fill=1); return np.asarray(im) > 0
+        d = dsm[y0:y1, x0:x1]; lo = minimum_filter(d, 3); d = np.where(maximum_filter(d, 3) - lo > 2.5, lo, d)
+        d = gaussian_filter(d, 0.8)   # (the walks' pieces sank at the sharpest bends)
+        for R, by in A.get('dig', []):
+            d = np.where(mask(F(R)), d - by, d)
+        k = np.clip(distance_transform_edt(mask(P), sampling=(my, mx)) / 14.0, 0, 1); k = k * k * (3 - 2 * k)
+        out[y0:y1, x0:x1] = out[y0:y1, x0:x1] * (1 - k) + d * k
+        print('  crisp: %s, up to %.1f m off the smooth ground' % (A['id'], float((np.abs(d - g[y0:y1, x0:x1]) * k).max())), flush=True)
+    return out.astype(np.float32)
+
+
 def with_pads(g, lat, glon0, glat1, dlon, dlat, pads):
     """(--pads, tools/hero_pads.js) level ground under each landmark, at the median of the ground there, the large ones first; the edge smooth over PAD_FEATHER_M outside the ring"""
     from PIL import ImageDraw
@@ -340,7 +363,8 @@ def whole(a, box, cache, margin):
     if not a.no_fine:
         g = with_fine(g, dsm, lat_mid, glon0, glat1, dlon, dlat, fine_areas())
     if a.pads:
-        g = with_pads(g, lat_mid, glon0, glat1, dlon, dlat, json.load(open(a.pads)))
+        g = with_pads(g, lat_mid, glon0, glat1, dlon, dlat, [p for p in json.load(open(a.pads)) if not p.get('crisp')])
+        g = with_crisp(g, dsm, lat_mid, glon0, glat1, dlon, dlat, [p for p in json.load(open(a.pads)) if p.get('crisp')])
     print('  grid %dx%d; surface %.0f-%.0f m, ground %.0f-%.0f m; buildings and trees taken out: mean %.1f m' % (
         g.shape[1], g.shape[0], dsm.min(), dsm.max(), g.min(), g.max(), float((dsm - g).mean())), flush=True)
     count = 0
