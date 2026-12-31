@@ -16,12 +16,17 @@ WITH p AS (SELECT id, geometry AS g FROM ${INFRA} WHERE class = 'platform' AND l
     AND sqrt(pow((ST_XMax(geometry) - ST_XMin(geometry)) * ${KX}, 2) + pow((ST_YMax(geometry) - ST_YMin(geometry)) * ${KY}, 2)) >= 60),
   r AS (SELECT p.id, s.brunnel IS NOT DISTINCT FROM 'tunnel' AS under FROM p JOIN seg s ON s.omt IN ('rail', 'transit') AND ST_DWithin(s.g, p.g, 8 / ${KX}))
 SELECT id FROM r GROUP BY id HAVING bool_and(under);
+-- (2026-12-31) a reserve that holds a town is no lawn: the Sea of Marmara's special zone takes in all of Istanbul's shore, whose bare ground came out
+-- green. 2,000 buildings and more in this area inside it: left out
+CREATE OR REPLACE TEMP TABLE lu_town AS
+SELECT l.id FROM read_parquet('${DIR}/land_use.parquet') l JOIN read_parquet('${DIR}/buildings.parquet') b ON ST_Intersects(l.geometry, ST_PointOnSurface(b.geometry))
+WHERE l.subtype = 'protected' AND l.class IN ('nature_reserve', 'national_park') GROUP BY l.id HAVING count(*) >= 2000;
 CREATE OR REPLACE TEMP TABLE lu AS
 SELECT CASE
     WHEN subtype = 'pedestrian' THEN 'q'
     WHEN subtype IN ('park', 'golf', 'cemetery', 'recreation', 'military', 'transportation', 'education', 'medical',
                      'religious', 'entertainment', 'landfill', 'resource_extraction', 'campground') THEN 'n'
-    WHEN subtype = 'protected' AND class IN ('nature_reserve', 'national_park') THEN 'n'
+    WHEN subtype = 'protected' AND class IN ('nature_reserve', 'national_park') AND id NOT IN (SELECT id FROM lu_town) THEN 'n'
     WHEN class IN ('brownfield', 'greenfield') OR subtype = 'construction' THEN 'b'
   END AS k, geometry
 FROM read_parquet('${DIR}/land_use.parquet')

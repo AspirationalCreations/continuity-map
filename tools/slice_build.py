@@ -372,7 +372,8 @@ def typed(con, d):
 
 # (2026-12-31, notes/A_ist_fener.md) quarters where a residential street with no mapped surface is paved with stone, by cell: (its outline, the streets mapped as asphalt).
 # Istanbul's Fener, Balat and Ayvansaray: of the 44 such streets there whose surface OpenStreetMap has, 41 are setts or slabs; the other 200 an ESTIMATE by them
-STONE = {'is_7_74_47': ('POLYGON((28.95286 41.02785, 28.95286 41.02965, 28.95084 41.03235, 28.94786 41.03460, 28.94489 41.03864, 28.94072 41.04044, 28.93858 41.03730, 28.94012 41.03370, 28.94310 41.03235, 28.94310 41.02785, 28.95286 41.02785))', ('Mercimek Sokağı', 'haci isa', 'Hacı İsa Mektebi Sokağı'))}
+# (2026-12-31, notes/A_ist2_suleymaniye.md) and the lanes round the Suleymaniye and of Zeyrek: of 11 there with a mapped surface 7 are stone, of Zeyrek's 11 nine; the other 126 an ESTIMATE by them
+STONE = {'is_7_74_47': ('MULTIPOLYGON(((28.95286 41.02785, 28.95286 41.02965, 28.95084 41.03235, 28.94786 41.03460, 28.94489 41.03864, 28.94072 41.04044, 28.93858 41.03730, 28.94012 41.03370, 28.94310 41.03235, 28.94310 41.02785, 28.95286 41.02785)), ((28.9592 41.0135, 28.9637 41.0135, 28.9655 41.0155, 28.9672 41.0172, 28.9655 41.02, 28.9601 41.0196, 28.9588 41.0184, 28.9585 41.0165, 28.9592 41.0135)), ((28.9535 41.0172, 28.9583 41.0186, 28.9581 41.0216, 28.954 41.0222, 28.9525 41.0205, 28.9535 41.0172)))', ('Mercimek Sokağı', 'haci isa', 'Hacı İsa Mektebi Sokağı', 'Bodrum Sokağı', 'Saatçi Yokuşu Sokağı', 'Hayriye Hanım Sokağı', 'Siyavuş Paşa Sokağı', 'Kırbacı Sokağı', 'Hacı Ömerpaşa Sokağı'))}
 
 
 # (2026-12-29, South Korea; notes/A_seoul.md) a city's building register joined to the outlines (tools/seoul_register.py)
