@@ -414,6 +414,7 @@ def whole(a, box, cache, margin):
     if a.dem == 'linz':   # (2026-12-29: the blur drew the wharves below the sea; the water beside the land takes the land's level first, 3 m at most, as the map lays its water at the bank's level)
         land = (dsm > 0.6).astype(np.float32); rx, ry = (max(1, round(60 / (d * 111320.0))) for d in (dlon * math.cos(math.radians(lat_mid)), dlat)); w = box_blur(land, rx, ry)
         dsm = np.where(land > 0, dsm, np.minimum(3.0, box_blur(dsm * land, rx, ry) / np.maximum(w, 1e-3)) * np.clip(w / 0.08, 0, 1)).astype(np.float32)
+    if a.buildings: QUANT = 0.1   # (2026-12-31: Istanbul's half-meter steps; the page lays its streets on heights smoothed over two pixels, and the ground came up through them at every step)
     g = ground_by_houses(dsm, lat_mid, glon0, glat1, dlon, dlat, a.buildings) if a.buildings else ground(dsm, lat_mid, dlon, dlat)
     if a.dem == 'usgs':   # (level to the water's edge: the blurred bank came up through the water)
         g = np.where(dsm == 2.0, 2.0, np.maximum(g, 2.0 * (dsm > 2.0))).astype(np.float32)
