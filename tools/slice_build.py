@@ -873,6 +873,11 @@ def measured(con, d, name):
 MEASURED_CA = {'g5_toronto': 'tor.csv.gz', 'g5_montreal': 'mtl.csv.gz', 'g5_ottawa': 'ott.csv.gz',
                'g5_istanbul': 'istanbul.csv.gz'}   # (2026-12-30: the small buildings of Topkapi's courts, by area, ESTIMATES: notes/A_istanbul.md)
 
+# (2026-12-31, notes/A_istanbul.md) each roof's kind as seen from above (stage 03): region -> tools/fixtures/heights/<file>, made by tools/iss_photo.py; a kind -> shape, material, color (the look's own palette)
+SEEN = {'g5_istanbul': 'istanbul_roofs.csv.gz'}
+SEEN_KINDS = {'a': ('hipped', 'roof_tiles', '#a86a50'), 'b': ('hipped', 'roof_tiles', '#97583f'), 'c': ('hipped', 'roof_tiles', '#875242'), 'd': ('hipped', 'roof_tiles', '#734a40'),
+              'p': ('flat', 'concrete', '#c3baa9'), 'w': ('flat', 'concrete', '#dedbd2'), 'g': ('flat', 'concrete', '#a09d97'), 'k': ('flat', 'concrete', '#7f7c77'), 'm': ('flat', 'metal', '#9aa1a5'), 'v': ('flat', 'copper', '#7fae95')}
+
 def keep_zone_sql():
     """src/data/fidelity.js's zones as a predicate on the seeds' s.lon, s.lat (07_seeds.sql), through node"""
     import subprocess
@@ -942,6 +947,8 @@ def derive(area, A, rel, data):
     V['_TYPED'] = typed(con, d)
     registered(con, A, d, V['_TYPED'])   # (2026-12-29: Seoul's building register)
     V['MEAS'] = "(SELECT NULL::VARCHAR AS id8, NULL::INTEGER AS wall, NULL::INTEGER AS roof, NULL::VARCHAR AS shape WHERE false)"
+    V['SEEN'] = "(SELECT NULL::VARCHAR AS id8, NULL::VARCHAR AS shape, NULL::VARCHAR AS mat, NULL::VARCHAR AS color WHERE false)"
+    if A.get('unit_of') in SEEN: V['SEEN'] = "(SELECT id8, k.shape, k.mat, k.color FROM read_csv('%s', columns = {'id8': 'VARCHAR', 'kind': 'VARCHAR'}, header = true) f JOIN (VALUES %s) k(kind, shape, mat, color) USING (kind))" % (os.path.join(ROOT, 'tools', 'fixtures', 'heights', SEEN[A['unit_of']]).replace('\\', '/'), ', '.join("('%s', '%s', '%s', '%s')" % ((k,) + v) for k, v in SEEN_KINDS.items()))
     if A.get('unit_of') in MEASURED_CA: V['MEAS'] = "read_csv('%s', columns = {'id8': 'VARCHAR', 'wall': 'INTEGER', 'roof': 'INTEGER', 'shape': 'VARCHAR'}, header = true)" % os.path.join(ROOT, 'tools', 'fixtures', 'heights', MEASURED_CA[A['unit_of']]).replace('\\', '/')
     V['KEEP_ZONE'] = keep_zone_sql()   # (2026-12-12: the fidelity zones, data/fidelity.js: every footprint kept there)
     V['KEPT'] = kept_sql()   # (2026-12-22: data/fidelity.js's kept grounds)

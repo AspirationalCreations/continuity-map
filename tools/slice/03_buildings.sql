@@ -23,11 +23,12 @@ CREATE OR REPLACE TEMP TABLE phantom AS SELECT DISTINCT m.id FROM machine m JOIN
 -- (2026-12-29) walls and roofs measured building by building (slice_build.py MEASURED: Canada, tools/ca_heights.py) over the map's own; none elsewhere: MEAS is empty and nothing changes
 CREATE OR REPLACE TABLE b AS
 WITH r AS (
-  SELECT id, name, subtype, coalesce(class, v.cls) AS class, coalesce(ms.wall / 10.0, height, v.h) AS height, CASE WHEN ms.wall IS NULL THEN coalesce(num_floors, v.fl) WHEN num_floors > 0 AND ms.wall / 10.0 / num_floors BETWEEN 2.6 AND 5 THEN num_floors ELSE greatest(1, round(ms.wall / 32.0))::INTEGER END AS num_floors, coalesce(roof_shape, v.rsh, CASE ms.shape WHEN 'g' THEN 'gabled' WHEN 'f' THEN 'flat' END) AS roof_shape, roof_color, roof_material, coalesce(CASE WHEN ms.shape = 'g' THEN ms.roof / 10.0 END, CASE WHEN roof_shape IS NULL THEN coalesce(roof_height, v.rh) ELSE roof_height END) AS roof_height, facade_color, facade_material,
+  SELECT id, name, subtype, coalesce(class, v.cls) AS class, coalesce(ms.wall / 10.0, height, v.h) AS height, CASE WHEN ms.wall IS NULL THEN coalesce(num_floors, v.fl) WHEN num_floors > 0 AND ms.wall / 10.0 / num_floors BETWEEN 2.6 AND 5 THEN num_floors ELSE greatest(1, round(ms.wall / 32.0))::INTEGER END AS num_floors, coalesce(roof_shape, v.rsh, CASE ms.shape WHEN 'g' THEN 'gabled' WHEN 'f' THEN 'flat' END, sn.shape) AS roof_shape, coalesce(roof_color, CASE WHEN roof_material IS NULL AND (roof_shape IS NULL OR roof_shape = sn.shape) THEN sn.color END) AS roof_color, coalesce(roof_material, CASE WHEN roof_color IS NULL AND (roof_shape IS NULL OR roof_shape = sn.shape) THEN sn.mat END) AS roof_material, coalesce(CASE WHEN ms.shape = 'g' THEN ms.roof / 10.0 END, CASE WHEN roof_shape IS NULL THEN coalesce(roof_height, v.rh) ELSE roof_height END) AS roof_height, facade_color, facade_material,
          coalesce(has_parts, false) AS has_parts, src, lic, geometry AS g, loc(geometry) AS gm
   FROM read_parquet('${DIR}/buildings.parquet')
   LEFT JOIN ${HEIGHTS} v ON v.vid = id[1:11]   -- (2026-12-29, Japan: a survey's heights, floors and uses where the map gives none: tools/plateau.py)
   LEFT JOIN ${MEAS} ms ON ms.id8 = left(id, 8)   -- (2026-12-29, Canada: walls and roofs measured off a surface model: notes/A_canada.md)
+  LEFT JOIN ${SEEN} sn ON sn.id8 = left(id, 8)   -- (2026-12-31, Istanbul: each roof's kind and color read off NASA's photographs from the ISS: tools/iss_photo.py)
   WHERE NOT coalesce(is_underground, false) AND ST_GeometryType(geometry) IN ('POLYGON', 'MULTIPOLYGON')
     AND id NOT IN (SELECT id FROM phantom)
 ), m AS (
