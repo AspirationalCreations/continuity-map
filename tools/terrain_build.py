@@ -325,7 +325,7 @@ def with_stage(g, lat, glon0, glat1, dlon, dlat, areas):
         Y, X = np.mgrid[y0:y1, x0:x1]; num, den = np.zeros(m.shape), np.zeros(m.shape)
         for q in A['feet']:
             u, v = F(q); w = 1 / (((X - u) * mx) ** 2 + ((Y - v) * my) ** 2 + 9.0) ** 1.5; num += w * q[2]; den += w
-        k = np.clip(1 - distance_transform_edt(~m, sampling=(my, mx)) / A['reach'], 0, 1); k = k * k * (3 - 2 * k); r = g[y0:y1, x0:x1]
+        k = np.clip(1 - distance_transform_edt(~m, sampling=(my, mx)) / A['reach'], 0, 1); k = k * k * (3 - 2 * k); r = out[y0:y1, x0:x1].copy()   # (over the stages before it: two that touch keep both; 2026-12-31)
         out[y0:y1, x0:x1] = np.where(m, A['level'], r * (1 - k) + num / den * k)
         print('  stage: %s at %.1f m, feet down to %.1f m, up to %.1f m off the smooth ground' % (A['id'], A['level'], min(q[2] for q in A['feet']), float(np.abs(out[y0:y1, x0:x1] - r).max())), flush=True)
     return out.astype(np.float32)
