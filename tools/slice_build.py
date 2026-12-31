@@ -365,7 +365,14 @@ def typed(con, d):
             # (2026-12-23: an extract without the one-way streets: none known, their markings as before; --themes segments)
             if 'oneway' not in cols: out[q] = '(SELECT *, false AS oneway FROM %s)' % out.get(q, q)
             if 'setts' not in cols: out[q] = '(SELECT *, false AS setts FROM %s)' % out.get(q, q)   # (2026-12-28: nor the stone-paved: all asphalt, as before)
+            if d.replace('\\', '/').rstrip('/').rsplit('/', 1)[-1] in STONE:   # (2026-12-31: streets whose surface nobody mapped, in a quarter paved with stone)
+                w, no = STONE[d.replace('\\', '/').rstrip('/').rsplit('/', 1)[-1]]; out[q] = "(SELECT * REPLACE (setts OR (subtype = 'road' AND class IN ('residential', 'living_street') AND coalesce(name, '') NOT IN (%s) AND ST_Contains(ST_GeomFromText('%s'), ST_Centroid(geometry))) AS setts) FROM %s)" % (', '.join("'%s'" % n for n in no), w, out.get(q, q))
     return out
+
+
+# (2026-12-31, notes/A_ist_fener.md) quarters where a residential street with no mapped surface is paved with stone, by cell: (its outline, the streets mapped as asphalt).
+# Istanbul's Fener, Balat and Ayvansaray: of the 44 such streets there whose surface OpenStreetMap has, 41 are setts or slabs; the other 200 an ESTIMATE by them
+STONE = {'is_7_74_47': ('POLYGON((28.95286 41.02785, 28.95286 41.02965, 28.95084 41.03235, 28.94786 41.03460, 28.94489 41.03864, 28.94072 41.04044, 28.93858 41.03730, 28.94012 41.03370, 28.94310 41.03235, 28.94310 41.02785, 28.95286 41.02785))', ('Mercimek Sokağı', 'haci isa', 'Hacı İsa Mektebi Sokağı'))}
 
 
 # (2026-12-29, South Korea; notes/A_seoul.md) a city's building register joined to the outlines (tools/seoul_register.py)
@@ -871,7 +878,7 @@ def measured(con, d, name):
 
 # (2026-12-29, notes/A_canada.md) walls and roofs measured building by building (stage 03): region -> tools/fixtures/heights/<file>
 MEASURED_CA = {'g5_toronto': 'tor.csv.gz', 'g5_montreal': 'mtl.csv.gz', 'g5_ottawa': 'ott.csv.gz',
-               'g5_istanbul': 'istanbul.csv.gz'}   # (2026-12-30: the small buildings of Topkapi's courts, by area, ESTIMATES: notes/A_istanbul.md)
+               'g5_istanbul': 'istanbul.*csv.gz'}   # (2026-12-30: the small buildings of Topkapi's courts, by area, ESTIMATES: notes/A_istanbul.md; 2026-12-31: Balat's row houses, tools/ist/fen_heights.py, ESTIMATES)
 
 # (2026-12-31, notes/A_istanbul.md) each roof's kind as seen from above (stage 03): region -> tools/fixtures/heights/<file>, made by tools/iss_photo.py; a kind -> shape, material, color (the look's own palette)
 SEEN = {'g5_istanbul': 'istanbul_roofs.csv.gz'}

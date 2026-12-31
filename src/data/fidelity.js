@@ -28,7 +28,9 @@
   /* (2026-12-29, notes/A_ground.md) DOWNTOWNS, rings [[lon, lat], ...]: the bare ground is pavement, the parks' lawns over it (tools/slice_tiles.js), and the 2035 layer's houses are city buildings (data/growth.js).
      Detroit's: inside the Lodge, Fisher and Chrysler freeways (their middles as mapped, some 40 m in) and the river */
   F.DOWNTOWNS = [[[-83.0500, 42.3245], [-83.0527, 42.3268], [-83.0546, 42.3275], [-83.0589, 42.3302], [-83.0600, 42.3315], [-83.0614, 42.3328], [-83.0635, 42.3349], [-83.0634, 42.3350], [-83.0595, 42.3359], [-83.0573, 42.3369], [-83.0546, 42.3385],
-    [-83.0509, 42.3403], [-83.0480, 42.3415], [-83.0457, 42.3422], [-83.0441, 42.3416], [-83.0427, 42.3401], [-83.0404, 42.3386], [-83.0382, 42.3354], [-83.0366, 42.3325], [-83.0350, 42.3312], [-83.0345, 42.3285], [-83.0420, 42.3262], [-83.0500, 42.3245]]];
+    [-83.0509, 42.3403], [-83.0480, 42.3415], [-83.0457, 42.3422], [-83.0441, 42.3416], [-83.0427, 42.3401], [-83.0404, 42.3386], [-83.0382, 42.3354], [-83.0366, 42.3325], [-83.0350, 42.3312], [-83.0345, 42.3285], [-83.0420, 42.3262], [-83.0500, 42.3245]],
+    /* (2026-12-31, notes/A_ist_galata.md) Istanbul: Galata, Karakoy and Pera from the Golden Horn to Taksim: no lawn between the houses; the parks and the cemeteries keep theirs */
+    [[28.96828, 41.02560], [28.96911, 41.02380], [28.97095, 41.02137], [28.97429, 41.02128], [28.97619, 41.02137], [28.98000, 41.02317], [28.98357, 41.02524], [28.98833, 41.02731], [28.98970, 41.02938], [28.98970, 41.03460], [28.98738, 41.03730], [28.98357, 41.03846], [28.97857, 41.03685], [28.97500, 41.03442], [28.97333, 41.03316], [28.97238, 41.03010], [28.97083, 41.02830], [28.96988, 41.02686], [28.96828, 41.02560]]];
   /* (2026-12-22) KEPT GROUNDS, boxes [west, south, east, north]: the 2035 layer (data/growth.js) adds nothing in them, whatever land the archive
      has there (Washington's Mall with the memorials and the Capitol's grounds; the White House's; the Navy Memorial; the park
      south of the Willard; Arlington's Air Force Memorial, the cemetery's southern expansion and Henderson Hall; London's royal parks, Parliament and the Tower); the pipeline takes their small unnamed buildings for huts (tools/slice/07_seeds.sql) */
@@ -84,7 +86,10 @@
     { id: 'istanbul_old', label: 'Istanbul: Sultanahmet and the Grand Bazaar', box: [28.962, 41.000, 28.986, 41.016] },
     { id: 'istanbul_west', label: 'Istanbul: the old city to the land walls', box: [28.918, 40.987, 28.962, 41.0425] },   /* (2026-12-30) */
     { id: 'istanbul_shore', label: 'Istanbul: Kadirga and the bazaars down to the Golden Horn', box: [28.962, 41.016, 28.9775, 41.0195] },
-    { id: 'istanbul_galata', label: 'Istanbul: Galata, Karakoy and the Golden Horn\'s north shore', box: [28.968, 41.019, 28.986, 41.031] },
+    /* (2026-12-31, notes/A_ist_galata.md) Galata and Pera to Taksim. Of 9,130 buildings the map gives 266 a count of floors and 44 a height; heights: the middle counts of those 266 by their outline's area, 3.3 m a floor and a tall
+       ground floor (ESTIMATES); the iron dealers' lanes of Persembe Pazari by the water low */
+    { id: 'istanbul_persembe', label: 'Istanbul: Persembe Pazari', box: [28.9688, 41.0205, 28.9750, 41.02285], heights: { floors: [4.4, 7.7, 11, 14.3, 17.6, 20.9, 24.2, 27.5], area: [[25, 4.5], [60, 7.5], [120, 9], [250, 10.5], [600, 12]] } },
+    { id: 'istanbul_galata', label: 'Istanbul: Galata, Karakoy, Pera and the Golden Horn\'s north shore', box: [28.966, 41.0195, 28.990, 41.0385], heights: { floors: [4.4, 7.7, 11, 14.3, 17.6, 20.9, 24.2, 27.5], area: [[15, 4], [35, 10.5], [60, 13.2], [100, 15.4], [170, 17.4], [300, 19.4], [700, 20.5], [2000, 14], [5000, 12]] } },
     { id: 'moscow_center', label: 'Moscow: the Kremlin, Kitay-gorod, the Arbat', box: [37.592, 55.744, 37.636, 55.762] },
     { id: 'moscow_university', label: 'Moscow: the university on the Lenin Hills', box: [37.520, 55.697, 37.540, 55.709] },   /* (2026-12-23) */
     { id: 'moscow_novodevichy', label: 'Moscow: the Novodevichy Convent', box: [37.5525, 55.7245, 37.5595, 55.7280] },
