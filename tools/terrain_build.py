@@ -448,7 +448,7 @@ def write_tiles(a, box, g, glon0, glat1, dlon, dlat, z, tiles):
             continue
         W, S, E, N = tile_bounds(z, x, y)
         n = 2.0 ** z
-        px = (np.arange(TS) + 0.5) / TS
+        px = np.arange(TS) / TS      # (2026-12-31: MapLibre and our worker put a pixel's height on its northwest corner; taken at its middle, as before, the ground was drawn half a cell too far northwest: 1.8 m at z14)
         lons = (x + px) / n * 360 - 180
         lats = np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * (y + px) / n))))
         LON, LAT = np.meshgrid(lons, lats)
