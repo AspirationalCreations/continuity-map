@@ -191,7 +191,7 @@ REGIONS = {
     'g5_leningrad': dict(label='The center of Leningrad: the fortress, the Spit, Nevsky Prospect to Vosstaniya Square, Smolny (the landmarks)', country='RU', region=None, subtype='cell', style='generic', prefix='ln',
                         box=(30.270, 59.915, 30.402, 59.960), cells=1000000),
     'g5_istanbul': dict(label='The old city of Istanbul within the land walls, Galata (the landmarks)', country='TR', region=None, subtype='cell', style='generic', prefix='is',
-                        box=(28.918, 40.985, 28.990, 41.046), cells=1000000),
+                        box=(28.911, 40.985, 28.990, 41.046), cells=1000000),
     'g5_rome':     dict(label='The Forum, the Palatine and the Capitoline, Rome (the landmarks, the terrain)', country='IT', region=None, subtype='cell', style='generic', prefix='rf',
                         box=(12.468, 41.882, 12.500, 41.902), cells=1000000),
     'g5_coruna':   dict(label='A Coruna, the Marina and the old town (spain: the galleries)', country='ES', region='ES-GA', subtype='cell', style='generic', prefix='ac',
