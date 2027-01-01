@@ -21,5 +21,7 @@ Infrastructure, Transport and Tourism, Japan (www.mlit.go.jp/plateau; Public Dat
 walls, roofs and green ground, measured from Toitū Te Whenua Land Information New Zealand's elevation models and aerial
 photographs (CC BY 4.0); Melbourne's roofs and building parts, from the City of Melbourne's Open Data (2023 Building Footprints, data.melbourne.vic.gov.au, CC BY 4.0); Seoul's building register, from the Seoul Metropolitan Government's Seoul Open Data Plaza (data.seoul.go.kr, OA-22424);
 Toronto's, Montreal's and Ottawa's walls, roofs and green ground, from Natural Resources Canada's elevation models and the two cities' open data (contains information licensed under the Open Government Licence – Canada
-and – Toronto; Ville de Montréal, CC BY 4.0).
+and – Toronto; Ville de Montréal, CC BY 4.0); the heights and building parts of Rome's center, from the Lazio region's topographic database (Database geotopografico 1:5000, 2020; Regione Lazio, geoportale.regione.lazio.it, CC BY 4.0); Washington's building heights and street widths, from the District of Columbia's open data (opendata.dc.gov, imagery.dcgis.dc.gov, CC BY 4.0);
+mean building heights in Istanbul, from the European Commission's GHS-BUILT-H R2023A (Pesaresi and Politis, 2023, CC BY 4.0); Cairo's heights, estimated from the Copernicus DEM GLO-30 (© DLR e.V. 2010-2014 and
+© Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved); Athens's floors, estimated from OpenStreetMap's (© OpenStreetMap contributors, ODbL).
 This repository is a copy kept in step by a sync script; changes are made at the source.

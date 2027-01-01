@@ -218,6 +218,27 @@ def ground_by_houses(dsm, lat, lon0, lat1, dlon, dlat, parquet):
     return out
 
 
+def ground_envelope(dsm, lat, dlon, dlat, high=None):
+    """(2027-01-01, --envelope; Cairo) a flat city built wall to wall for kilometers, whose open squares alone show the ground: a stiff sheet drawn up from below (asymmetric least
+    squares: a cell under the sheet pulls 50 times as hard as one over it), less stiff where the ground itself stands over `high` m (the Citadel's hill, the plateau of Giza).
+    The opening and the fit by houses left downtown Cairo's ground 7-12 m too high (squares of known level: notes/A_cairo.md)."""
+    from scipy.ndimage import gaussian_filter, grey_opening, maximum_filter, median_filter, minimum_filter, zoom
+    from scipy.sparse import diags, identity, kron
+    from scipy.sparse.linalg import cg
+    wet = (maximum_filter(dsm, 3) - minimum_filter(dsm, 3)) < 0.01; wet = maximum_filter(wet, 7)   # (the radar's flattened water and its banks, half water: no ground; the land's sheet runs over it)
+    f = dsm.astype(float); ro = gaussian_filter((f - gaussian_filter(f, 1.5)) ** 2, 2.0) ** 0.5   # (houses are rough to the radar, 1.5-5 m from cell to cell; a hill's bare ground is smooth and counts as ground however high it stands)
+    H0, W0 = dsm.shape; pad = lambda a: np.pad(a, ((0, H0 % 2), (0, W0 % 2)), mode='edge'); half = lambda a: a.reshape(a.shape[0] // 2, 2, a.shape[1] // 2, 2)
+    z = pad(median_filter(dsm.astype(float), 3)); wt = half(pad((~wet).astype(float))).max((1, 3)).ravel(); z = half(np.where(pad(wet), 1e4, z)).min((1, 3)); z = np.where(z > 9e3, 0, z)   # (cells two by two, the lowest of the four: 60 m)
+    sm = np.clip((1.3 - half(pad(ro)).mean((1, 3))) / 0.5, 0, 1).ravel()
+    H, W = z.shape; my, mx = 2 * dlat * 111320.0, 2 * dlon * 111320.0 * math.cos(math.radians(lat)); dr = np.where(z > 0, z, np.median(z[z > 0]))
+    low = gaussian_filter(grey_opening(dr, size=(int(200 / my) | 1, int(200 / mx) | 1)), 1.5); k = np.clip((low - high) / 8, 0, 1).ravel() if high else np.zeros(H * W)
+    L = lambda n, h: diags([1., -2., 1.], [-1, 0, 1], shape=(n, n)) / (h / 60.0) ** 2
+    lap = kron(identity(H), L(W, mx)) + kron(L(H, my), identity(W)); D = diags(np.sqrt(20.0 * 0.0025 ** k)) @ lap; Q = (D.T @ D).tocsr(); g = low.ravel(); z = z.ravel()
+    for _ in range(10):
+        w = wt * np.where(z > g + 0.4, 1 / 50.0 + sm * 0.98, 1.0) + 1e-5; A = Q + diags(w); g = cg(A, w * np.where(wt > 0, z, g), x0=g, maxiter=400, rtol=1e-4, M=diags(1 / A.diagonal()))[0]
+    return np.maximum(zoom(g.reshape(H, W), 2, order=1, grid_mode=True, mode='nearest')[:H0, :W0], 0.3).astype(np.float32)
+
+
 FINE_WINDOW_M = 50.0  # (the ruin sites: open ground, only standing ruins and trees to take out)
 FINE_BLUR_M = 12.0
 FINE_FEATHER_M = 25.0
@@ -229,6 +250,13 @@ HILLS = [
     {'name': 'the Acropolis, Athens', 'ring': [(23.7232, 37.9716), (23.7240, 37.9727), (23.7258, 37.9733), (23.7280, 37.9731),
                                                (23.7295, 37.9722), (23.7293, 37.9708), (23.7278, 37.9700), (23.7255, 37.9699),
                                                (23.7238, 37.9705)]},
+    # (2027-01-01, notes/A_athens.md) Athens's other hills, `raw`: the surface itself, lightly blurred (low pines on bare rock; the opening cut 20 m off Lycabettus)
+    {'name': 'Lycabettus, Athens', 'raw': True, 'ring': [(23.7395, 37.9818), (23.7412, 37.9838), (23.7440, 37.9846), (23.7468, 37.9842), (23.7482, 37.9826), (23.7470, 37.9808), (23.7440, 37.9800), (23.7412, 37.9804)]},
+    {'name': 'Philopappos, Athens', 'raw': True, 'ring': [(23.7168, 37.9668), (23.7182, 37.9690), (23.7215, 37.9692), (23.7238, 37.9680), (23.7238, 37.9660), (23.7215, 37.9645), (23.7180, 37.9650)]},
+    {'name': 'the Pnyx and the hill of the Nymphs, Athens', 'raw': True, 'ring': [(23.7160, 37.9722), (23.7172, 37.9742), (23.7190, 37.9738), (23.7200, 37.9722), (23.7202, 37.9702), (23.7182, 37.9696)]},
+    {'name': 'the Areopagus, Athens', 'raw': True, 'ring': [(23.7222, 37.9724), (23.7232, 37.9732), (23.7243, 37.9727), (23.7241, 37.9719), (23.7228, 37.9717)]},
+    {'name': 'Strefi, Athens', 'raw': True, 'ring': [(23.7362, 37.9890), (23.7376, 37.9905), (23.7396, 37.9904), (23.7404, 37.9892), (23.7394, 37.9878), (23.7374, 37.9878)]},
+    {'name': 'Ardittos and the stadium, Athens', 'raw': True, 'ring': [(23.7372, 37.9672), (23.7392, 37.9696), (23.7420, 37.9702), (23.7438, 37.9690), (23.7436, 37.9668), (23.7412, 37.9650), (23.7384, 37.9652)]},
 ]
 
 
@@ -238,7 +266,7 @@ def fine_areas():
     js = ("const R = require(%r); require(%r); process.stdout.write(JSON.stringify(R.terrainAreas()))"
           % (os.path.join(root, 'src', 'data', 'ruins.js'), os.path.join(root, 'src', 'data', 'ruins_rome.js')))
     import subprocess
-    return json.loads(subprocess.run(['node', '-e', js], check=True, capture_output=True).stdout) + [{'ring': h['ring']} for h in HILLS]
+    return json.loads(subprocess.run(['node', '-e', js], check=True, capture_output=True).stdout) + [{'ring': h['ring'], 'raw': h.get('raw', False)} for h in HILLS]
 
 
 def with_fine(g, dsm, lat, glon0, glat1, dlon, dlat, rings):
@@ -267,6 +295,10 @@ def with_fine(g, dsm, lat, glon0, glat1, dlon, dlat, rings):
         if A.get('level') is not None:
             continue
         m = mask(A['ring'])
+        if m is not None and A.get('raw'):   # (2027-01-01)
+            g = g * (1 - m) + box_blur(dsm, max(1, round(FINE_BLUR_M / mx)) if mx < 20 else 0, max(1, round(FINE_BLUR_M / my)) if my < 20 else 0) * m
+            n += 1
+            continue
         if m is not None:
             mf = np.maximum(mf, m)
             n += 1
@@ -326,7 +358,13 @@ def with_stage(g, lat, glon0, glat1, dlon, dlat, areas):
         for q in A['feet']:
             u, v = F(q); w = 1 / (((X - u) * mx) ** 2 + ((Y - v) * my) ** 2 + 9.0) ** 1.5; num += w * q[2]; den += w
         k = np.clip(1 - distance_transform_edt(~m, sampling=(my, mx)) / A['reach'], 0, 1); k = k * k * (3 - 2 * k); r = out[y0:y1, x0:x1].copy()   # (over the stages before it: two that touch keep both; 2026-12-31)
-        out[y0:y1, x0:x1] = np.where(m, A['level'], r * (1 - k) + num / den * k)
+        L = A['level']
+        if A.get('tops'):   # (2027-01-01) a terrace that is not level: heights [lon, lat, z] inside the ring, interpolated like the feet (the Acropolis, Athens)
+            tn, td = np.zeros(m.shape), np.zeros(m.shape)
+            for q in A['tops']:
+                u, v = F(q); w = 1 / (((X - u) * mx) ** 2 + ((Y - v) * my) ** 2 + 9.0) ** 1.5; tn += w * q[2]; td += w
+            L = tn / td
+        out[y0:y1, x0:x1] = np.where(m, L, r * (1 - k) + num / den * k)
         print('  stage: %s at %.1f m, feet down to %.1f m, up to %.1f m off the smooth ground' % (A['id'], A['level'], min(q[2] for q in A['feet']), float(np.abs(out[y0:y1, x0:x1] - r).max())), flush=True)
     return out.astype(np.float32)
 
@@ -414,8 +452,8 @@ def whole(a, box, cache, margin):
     if a.dem == 'linz':   # (2026-12-29: the blur drew the wharves below the sea; the water beside the land takes the land's level first, 3 m at most, as the map lays its water at the bank's level)
         land = (dsm > 0.6).astype(np.float32); rx, ry = (max(1, round(60 / (d * 111320.0))) for d in (dlon * math.cos(math.radians(lat_mid)), dlat)); w = box_blur(land, rx, ry)
         dsm = np.where(land > 0, dsm, np.minimum(3.0, box_blur(dsm * land, rx, ry) / np.maximum(w, 1e-3)) * np.clip(w / 0.08, 0, 1)).astype(np.float32)
-    if a.buildings: QUANT = 0.1   # (2026-12-31: Istanbul's half-meter steps; the page lays its streets on heights smoothed over two pixels, and the ground came up through them at every step)
-    g = ground_by_houses(dsm, lat_mid, glon0, glat1, dlon, dlat, a.buildings) if a.buildings else ground(dsm, lat_mid, dlon, dlat)
+    if a.buildings or a.envelope: QUANT = 0.1   # (2026-12-31: Istanbul's half-meter steps; the page lays its streets on heights smoothed over two pixels, and the ground came up through them at every step)
+    g = ground_envelope(dsm, lat_mid, dlon, dlat, a.envelope) if a.envelope else ground_by_houses(dsm, lat_mid, glon0, glat1, dlon, dlat, a.buildings) if a.buildings else ground(dsm, lat_mid, dlon, dlat)
     if a.dem == 'usgs':   # (level to the water's edge: the blurred bank came up through the water)
         g = np.where(dsm == 2.0, 2.0, np.maximum(g, 2.0 * (dsm > 2.0))).astype(np.float32)
     if not a.no_fine:
@@ -559,6 +597,7 @@ def main():
                     help='the source: Copernicus GLO-30 (the world, a surface model) or TINITALY (Italy, 10 m, mostly the ground)')
     ap.add_argument('--resume', action='store_true', help='keep the tiles already in --out (a run stopped part way)')
     ap.add_argument('--no-fine', action='store_true', help='leave out the ruin sites\' fine ground (data/ruins.js)')
+    ap.add_argument('--envelope', type=float, default=0, metavar='M', help='the ground as a stiff sheet under the surface model (a flat city built wall to wall: Cairo), softer where it stands over M meters')
     ap.add_argument('--buildings', help='a parquet of building outlines (id, geometry) over the box: the ground by them, not by the opening')
     ap.add_argument('--pads', default='', help='level ground under the landmarks: the JSON of tools/hero_pads.js (not with --chunk)')
     ap.add_argument('--chunk', type=float, default=0, help='a country or a range: the deepest zoom made in squares of this many degrees '

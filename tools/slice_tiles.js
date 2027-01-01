@@ -305,12 +305,12 @@ function make(id, A, D, release, pin, o) {
      its footprint shrunk about the middle by the shape's profile (MapLibre's extrusions are prisms: the stack reads as
      the roof at every zoom); the walls to layer `lay` (a kept outline's or a part's), the tiers to the parts */
   function raised(lay, pl, props, rs, top, base, rh0) {
-    const ring = pl[0], RS = RAISED[rs];
+    const ring = pl[0], RS = rs && rs.n ? rs : RAISED[rs];   /* (rs an object: a landmark's own `far`) */
     if (!RS || !ring || ring.length < 4) { T.add(lay, { type: 'polygon', geom: pl.map(r => r.map(c => W.lonLatToWorld(c[0], c[1]))), props, minzoom: maxzoom, maxzoom }); return; }
     const n = ring.length - 1, cx = ring.slice(0, n).reduce((a, c) => a + c[0], 0) / n, cy = ring.slice(0, n).reduce((a, c) => a + c[1], 0) / n;
     const mx = 111320 * Math.cos(cy * Math.PI / 180); let rmin = Infinity;
     for (let i = 0; i < n; i++) rmin = Math.min(rmin, Math.hypot((ring[i][0] - cx) * mx, (ring[i][1] - cy) * 111320));
-    let rh = Math.min(rh0 > 0 ? rh0 : RS.h * rmin * 2, (top - base) * RS.max);
+    let rh = rs.n ? top - base : Math.min(rh0 > 0 ? rh0 : RS.h * rmin * 2, (top - base) * RS.max);
     if (rh0 >= 0.9 * (top - base)) rh = Math.max(0.3, Math.min(rh0, top - base) - 0.3);   /* (the map's roof the whole height: a pyramid on the ground (the Louvre's), its walls a curb) */
     /* (2026-12-13) a Gothic pinnacle: a slim pointed part (under 2.6 m across) standing 4 m and more, its spirelet
        about three and a half times its width (the map gives a few decimeters, or none) */
@@ -466,11 +466,11 @@ function make(id, A, D, release, pin, o) {
       if (!REG.has(p.s.g) && p.s.prot && !OFF && !bp.colour) {   /* (a city's landmark palette: data/landmarks.js AREAS) */
         let ar = null, bd = Infinity;
         LM_AREAS.forEach(a => { const d = Math.hypot((p.s.lon - a.at[0]) * 111320 * Math.cos(a.at[1] * Math.PI / 180), (p.s.lat - a.at[1]) * 111320); if (d < a.r && d < bd) { bd = d; ar = a; } });
-        if (ar) { const gh = h31(p.s.g); bp.colour = sharePick(ar.tall && (h >= 60 || p.s.floors >= 18) ? ar.tall : ar.wall, gh % 100)[1]; if (!bp.rc) bp.rc = sharePick(ar.roof, (gh >>> 8) % 100)[2]; }
+        if (ar) { const gh = h31(p.s.g); bp.colour = sharePick(ar.tall && (h >= 60 || p.s.floors >= 18) ? ar.tall : ar.wall, gh % 100)[1]; if (!bp.rc && !(ar.pitchedOwn && (/^(temple|shrine|pagoda)$/.test(p.s.class || '') || /^(gabled|hipped|pyramidal)$/.test(p.s.rs || '')))) bp.rc = sharePick(ar.roof, (gh >>> 8) % 100)[2]; }   /* (2027-01-01, pitchedOwn, Tokyo's: a temple's and any pitched roof keeps its look's tiles) */
       }
       if (RF) { bp.ru = 1; bp.roof = undefined; bp.rh = undefined; bp.colour = RF.colors[(h31(p.s.g) >>> 7) % RF.colors.length]; bp.rc = bp.colour; }
       const LE = REG.get(p.s.g); if (LE) { if (LE.e.wall && LE.e.wall.col) bp.colour = LE.e.wall.col; if (LE.e.roof && LE.e.roof.col) bp.rc = LE.e.roof.col; }
-      polys.forEach(pl => hp ? T.add('building', { type: 'polygon', geom: pl.map(r => r.map(c => W.lonLatToWorld(c[0], c[1]))), props: bp, minzoom: maxzoom, maxzoom }) : raised('building', pl, bp, hk || RF ? null : p.s.rs, h, 0, hk || RF ? 0 : p.s.rh));
+      polys.forEach(pl => hp ? T.add('building', { type: 'polygon', geom: pl.map(r => r.map(c => W.lonLatToWorld(c[0], c[1]))), props: bp, minzoom: maxzoom, maxzoom }) : LE && LE.e.far ? raised('building', pl, bp, { n: LE.e.far[0], s: t => 1 - t }, LE.e.far[1], 0, 0) : raised('building', pl, bp, hk || RF ? null : p.s.rs, h, 0, hk || RF ? 0 : p.s.rh));   /* (far, 2027-01-01: Giza's pyramids, stepped to their own height in the wide views, where no kit and no hero is drawn) */
     }
   });
   /* roads */

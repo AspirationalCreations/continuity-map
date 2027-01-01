@@ -121,6 +121,8 @@ REGIONS = {
     # (2026-12-29, Japan: the old town east of the Kamo and the shopping streets west of it; wooden houses, temples)
     'g5_kyoto':    dict(label='Gion, Higashiyama and Shijo, Kyoto', country='JP', region=None, subtype='cell', style='generic', prefix='ky',
                         box=(135.762, 34.992, 135.787, 35.008), cells=1000000),
+    'g5_kyotowest': dict(label='Nijo castle, Omiya and To-ji, Kyoto', country='JP', region=None, subtype='cell', style='generic', prefix='kw',   # (2027-01-01)
+                        box=(135.738, 34.976, 135.757, 35.020), cells=1000000),
     'g5_osaka':    dict(label='Dotonbori, Shinsaibashi, Honmachi and the castle, Osaka', country='JP', region=None, subtype='cell', style='generic', prefix='os',
                         box=(135.496, 34.664, 135.532, 34.692), cells=1000000),
     'g5_coyoacan': dict(label='Coyoacan, Mexico City (latin_america)', country='MX', region=None, subtype='cell', style='generic', prefix='co',
@@ -194,6 +196,9 @@ REGIONS = {
                         box=(28.911, 40.985, 28.990, 41.046), cells=1000000),
     'g5_rome':     dict(label='The Forum, the Palatine and the Capitoline, Rome (the landmarks, the terrain)', country='IT', region=None, subtype='cell', style='generic', prefix='rf',
                         box=(12.468, 41.882, 12.500, 41.902), cells=1000000),
+    # (Rome, 2027-01-01; notes/A_rome.md) the historic center: about the Aurelian walls, the Vatican, Trastevere
+    'rome_centro': dict(label='The historic center of Rome, the Vatican and Trastevere', country='IT', region=None, subtype='cell', style='generic', prefix='rc',
+                        box=(12.444, 41.874, 12.513, 41.916), cells=1000000),
     'g5_coruna':   dict(label='A Coruna, the Marina and the old town (spain: the galleries)', country='ES', region='ES-GA', subtype='cell', style='generic', prefix='ac',
                         box=(-8.4045, 43.3635, -8.3905, 43.3725), cells=1000000),
     'g5_lisbon':   dict(label='Lisbon, the Bairro Alto and the Chiado (portugal: the tiled fronts)', country='PT', region=None, subtype='cell', style='generic', prefix='lx',
@@ -208,10 +213,16 @@ REGIONS = {
                         box=(-0.1150, 51.5350, -0.1010, 51.5420), cells=1000000),
     'g5_helsinki': dict(label='Helsinki, the Senate Square, Kruununhaka and the Esplanadi, the Central Station and its tracks to Toolo Bay (finland; the cathedrals)', country='FI', region=None, subtype='cell', style='generic', prefix='hl',
                         box=(24.9300, 60.1630, 24.9620, 60.1800), cells=1000000),
+    # Athens, the center (2027-01-01; notes/A_athens.md): the Acropolis, the Agora, Plaka, Syntagma, Kolonaki, Lycabettus, Exarchia, the stadium
+    'athens':      dict(label='The center of Athens', country='GR', region=None, subtype='cell', style='generic', prefix='ah',
+                        box=(23.7120, 37.9625, 23.7520, 37.9920), cells=1000000),
     'g5_acropolis': dict(label='The Acropolis and the Agora, Athens (the landmarks)', country='GR', region=None, subtype='cell', style='generic', prefix='ap',
                         box=(23.715, 37.966, 23.735, 37.978), cells=1000000),
+    # Cairo and Giza (2027-01-01; notes/A_cairo.md): the plateau with its cemeteries, causeways and the village at its foot (the box was the three pyramids only until then); the center and the old city
     'g5_giza':     dict(label='The pyramids of Giza (the landmarks)', country='EG', region=None, subtype='cell', style='generic', prefix='gz',
-                        box=(31.124, 29.970, 31.140, 29.983), cells=1000000),
+                        box=(31.116, 29.964, 31.148, 29.988), cells=1000000),
+    'g5_cairo':    dict(label='The center of Cairo: Tahrir, downtown, Gezira, Islamic Cairo to the Citadel and Ibn Tulun, Old Cairo (the landmarks)', country='EG', region=None, subtype='cell', style='generic', prefix='ca',
+                        box=(31.212, 30.000, 31.272, 30.064), cells=1000000),
     'g5_hanoi':    dict(label='Hanoi (southeast_asia)', country='VN', region=None, subtype='cell', style='generic', prefix='hn',
                         box=(105.82, 21.02, 105.85, 21.04), cells=1000000),
     # (New Zealand, 2026-12-29, notes/A_newzealand.md: the two centers)
@@ -373,12 +384,20 @@ def typed(con, d):
 # (2026-12-31, notes/A_ist_fener.md) quarters where a residential street with no mapped surface is paved with stone, by cell: (its outline, the streets mapped as asphalt).
 # Istanbul's Fener, Balat and Ayvansaray: of the 44 such streets there whose surface OpenStreetMap has, 41 are setts or slabs; the other 200 an ESTIMATE by them
 # (2026-12-31, notes/A_ist2_suleymaniye.md) and the lanes round the Suleymaniye and of Zeyrek: of 11 there with a mapped surface 7 are stone, of Zeyrek's 11 nine; the other 126 an ESTIMATE by them
-STONE = {'is_7_74_47': ('MULTIPOLYGON(((28.95286 41.02785, 28.95286 41.02965, 28.95084 41.03235, 28.94786 41.03460, 28.94489 41.03864, 28.94072 41.04044, 28.93858 41.03730, 28.94012 41.03370, 28.94310 41.03235, 28.94310 41.02785, 28.95286 41.02785)), ((28.9592 41.0135, 28.9637 41.0135, 28.9655 41.0155, 28.9672 41.0172, 28.9655 41.02, 28.9601 41.0196, 28.9588 41.0184, 28.9585 41.0165, 28.9592 41.0135)), ((28.9535 41.0172, 28.9583 41.0186, 28.9581 41.0216, 28.954 41.0222, 28.9525 41.0205, 28.9535 41.0172)))', ('Mercimek Sokağı', 'haci isa', 'Hacı İsa Mektebi Sokağı', 'Bodrum Sokağı', 'Saatçi Yokuşu Sokağı', 'Hayriye Hanım Sokağı', 'Siyavuş Paşa Sokağı', 'Kırbacı Sokağı', 'Hacı Ömerpaşa Sokağı'))}
+# (Rome, 2027-01-01, notes/A_rome.md) the old quarters' streets nobody mapped a surface for: sampietrini, an ESTIMATE; those mapped as paved otherwise stay asphalt
+STONE = {'rc_8_136_95': ('POLYGON((12.4655 41.9025, 12.4690 41.9015, 12.4745 41.9035, 12.4750 41.9095, 12.4770 41.9105, 12.4840 41.9065, 12.4880 41.9030, 12.4900 41.8985, 12.4950 41.8950, 12.4930 41.8925, 12.4860 41.8935, 12.4810 41.8900, 12.4780 41.8880, 12.4775 41.8850, 12.4710 41.8845, 12.4690 41.8870, 12.4655 41.8905, 12.4660 41.8950, 12.4625 41.9000, 12.4655 41.9025))', ('Corso Vittorio Emanuele II', 'Corso Vittorio Emanuele Secondo', 'Largo Carlo Goldoni', 'Largo Chigi', 'Largo Visconti Venosta', 'Largo del Teatro Valle', 'Lungotevere degli Anguillara', 'Piazza Pasquale Paoli', 'Piazza di San Claudio', 'Piazza di San Pantaleo', 'Salita del Buon Pastore', 'Via Antonio Canova', 'Via Bartolomeo Filipperi', 'Via Cavour', 'Via Ferrara', 'Via Goffredo Mameli', 'Via Marco Minghetti', 'Via Paola', 'Via Parma', 'Via Piacenza', 'Via Tomacelli', 'Via degli Astalli', 'Via dei Condotti', 'Via dei Sabini', 'Via dei Sediari', 'Via dei Serpenti', 'Via dei Serviti', 'Via del Plebiscito', 'Via del Sudario', 'Via del Teatro Valle', 'Via del Tempio', 'Via del Tritone', 'Via delle Sette Sale', 'Via di Gesù e Maria', 'Via di Propaganda', 'Via di San Pantaleo', 'Via di San Sebastianello', "Via di Sant''Andrea delle Fratte", 'Via di Santa Maria in Via')),
+         'is_7_74_47': ('MULTIPOLYGON(((28.95286 41.02785, 28.95286 41.02965, 28.95084 41.03235, 28.94786 41.03460, 28.94489 41.03864, 28.94072 41.04044, 28.93858 41.03730, 28.94012 41.03370, 28.94310 41.03235, 28.94310 41.02785, 28.95286 41.02785)), ((28.9592 41.0135, 28.9637 41.0135, 28.9655 41.0155, 28.9672 41.0172, 28.9655 41.02, 28.9601 41.0196, 28.9588 41.0184, 28.9585 41.0165, 28.9592 41.0135)), ((28.9535 41.0172, 28.9583 41.0186, 28.9581 41.0216, 28.954 41.0222, 28.9525 41.0205, 28.9535 41.0172)))', ('Mercimek Sokağı', 'haci isa', 'Hacı İsa Mektebi Sokağı', 'Bodrum Sokağı', 'Saatçi Yokuşu Sokağı', 'Hayriye Hanım Sokağı', 'Siyavuş Paşa Sokağı', 'Kırbacı Sokağı', 'Hacı Ömerpaşa Sokağı'))}
+
+
+# (2027-01-01, Sultanahmet to Eminonu; notes/A_ist3_sultanahmet.md) the lanes of the first district: of the 109 residential and living streets round the Blue Mosque and Cagaloglu whose surface OpenStreetMap has, 103 are setts or slabs,
+# of Eminonu's 17 nine; the other 153 an ESTIMATE by them, but for the streets mapped as asphalt
+STONE['is_7_74_47'] = (STONE['is_7_74_47'][0][:-1] + ', ((28.9640 41.0015, 28.9865 41.0015, 28.9890 41.0070, 28.9870 41.0110, 28.9800 41.0180, 28.9674 41.0180, 28.9674 41.0134, 28.9640 41.0134, 28.9640 41.0015)))', STONE['is_7_74_47'][1] + (
+    'Tacirhane Sokağı', 'Tavukhane Sokağı', 'Katip Sinan Camii Sokağı', 'Yusuf Aşkın Sokağı', 'Semaver Sokağı', 'Havancı Sokağı', 'Nargileci Sokağı', 'Şamdancı Sokağı', 'Tatlıkuyu Sokağı', 'Balipaşa Yokuşu', 'Paye Sokağı'))
 
 
 # (2026-12-29, South Korea; notes/A_seoul.md) a city's building register joined to the outlines (tools/seoul_register.py)
 REGISTER = {'g5_seoul': 'seoul/register.csv.gz'}
-GROUNDS = {'g5_kyoto': 'kyoto/grounds.csv.gz', 'g5_osaka': 'osaka/grounds.csv.gz'}   # (Japan, 2026-12-29: tools/japan_grounds.py: the wooded hills, the temples' gravel, the castle's inner court)
+GROUNDS = {'g5_kyoto': 'kyoto/grounds.csv.gz', 'g5_kyotowest': 'kyotowest/grounds.csv.gz', 'g5_osaka': 'osaka/grounds.csv.gz', 'g5_tokyo': 'tokyo/grounds.csv.gz', 'g5_tokyoasakusa': 'tokyoasakusa/grounds.csv.gz', 'g5_tokyowest': 'tokyowest/grounds.csv.gz'}   # (Japan, 2026-12-29: tools/japan_grounds.py: the wooded hills, the temples' gravel, the castle's inner court)
 
 
 def registered(con, A, d, ty):
@@ -832,7 +851,30 @@ YARDS_OFFICE = [(-74.010, 40.747, -73.965, 40.764), (-74.022, 40.700, -73.996, 4
 # (2026-12-23, notes/A_paris.md) the green ground behind the houses, measured from the air (stage 09c): region -> tools/fixtures/green/<file>
 # (2026-12-29, Japan, notes/A_tokyo.md) heights, floors and uses measured by a city's official 3D model, for the outlines the map gives none (stage 03): region -> tools/fixtures/heights/<file>
 # (tools/plateau.py heights: its header; the use codes are PLATEAU's Building_usage)
-HEIGHTS = {'g5_tokyo': 'tokyo.csv.gz', 'g5_tokyoasakusa': 'tokyo.csv.gz', 'g5_kyoto': 'kyoto.csv.gz', 'g5_osaka': 'osaka.csv.gz', 'g5_tokyowest': 'tokyowest.csv.gz'}
+HEIGHTS = {'g5_tokyo': 'tokyo.csv.gz', 'g5_tokyoasakusa': 'tokyo.csv.gz', 'g5_kyoto': 'kyoto.csv.gz', 'g5_kyotowest': 'kyotowest.csv.gz', 'g5_osaka': 'osaka.csv.gz', 'g5_tokyowest': 'tokyowest.csv.gz'}
+STEPS = {'g5_tokyo': 'tokyo_parts.csv.gz', 'g5_tokyoasakusa': 'tokyo_parts.csv.gz', 'g5_kyoto': 'kyoto_parts.csv.gz', 'g5_kyotowest': 'kyotowest_parts.csv.gz', 'g5_osaka': 'osaka_parts.csv.gz', 'g5_tokyowest': 'tokyowest_parts.csv.gz', 'g5_melbournecenter': 'melbourne_roofs.csv.gz', 'g5_sydney': 'sydney_roofs.csv.gz' }   # (the same survey's steps, a tower over its podium, for the buildings the map holds as one outline: tools/plateau.py parts) (Australia: roofs on posts alone, tools/platform_roofs.py)
+HEIGHTS = {'g5_cairo': 'cairo.csv.gz', 'g5_tokyo': 'tokyo.csv.gz', 'g5_tokyoasakusa': 'tokyo.csv.gz', 'g5_kyoto': 'kyoto.csv.gz', 'g5_osaka': 'osaka.csv.gz', 'g5_tokyowest': 'tokyowest.csv.gz'}
+# (2027-01-01, notes/A_cairo.md) houses laid out by rule in the real blocks of a city whose traced outlines leave most of it out (tools/cairo_fabric.py): region -> tools/fixtures/heights/<file>
+INFILL = {'g5_cairo': 'cairo_infill.csv.gz'}
+
+
+def infill(con, d, name):
+    """the cell's buildings with the made houses among them, as <d>/infill/buildings.parquet; their ids from their places, always the same"""
+    import gzip, hashlib
+    o = os.path.join(d, 'infill'); os.makedirs(o, exist_ok=True); L = gzip.open(os.path.join(ROOT, 'tools', 'fixtures', 'heights', name), 'rt').read().split('\n'); lon, lat, kx, ky = map(float, L[0].split(';')); rows = []
+    for r in L[1:]:
+        if not r: continue
+        h, g = r.split(';'); R = []
+        for q in g.split('/'):
+            v = [int(x) for x in q.split()]; x = y = 0; P = []
+            for i in range(0, len(v), 2): x += v[i]; y += v[i + 1]; P.append('%.7f %.7f' % (lon + x / 10 / kx, lat + y / 10 / ky))
+            R.append('(%s)' % ', '.join(P + P[:1]))
+        m = hashlib.md5(('infill ' + R[0]).encode()).hexdigest(); rows.append('%s-%s-%s-%s-%s\t%.1f\tPOLYGON (%s)' % (m[:8], m[8:12], m[12:16], m[16:20], m[20:], int(h) / 10, ', '.join(R)))
+    f = os.path.join(o, 'made.tsv'); open(f, 'w').write('\n'.join(rows) + '\n'); q = lambda p: p.replace('\\', '/')
+    con.execute("COPY (SELECT * FROM read_parquet('%s/buildings.parquet') UNION ALL BY NAME SELECT id, h AS height, 'Continuity' AS src, 'ODbL-1.0' AS lic, ST_SetCRS(ST_GeomFromText(w), 'OGC:CRS84') AS geometry FROM read_csv('%s', delim = '\t', header = false, columns = {'id': 'VARCHAR', 'h': 'DOUBLE', 'w': 'VARCHAR'})) TO '%s/buildings.parquet' (FORMAT parquet)" % (q(d), q(f), q(o)))
+    return o
+
+
 STEPS = {'g5_tokyo': 'tokyo_parts.csv.gz', 'g5_tokyoasakusa': 'tokyo_parts.csv.gz', 'g5_kyoto': 'kyoto_parts.csv.gz', 'g5_osaka': 'osaka_parts.csv.gz', 'g5_tokyowest': 'tokyowest_parts.csv.gz', 'g5_melbournecenter': 'melbourne_roofs.csv.gz', 'g5_sydney': 'sydney_roofs.csv.gz' }   # (the same survey's steps, a tower over its podium, for the buildings the map holds as one outline: tools/plateau.py parts) (Australia: roofs on posts alone, tools/platform_roofs.py)
 STEPS_SQL = ("(SELECT * FROM read_parquet('%s') UNION ALL BY NAME SELECT 'step' || row_number() OVER (ORDER BY c.id, c.h0, c.wkt) AS id, b.id AS building_id, c.h / 10.0::DOUBLE AS height, c.h0 / 10.0::DOUBLE AS min_height, "
              "CASE c.kind WHEN 'c' THEN '#a9adac' WHEN 'o' THEN '#8b908f' WHEN 'p' THEN '#a39f96' END AS facade_color, CASE c.kind WHEN 'c' THEN '#b4b7b5' WHEN 'o' THEN '#8b908f' WHEN 'p' THEN '#aeaaa1' END AS roof_color, "
@@ -847,9 +889,9 @@ HEIGHTS_SQL = ("(SELECT id AS vid, h / 10.0::DOUBLE AS h, nullif(fl, 0) AS fl, C
 GREEN = {'g5_toronto': 'tor.csv.gz', 'g5_montreal': 'mtl.csv.gz', 'g5_auckland': 'akl.csv.gz', 'g5_wellington': 'wlg.csv.gz', 'g5_christchurch': 'chc.csv.gz', 'dc': 'dc.csv.gz', 'g5_pariscenter': 'par.csv.gz', 'g5_vienna': 'vie.csv.gz', 'g5_viennabelvedere': 'vie_belvedere.csv.gz', 'g5_viennaeast': 'vie_east.csv.gz', 'g5_viennaschoenbrunn': 'vie_schoenbrunn.csv.gz'}   # (2026-12-24: Vienna's by tools/tree_cover.py vie --cell; 2026-12-26: Washington's paving, k 'p', by tools/dc_walks.py)
 
 # (New Zealand, 2026-12-29, notes/A_newzealand.md) walls, roofs and roof colors measured from the air (tools/roof_measure.py) where the map has next to none: region -> tools/fixtures/measured/<file>
-MEASURED = {'g5_auckland': 'auckland.csv.gz', 'g5_wellington': 'wellington.csv.gz', 'g5_christchurch': 'christchurch.csv.gz', 'g5_melbournecenter': 'melbourne.csv.gz'}
+MEASURED = {'rome_centro': 'rome.csv.gz', 'g5_auckland': 'auckland.csv.gz', 'g5_wellington': 'wellington.csv.gz', 'g5_christchurch': 'christchurch.csv.gz', 'g5_melbournecenter': 'melbourne.csv.gz'}
 # (Australia, 2026-12-29, notes/A_melbourne.md) and building parts from a council's measured slabs (tools/melbourne_footprints.py), for outlines without parts of their own
-MEASURED_PARTS = {'g5_melbournecenter': 'melbourne_parts.csv.gz'}
+MEASURED_PARTS = {'rome_centro': 'rome_parts.csv.gz', 'g5_melbournecenter': 'melbourne_parts.csv.gz'}
 
 
 def measured(con, d, name):
@@ -879,6 +921,8 @@ def measured(con, d, name):
 
 # (2026-12-29, notes/A_canada.md) walls and roofs measured building by building (stage 03): region -> tools/fixtures/heights/<file>
 MEASURED_CA = {'g5_toronto': 'tor.csv.gz', 'g5_montreal': 'mtl.csv.gz', 'g5_ottawa': 'ott.csv.gz',
+               'dc': 'dc.csv.gz',   # (2027-01-01, notes/A_dc_round42.md: the District whole, off its scan of 2024: tools/dc_heights.py)
+               'athens': 'athens.csv.gz',   # (2027-01-01: floors by the counted neighbors', ESTIMATES: tools/athens_quarters.py)
                'g5_istanbul': 'istanbul.*csv.gz'}   # (2026-12-30: the small buildings of Topkapi's courts, by area, ESTIMATES: notes/A_istanbul.md; 2026-12-31: Balat's row houses, tools/ist/fen_heights.py, ESTIMATES)
 
 # (2026-12-31, notes/A_istanbul.md) each roof's kind as seen from above (stage 03): region -> tools/fixtures/heights/<file>, made by tools/iss_photo.py; a kind -> shape, material, color (the look's own palette)
@@ -939,7 +983,7 @@ def derive(area, A, rel, data):
     V['AIRPORTS'] = ("read_parquet('%s')" % af) if os.path.exists(af) else AIRPORTS_NONE
     hf = os.path.join(ROOT, 'tools', 'fixtures', 'heights', HEIGHTS.get(A.get('unit_of'), '-')).replace('\\', '/')
     # (Kyoto: the survey's use 422, culture and welfare, under a pitched or unmeasured roof and of 2 floors at most is a temple's or a shrine's building here, its schools having flat roofs: an ESTIMATE)
-    hsql = HEIGHTS_SQL.replace("WHEN use = '401'", "WHEN use = '422' AND coalesce(roof, '') <> 'f' AND coalesce(fl, 0) <= 2 THEN 'temple' WHEN use = '401'") if A.get('unit_of') == 'g5_kyoto' else HEIGHTS_SQL
+    hsql = HEIGHTS_SQL.replace("WHEN use = '401'", "WHEN use = '422' AND coalesce(roof, '') <> 'f' AND coalesce(fl, 0) <= 2 THEN 'temple' WHEN use = '401'") if A.get('unit_of') in ('g5_kyoto', 'g5_kyotowest') else HEIGHTS_SQL
     if A.get('unit_of') in ('g5_tokyo', 'g5_tokyoasakusa', 'g5_tokyowest', 'g5_osaka'):   # (there a measured pitched roof and 3 floors at most: 9 in 10 of 45 names drawn at random were temples, shrines or their gates)
         hsql = HEIGHTS_SQL.replace("WHEN use = '401'", "WHEN use = '422' AND roof IN ('g', 'h') AND coalesce(fl, 0) <= 3 THEN 'temple' WHEN use = '401'")
     V['HEIGHTS'] = hsql % hf if os.path.exists(hf) and A.get('unit_of') in HEIGHTS else HEIGHTS_NONE
@@ -955,6 +999,7 @@ def derive(area, A, rel, data):
     V['_TYPED'] = typed(con, d)
     registered(con, A, d, V['_TYPED'])   # (2026-12-29: Seoul's building register)
     V['MEAS'] = "(SELECT NULL::VARCHAR AS id8, NULL::INTEGER AS wall, NULL::INTEGER AS roof, NULL::VARCHAR AS shape WHERE false)"
+    V['MEAS_FLOORS'] = 'CASE WHEN ms.wall < 160 THEN (ms.wall - 25) / 27.0 ELSE (ms.wall - 10) / 32.0 END' if A.get('unit_of') == 'dc' else 'ms.wall / 32.0'   # (a measured wall's floors: Washington's houses 2.5 m and 2.7 a floor, fitted to the scan in A_dc.md)
     V['SEEN'] = "(SELECT NULL::VARCHAR AS id8, NULL::VARCHAR AS shape, NULL::VARCHAR AS mat, NULL::VARCHAR AS color WHERE false)"
     if A.get('unit_of') in SEEN: V['SEEN'] = "(SELECT id8, k.shape, k.mat, k.color FROM read_csv('%s', columns = {'id8': 'VARCHAR', 'kind': 'VARCHAR'}, header = true) f JOIN (VALUES %s) k(kind, shape, mat, color) USING (kind))" % (os.path.join(ROOT, 'tools', 'fixtures', 'heights', SEEN[A['unit_of']]).replace('\\', '/'), ', '.join("('%s', '%s', '%s', '%s')" % ((k,) + v) for k, v in SEEN_KINDS.items()))
     if A.get('unit_of') in MEASURED_CA: V['MEAS'] = "read_csv('%s', columns = {'id8': 'VARCHAR', 'wall': 'INTEGER', 'roof': 'INTEGER', 'shape': 'VARCHAR'}, header = true)" % os.path.join(ROOT, 'tools', 'fixtures', 'heights', MEASURED_CA[A['unit_of']]).replace('\\', '/')
@@ -966,6 +1011,7 @@ def derive(area, A, rel, data):
     if A.get('unit_of') in MEASURED:
         V['MDIR'] = measured(con, d, MEASURED[A['unit_of']]); V['PARTS'] = "read_parquet('%s/building_parts.parquet')" % V['MDIR']
         if A['unit_of'] in STEPS and os.path.exists(stp): V['PARTS'] = STEPS_SQL % (V['MDIR'] + '/building_parts.parquet', stp, V['MDIR'] + '/buildings.parquet')   # (Australia: Melbourne has both)
+    if A.get('unit_of') in INFILL: V['MDIR'] = infill(con, d, INFILL[A['unit_of']])
     for s in DERIVE:
         if s == '09b_yards.sql' and not yards:
             con.execute('CREATE OR REPLACE TEMP TABLE pk_yard (id VARCHAR, k VARCHAR, geom GEOMETRY)'); continue

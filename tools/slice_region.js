@@ -59,6 +59,7 @@ const REGIONS = {
   g5_tokyo: { label: 'The center of Tokyo', style: 'generic', country: 'JP', region: null, city: true, parkRest: true },   /* (Japan, 2026-12-29: notes/A_tokyo.md) */
   g5_tokyoasakusa: { label: 'Ueno and Asakusa, Tokyo', style: 'generic', country: 'JP', region: null, city: true, parkRest: true },
   g5_tokyowest: { label: 'Shinjuku and Shibuya, Tokyo', style: 'generic', country: 'JP', region: null, city: true, parkRest: true },
+  g5_kyotowest: { label: 'Nijo castle and To-ji, Kyoto', style: 'generic', country: 'JP', region: null, city: true, parkRest: true },
   g5_kyoto: { label: 'Gion and Higashiyama, Kyoto', style: 'generic', country: 'JP', region: null, city: true, parkRest: true },
   g5_osaka: { label: 'Dotonbori to the castle, Osaka', style: 'generic', country: 'JP', region: null, city: true, parkRest: true },
   g5_coyoacan: { label: 'Coyoacan, Mexico City', style: 'generic', country: 'MX', region: null },
@@ -94,6 +95,7 @@ const REGIONS = {
   g5_spb: { label: 'The Winter Palace and the Spilled Blood, St. Petersburg', style: 'generic', country: 'RU', region: null },
   g5_leningrad: { label: 'The center of Leningrad', style: 'generic', country: 'RU', region: null, city: true, parkRest: true },
   g5_istanbul: { label: 'The old city of Istanbul, Galata', style: 'generic', country: 'TR', region: null },
+  rome_centro: { label: 'The historic center of Rome', style: 'generic', country: 'IT', region: null, city: true, parkRest: true },   /* (2027-01-01: notes/A_rome.md) */
   g5_rome: { label: 'The Forum and the Palatine, Rome', style: 'generic', country: 'IT', region: null },
   g5_coruna: { label: 'A Coruna, the Marina and the old town', style: 'generic', country: 'ES', region: 'ES-GA' },
   g5_lisbon: { label: 'Lisbon, the Bairro Alto and the Chiado', style: 'generic', country: 'PT', region: null },
@@ -103,6 +105,9 @@ const REGIONS = {
   g5_amsterdam: { label: 'Amsterdam, the Herengracht and the Jordaan', style: 'generic', country: 'NL', region: null, city: true },
   g5_helsinki: { label: 'Helsinki, the Senate Square and Kruununhaka', style: 'generic', country: 'FI', region: null, city: true },
   g5_giza: { label: 'The pyramids of Giza', style: 'generic', country: 'EG', region: null },
+  /* (2027-01-01: notes/A_athens.md) */
+  athens: { label: 'The center of Athens', style: 'generic', country: 'GR', region: null, city: true, parkRest: true },
+  g5_cairo: { label: 'The center of Cairo', style: 'generic', country: 'EG', region: null, city: true, parkRest: true },   /* (2027-01-01: notes/A_cairo.md) */
   g5_acropolis: { label: 'The Acropolis and the Agora, Athens', style: 'generic', country: 'GR', region: null },
   g5_hanoi: { label: 'Hanoi', style: 'generic', country: 'VN', region: null },
   /* (New Zealand, 2026-12-29: notes/A_newzealand.md; parkRest: a half mapped park's other ground is lawn) */

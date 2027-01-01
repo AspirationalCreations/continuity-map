@@ -42,7 +42,8 @@
   /* (2026-12-22) KEPT GROUNDS, boxes [west, south, east, north]: the 2035 layer (data/growth.js) adds nothing in them, whatever land the archive
      has there (Washington's Mall with the memorials and the Capitol's grounds; the White House's; the Navy Memorial; the park
      south of the Willard; Arlington's Air Force Memorial, the cemetery's southern expansion and Henderson Hall; London's royal parks, Parliament and the Tower); the pipeline takes their small unnamed buildings for huts (tools/slice/07_seeds.sql) */
-  F.KEPT = [[-77.056, 38.8785, -77.0035, 38.8935], [-77.0395, 38.8935, -77.0335, 38.9005], [-77.0237, 38.8934, -77.0221, 38.8944],
+  F.KEPT = [[31.1180, 29.9640, 31.1385, 29.9835], [31.2555, 30.0235, 31.2645, 30.0335],   /* (2027-01-01: the plateau of Giza; Cairo's Citadel) */
+    [-77.056, 38.8785, -77.0035, 38.8935], [-77.0395, 38.8935, -77.0335, 38.9005], [-77.0237, 38.8934, -77.0221, 38.8944],
     [-77.0337, 38.8953, -77.0317, 38.8965],
     [-77.0765, 38.8675, -77.0610, 38.8725], [-77.0690, 38.8658, -77.0610, 38.8675],
     /* London: Buckingham Palace with its garden and the Mall, St James's Park, Horse Guards; Trafalgar Square; Parliament Square and the Abbey; the Tower */
@@ -69,7 +70,8 @@
     'dd1d1293': 32.9, 'dd7abde9': 138.7, 'e9dfc00d': 49.4, 'f6022465': 45.5
   };
   F.ZONES = [
-    { id: 'rome_centro', label: 'Rome: the centro storico, the Forum, the Palatine, Trastevere', box: [12.462, 41.882, 12.506, 41.912] },
+    /* (2027-01-01, notes/A_rome.md: to the Aurelian walls; before: 12.462-12.506, 41.882-41.912) */
+    { id: 'rome_centro', label: 'Rome: the historic center to the Aurelian walls, Trastevere, Castel Sant\'Angelo', box: [12.444, 41.874, 12.513, 41.916] },
     { id: 'vienna_innere', label: 'Vienna: the Innere Stadt and the Ring', box: [16.355, 48.199, 16.384, 48.218], heights: { floors: [2.9, 8, 11.5, 17, 22, 23, 23, 23], ridge: 3.6 } },
     /* (2026-12-24) the southern Gürtel's council blocks of the 1920s (Reumannhof, Metzleinstaler Hof, Matteottihof, Fuchsenfeldhof): their courts are their point; heights: the eaves of 2,016 houses there */
     { id: 'vienna_guertel', label: 'Vienna: the council blocks on the Margaretengürtel', box: [16.336, 48.1755, 16.356, 48.187], heights: { floors: [3.9, 7.5, 12.8, 17.2, 20.7, 21.1, 21.1, 21.1] } },
@@ -89,8 +91,10 @@
     /* (2026-12-29, Japan, notes/A_tokyo.md) nearly every outline has the city model's measured height (tools/plateau.py); the rest: huts and new buildings, low */
     { id: 'tokyo_center', label: 'Tokyo: Marunouchi, the Palace, Ginza, Nagatacho, Shiba, Kanda', box: [139.735, 35.653, 139.785, 35.701], heights: { floors: [3.6, 6.4, 9.4, 12.4, 15.8, 19.8, 23.6, 27.4], area: [[25, 2.8], [80, 6], [300, 9], [1200, 13]] } },
     { id: 'tokyo_asakusa', label: 'Tokyo: Ueno, Asakusa, the Sumida', box: [139.765, 35.699, 139.817, 35.723], heights: { floors: [3.6, 6.4, 9.4, 12.4, 15.8, 19.8, 23.6, 27.4], area: [[25, 2.8], [80, 6], [300, 9], [1200, 13]] } },
+    { id: 'tokyo_west', label: 'Tokyo: Shinjuku, Yoyogi, Harajuku, Shibuya', box: [139.685, 35.653, 139.710, 35.699], heights: { floors: [3.6, 6.4, 9.4, 12.4, 15.8, 19.8, 23.6, 27.4], area: [[25, 2.8], [80, 6], [300, 9], [1200, 13]] } },   /* (2027-01-01) */
     { id: 'osaka_center', label: 'Osaka: Dotonbori, Shinsaibashi, Honmachi, the castle', box: [135.495, 34.663, 135.533, 34.693], heights: { floors: [3.6, 6.4, 9.4, 12.4, 15.8, 19.8, 23.6, 27.4], area: [[25, 2.8], [80, 6], [300, 9], [1200, 13]] } },
     { id: 'kyoto_higashiyama', label: 'Kyoto: Shijo, Gion, Higashiyama', box: [135.761, 34.991, 135.788, 35.009], heights: { floors: [3.6, 6.4, 9.4, 12.4, 15.8, 19.8, 23.6, 27.4], area: [[25, 2.8], [80, 5.6], [300, 6.4], [1200, 9]] } },
+    { id: 'kyoto_west', label: 'Kyoto: Nijo castle, Omiya, To-ji', box: [135.737, 34.975, 135.758, 35.021], heights: { floors: [3.6, 6.4, 9.4, 12.4, 15.8, 19.8, 23.6, 27.4], area: [[25, 2.8], [80, 5.6], [300, 6.4], [1200, 9]] } },
     { id: 'istanbul_old', label: 'Istanbul: Sultanahmet and the Grand Bazaar', box: [28.962, 41.000, 28.986, 41.016] },
     { id: 'istanbul_west', label: 'Istanbul: the old city to the land walls', box: [28.911, 40.987, 28.962, 41.0425] },   /* (2026-12-30) */
     { id: 'istanbul_shore', label: 'Istanbul: Kadirga and the bazaars down to the Golden Horn', box: [28.962, 41.016, 28.9775, 41.0195] },
@@ -137,7 +141,10 @@
     { id: 'warsaw_old', label: 'Warsaw: the Old Town, the Royal Castle, the Royal Route', box: [21.005, 52.236, 21.020, 52.253] },
     { id: 'lisbon_baixa', label: 'Lisbon: the Baixa, the Chiado, the Alfama', box: [-9.145, 38.706, -9.125, 38.716] },
     { id: 'porto_ribeira', label: 'Porto: the Ribeira and the cathedral', box: [-8.618, 41.138, -8.605, 41.146] },
-    { id: 'athens_center', label: 'Athens: the Acropolis, the Plaka, Syntagma', box: [23.715, 37.968, 23.737, 37.980] },
+    { id: 'athens_center', label: 'Athens: the Acropolis, the Plaka, Syntagma, Kolonaki, Exarchia, the stadium', box: [23.7119, 37.9624, 23.7521, 37.9921] },   /* (wider 2027-01-01, notes/A_athens.md) */
+    /* (2027-01-01, notes/A_cairo.md) heights: whole floors of 3.1 m, downtown's old blocks higher, ESTIMATES */
+    { id: 'cairo_center', label: 'Cairo: Tahrir, downtown, Gezira, Islamic and Old Cairo', box: [31.212, 30.000, 31.272, 30.064], heights: { floors: [3.6, 6.7, 9.8, 16, 27, 46, 70, 110] } },
+    { id: 'giza_plateau', label: 'Giza: the pyramids, the Sphinx, Nazlat al-Samman', box: [31.116, 29.964, 31.148, 29.988], heights: { floors: [3.6, 6.7, 9.8, 16, 24, 40, 60, 90] } },
     { id: 'dublin_core', label: 'Dublin: Trinity, Temple Bar, the Castle, O\'Connell Street', box: [-6.272, 53.338, -6.250, 53.352] },
     /* (New Zealand, 2026-12-29, notes/A_newzealand.md) */
     { id: 'auckland_center', label: 'Auckland: the waterfront, Queen Street, Ponsonby, the Domain, Parnell', box: [174.738, -36.868, 174.790, -36.832] },

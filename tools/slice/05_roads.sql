@@ -9,7 +9,10 @@
 CREATE OR REPLACE TEMP TABLE ab AS SELECT ST_Buffer(geom, 0.002) AS buf FROM read_parquet('${DIR}/area.parquet');
 CREATE OR REPLACE TABLE seg AS
 SELECT id, name, subtype, class, subclass, src, lic, geometry AS g, loc(geometry) AS gm0,
-  CASE WHEN subtype = 'rail' THEN (CASE WHEN class IN ('tram', 'subway', 'light_rail', 'monorail', 'funicular') THEN 'transit' ELSE 'rail' END)
+  CASE WHEN subtype = 'rail' THEN (CASE WHEN class IN ('tram', 'subway', 'light_rail', 'monorail', 'funicular')
+      -- (2027-01-01, notes/A_dc_round42.md) Washington's closed streetcar and Georgetown's old trolley rails, kept in the paving of their streets: mapped as disused rail of no class, they came out as a ballasted railway
+      OR class = 'unknown' AND (name IN ('H St/Benning Road Streetcar', 'DC Streetcar')
+        OR id IN ('03f1ee3a-2d3f-4af6-931c-f7d3f3936d9c', '4f82bb94-bc19-4437-b9ef-79d0255e6abe', '66e5685c-251f-4574-aa31-3c5491faca3b')) THEN 'transit' ELSE 'rail' END)
        WHEN subtype = 'water' THEN 'ferry'
        WHEN class IN ('motorway', 'trunk', 'primary', 'secondary', 'tertiary') THEN class
        WHEN class IN ('residential', 'living_street', 'unclassified') THEN 'minor'
