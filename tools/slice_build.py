@@ -851,9 +851,8 @@ YARDS_OFFICE = [(-74.010, 40.747, -73.965, 40.764), (-74.022, 40.700, -73.996, 4
 # (2026-12-23, notes/A_paris.md) the green ground behind the houses, measured from the air (stage 09c): region -> tools/fixtures/green/<file>
 # (2026-12-29, Japan, notes/A_tokyo.md) heights, floors and uses measured by a city's official 3D model, for the outlines the map gives none (stage 03): region -> tools/fixtures/heights/<file>
 # (tools/plateau.py heights: its header; the use codes are PLATEAU's Building_usage)
-HEIGHTS = {'g5_tokyo': 'tokyo.csv.gz', 'g5_tokyoasakusa': 'tokyo.csv.gz', 'g5_kyoto': 'kyoto.csv.gz', 'g5_kyotowest': 'kyotowest.csv.gz', 'g5_osaka': 'osaka.csv.gz', 'g5_tokyowest': 'tokyowest.csv.gz'}
-STEPS = {'g5_tokyo': 'tokyo_parts.csv.gz', 'g5_tokyoasakusa': 'tokyo_parts.csv.gz', 'g5_kyoto': 'kyoto_parts.csv.gz', 'g5_kyotowest': 'kyotowest_parts.csv.gz', 'g5_osaka': 'osaka_parts.csv.gz', 'g5_tokyowest': 'tokyowest_parts.csv.gz', 'g5_melbournecenter': 'melbourne_roofs.csv.gz', 'g5_sydney': 'sydney_roofs.csv.gz' }   # (the same survey's steps, a tower over its podium, for the buildings the map holds as one outline: tools/plateau.py parts) (Australia: roofs on posts alone, tools/platform_roofs.py)
-HEIGHTS = {'g5_cairo': 'cairo.csv.gz', 'g5_tokyo': 'tokyo.csv.gz', 'g5_tokyoasakusa': 'tokyo.csv.gz', 'g5_kyoto': 'kyoto.csv.gz', 'g5_osaka': 'osaka.csv.gz', 'g5_tokyowest': 'tokyowest.csv.gz'}
+HEIGHTS = {'g5_tokyo': 'tokyo.csv.gz', 'g5_tokyoasakusa': 'tokyo.csv.gz', 'g5_kyoto': 'kyoto.csv.gz', 'g5_kyotowest': 'kyotowest.csv.gz', 'g5_osaka': 'osaka.csv.gz', 'g5_tokyowest': 'tokyowest.csv.gz', 'g5_cairo': 'cairo.csv.gz'}
+STEPS = {'g5_tokyo': 'tokyo_parts.csv.gz', 'g5_tokyoasakusa': 'tokyo_parts.csv.gz', 'g5_kyoto': 'kyoto_parts.csv.gz', 'g5_kyotowest': 'kyotowest_parts.csv.gz', 'g5_osaka': 'osaka_parts.csv.gz', 'g5_tokyowest': 'tokyowest_parts.csv.gz', 'g5_melbournecenter': 'melbourne_roofs.csv.gz', 'g5_sydney': 'sydney_roofs.csv.gz'}   # (the same survey's steps, a tower over its podium, for the buildings the map holds as one outline: tools/plateau.py parts) (Australia: roofs on posts alone, tools/platform_roofs.py)
 # (2027-01-01, notes/A_cairo.md) houses laid out by rule in the real blocks of a city whose traced outlines leave most of it out (tools/cairo_fabric.py): region -> tools/fixtures/heights/<file>
 INFILL = {'g5_cairo': 'cairo_infill.csv.gz'}
 
@@ -875,7 +874,6 @@ def infill(con, d, name):
     return o
 
 
-STEPS = {'g5_tokyo': 'tokyo_parts.csv.gz', 'g5_tokyoasakusa': 'tokyo_parts.csv.gz', 'g5_kyoto': 'kyoto_parts.csv.gz', 'g5_osaka': 'osaka_parts.csv.gz', 'g5_tokyowest': 'tokyowest_parts.csv.gz', 'g5_melbournecenter': 'melbourne_roofs.csv.gz', 'g5_sydney': 'sydney_roofs.csv.gz' }   # (the same survey's steps, a tower over its podium, for the buildings the map holds as one outline: tools/plateau.py parts) (Australia: roofs on posts alone, tools/platform_roofs.py)
 STEPS_SQL = ("(SELECT * FROM read_parquet('%s') UNION ALL BY NAME SELECT 'step' || row_number() OVER (ORDER BY c.id, c.h0, c.wkt) AS id, b.id AS building_id, c.h / 10.0::DOUBLE AS height, c.h0 / 10.0::DOUBLE AS min_height, "
              "CASE c.kind WHEN 'c' THEN '#a9adac' WHEN 'o' THEN '#8b908f' WHEN 'p' THEN '#a39f96' END AS facade_color, CASE c.kind WHEN 'c' THEN '#b4b7b5' WHEN 'o' THEN '#8b908f' WHEN 'p' THEN '#aeaaa1' END AS roof_color, "
              "ST_GeomFromText(c.wkt) AS geometry FROM read_csv('%s', delim = ';', header = true, columns = {'id': 'VARCHAR', 'h0': 'INTEGER', 'h': 'INTEGER', 'wkt': 'VARCHAR', 'kind': 'VARCHAR'}) c "
