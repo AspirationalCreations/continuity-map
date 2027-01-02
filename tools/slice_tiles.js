@@ -185,10 +185,16 @@ function geo(j) { return typeof j === 'string' ? JSON.parse(j) : j; }
 const R2 = v => Math.round(v * 1e6) / 1e6;
 
 /* an area's stage output (its folder's out/*.ndjson, extract.json, derive.json) */
+/* (2027-01-02) streets re-laid by hand where the map's line is a few straight pieces and the street is a curve: tools/fixtures/relaid/*.json, a segment's id -> its points (tools/ist/marcian_isle.py) */
+let RELAID = null;
+function relaid(R) {
+  if (!RELAID) { RELAID = {}; const d = path.join(__dirname, 'fixtures', 'relaid'); if (fs.existsSync(d)) fs.readdirSync(d).filter(f => /\.json$/.test(f)).sort().forEach(f => Object.assign(RELAID, JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')))); }
+  R.forEach(r => { if (RELAID[r.id]) { const g = { type: 'LineString', coordinates: RELAID[r.id] }; r.geom = typeof r.geom === 'string' ? JSON.stringify(g) : g; R.hand = true; } }); return R;
+}
 function load(id, dir) {
   const out = path.join(dir, id, 'out');
   return { ex: JSON.parse(fs.readFileSync(path.join(dir, id, 'extract.json'), 'utf8')), der: JSON.parse(fs.readFileSync(path.join(dir, id, 'derive.json'), 'utf8')),
-    seeds: ndjson(path.join(out, 'seeds.ndjson')), roads: ndjson(path.join(out, 'roads.ndjson')), water: ndjson(path.join(out, 'water.ndjson')),
+    seeds: ndjson(path.join(out, 'seeds.ndjson')), roads: relaid(ndjson(path.join(out, 'roads.ndjson'))), water: ndjson(path.join(out, 'water.ndjson')),
     sets: ndjson(path.join(out, 'settlements.ndjson')), streets: ndjson(path.join(out, 'streets.ndjson')),
     landuse: fs.existsSync(path.join(out, 'landuse.ndjson')) ? ndjson(path.join(out, 'landuse.ndjson')) : [],   /* (0.8.4, B3: stage 09) */
     ground: ndjson(path.join(out, 'ground.ndjson')),   /* (2026-12-23, stage 10: the ground inside the parks; none in an older output) */
@@ -838,4 +844,4 @@ async function main() {
   console.log(path.relative(ROOT, IDX) + ': ' + man.areas.length + ' areas, ' + man.places.length + ' places, ' + man.streets.length + ' streets, ' + (fs.statSync(IDX).size / 1e3).toFixed(0) + ' KB');
 }
 if (require.main === module) main().catch(e => { console.error(e && e.stack || e); process.exit(1); });
-module.exports = { joinLines, moreLayers, BROTLI, build, make, load, ndjson, hilbert, AREAS, readIndex, MINZOOM, OVERTURE, R2, geo };
+module.exports = { joinLines, moreLayers, BROTLI, build, make, load, ndjson, hilbert, AREAS, readIndex, MINZOOM, OVERTURE, R2, geo, relaid };

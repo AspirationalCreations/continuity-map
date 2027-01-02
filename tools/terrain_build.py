@@ -316,6 +316,7 @@ def with_fine(g, dsm, lat, glon0, glat1, dlon, dlat, rings):
 
 
 PAD_FEATHER_M = 24.0
+FOOT_M = 6.0         # between two landmarks' feet (--feet)
 
 
 def with_crisp(g, dsm, lat, glon0, glat1, dlon, dlat, areas):
@@ -374,7 +375,7 @@ def with_pads(g, lat, glon0, glat1, dlon, dlat, pads):
     from PIL import ImageDraw
     from scipy.ndimage import distance_transform_edt
     my, mx = dlat * 111320.0, dlon * 111320.0 * math.cos(math.radians(lat))
-    out, real, n, most = g.copy(), g, 0, []
+    out, real, n, most, feet = g.copy(), g, 0, [], []
     px, py = int(PAD_FEATHER_M / mx) + 3, int(PAD_FEATHER_M / my) + 3
     for A in pads:
         P = [((lon - glon0) / dlon - 0.5, (glat1 - la) / dlat - 0.5) for lon, la in A['ring']]
@@ -397,6 +398,23 @@ def with_pads(g, lat, glon0, glat1, dlon, dlat, pads):
         out[y0:y1, x0:x1] = w * (1 - k) + lv * k
         n += 1
         most.append((float(r.max() - r.min()), A['id'], lv))
+        if A.get('foot'):
+            feet.append((A['foot'], lv))
+    # (2027-01-01, hero_pads.js --feet) where two landmarks' pads meet, each one's own foot back at its level, the small ones last; between two feet the ground falls over FOOT_M
+    Q = []
+    for R, lv in feet:
+        P = [((lon - glon0) / dlon - 0.5, (glat1 - la) / dlat - 0.5) for lon, la in R]
+        e = int(FOOT_M / min(mx, my)) + 2
+        x0, x1, y0, y1 = int(min(p[0] for p in P)) - e, int(max(p[0] for p in P)) + e + 1, int(min(p[1] for p in P)) - e, int(max(p[1] for p in P)) + e + 1
+        im = Image.new('L', (x1 - x0, y1 - y0), 0)
+        ImageDraw.Draw(im).polygon([(p[0] - x0, p[1] - y0) for p in P], fill=1)
+        Q.append((slice(y0, y1), slice(x0, x1), np.asarray(im) > 0, lv))
+    for a, b, m, lv in Q:
+        if m.any():
+            k = np.clip(1 - distance_transform_edt(~m, sampling=(my, mx)) / FOOT_M, 0, 1)
+            out[a, b] = out[a, b] * (1 - k) + lv * k
+    for a, b, m, lv in Q:
+        out[a, b][m] = lv
     most.sort(reverse=True)
     print('  %d landmarks leveled; the steepest: %s' % (n, ', '.join('%s %.1f m at %.0f' % (i, d, v) for d, i, v in most[:14])), flush=True)
     return out.astype(np.float32)

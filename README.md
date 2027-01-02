@@ -15,6 +15,8 @@ vector tile archives (PMTiles), built cell by cell on GitHub Actions. Only the p
 
 Map data © Overture Maps Foundation and its sources (ODbL, CDLA Permissive 2.0 and others: see overturemaps.org);
 house numbers and the streets' lanes (`tools/fixtures/lanes/`) © OpenStreetMap contributors (ODbL).
+Old Istanbul's widths (`tools/fixtures/curbs/istanbul.csv.gz`) and re-laid streets (`tools/fixtures/relaid/`): estimated from OpenStreetMap's
+houses, lanes and streets (© OpenStreetMap contributors, ODbL); Washington's widths (`curbs/dc.csv.gz`): the District of Columbia's open data (CC BY 4.0).
 Derived tables in `tools/fixtures/`: Istanbul's roof kinds, read off astronaut photographs (public domain; courtesy of the Earth Science and Remote Sensing
 Unit, NASA Johnson Space Center); Tokyo's, Kyoto's and Osaka's building heights and uses, processed from Project PLATEAU, Ministry of Land,
 Infrastructure, Transport and Tourism, Japan (www.mlit.go.jp/plateau; Public Data License 1.0); Auckland's, Wellington's and Christchurch's

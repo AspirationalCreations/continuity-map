@@ -5,9 +5,11 @@
 /* (2027-01-01, tools/dc_curbs.py, notes/A_dc_round42.md) where a city's own survey gives the roadway from curb to curb (fixtures/curbs/<city>.csv.gz: segment, decimeters), that width goes before the lanes':
    the middle value from corner to corner, as the page's count of lanes (3.2 m each and 25 cm at a curb), in tenths. Only the survey's own segments: no other city changes. */
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
-let CURBS = null;
+/* (2027-01-02, tools/ist/ist_curbs.py) EXACT: a city's file whose widths stand as they are, under the classes' least ones too (old Istanbul's lanes of 3 to 6 m): their count of lanes ends in 5 thousandths, the page's sign for it (laneRw) */
+const EXACT = /^istanbul/;
+let CURBS = null, EX = new Set();
 const curbs = () => { if (CURBS) return CURBS; CURBS = new Map(); const d = path.join(__dirname, 'fixtures', 'curbs');
-  (fs.existsSync(d) ? fs.readdirSync(d) : []).filter(f => /\.csv\.gz$/.test(f)).sort().forEach(f => zlib.gunzipSync(fs.readFileSync(path.join(d, f))).toString().split('\n').forEach(l => { const i = l.indexOf(','); if (i > 0) CURBS.set(l.slice(0, i), +l.slice(i + 1) / 10); })); return CURBS; };
+  (fs.existsSync(d) ? fs.readdirSync(d) : []).filter(f => /\.csv\.gz$/.test(f)).sort().forEach(f => zlib.gunzipSync(fs.readFileSync(path.join(d, f))).toString().split('\n').forEach(l => { const i = l.indexOf(','); if (i > 0) { CURBS.set(l.slice(0, i), +l.slice(i + 1) / 10); if (EXACT.test(f)) EX.add(l.slice(0, i)); } })); return CURBS; };
 const DRIVE = { trunk: 1, primary: 1, secondary: 1, tertiary: 1, minor: 1 };
 /* (a cycle lane, 'c' or 'd' and its decimeters, 1.6 m where it has none: its share of a lane's 3.2 m) */
 const laneU = t => /^[cd]/.test(t) ? (+t.slice(1) || 16) / 32 : 1, nLanes = ln => Math.round(ln.split('/').reduce((n, d) => n + (d ? d.split('|').reduce((m, t) => m + laneU(t), 0) : 0), 0) * 100) / 100;
@@ -16,7 +18,7 @@ function laneWidths(street, roads) {
   const n = new Map(); street.forEach(r => { if (r.k === 'r') n.set(r.sid, Math.max(n.get(r.sid) || 0, nLanes(r.ln))); });
   const C = curbs(), cw = new Map(); roads.forEach(r => { const w = C.get(r.id); if (w && DRIVE[r.class] && r.brunnel !== 'tunnel') cw.set(r.id, w); });
   const out = chained(n, roads, a => Math.max(...a)); if (!cw.size) return out;
-  chained(cw, roads, a => a.sort((x, y) => x - y)[a.length >> 1]).forEach((w, id) => out.set(id, Math.round(Math.max(1, (w / 2 - 0.25) / 1.6) * 10) / 10)); return out;
+  chained(cw, roads, a => a.sort((x, y) => x - y)[a.length >> 1]).forEach((w, id) => out.set(id, EX.has(id) ? Math.round((w / 2 - 0.25) / 1.6 * 100) / 100 + 0.005 : Math.round(Math.max(1, (w / 2 - 0.25) / 1.6) * 10) / 10)); return out;
 }
 /* one value from corner to corner: pieces that meet end to end with nothing else there share pick(their values) */
 function chained(n, roads, pick) {
