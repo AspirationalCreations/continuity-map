@@ -264,7 +264,7 @@ function bucket(rg, dir, work) {
     eachLine(path.join(out, 'parts.ndjson'), l => { const r = JSON.parse(l), gg = ST.geo(r.foot); if (gg) put('parts', l, bboxOf(gg), false); });   /* (the landmarks' parts: a bucket each meets) */
     eachLine(path.join(out, 'transit.ndjson'), l => { const s = JSON.parse(l); put('transit', l, [s.lon, s.lat, s.lon, s.lat], false); });   /* (B3: the metro's stations) */
     for (const kind of ['roads', 'water', 'landuse', 'ground', 'aero', 'street', 'planting']) eachLine(path.join(out, kind + '.ndjson'), l => {
-      const r = JSON.parse(l); if (kind === 'roads' && ST.relaid([r]).hand) l = JSON.stringify(r);   /* (2027-01-02: a street re-laid by hand, tools/fixtures/relaid) */
+      const r = JSON.parse(l); if ((kind === 'roads' || kind === 'street') && ST.relaid([r]).hand) l = JSON.stringify(r);   /* (2027-01-02: a street re-laid by hand, tools/fixtures/relaid) */
       const gg = ST.geo(r.geom); if (!gg) return;
       const bb = bboxOf(gg), ks = gg.type === 'GeometryCollection' ? [] : bucketsOf(bb);
       if (ks.length <= CUT) { put(kind, l, bb, !NOLOW[kind]); return; }

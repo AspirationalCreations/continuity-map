@@ -189,7 +189,8 @@ const R2 = v => Math.round(v * 1e6) / 1e6;
 let RELAID = null;
 function relaid(R) {
   if (!RELAID) { RELAID = {}; const d = path.join(__dirname, 'fixtures', 'relaid'); if (fs.existsSync(d)) fs.readdirSync(d).filter(f => /\.json$/.test(f)).sort().forEach(f => Object.assign(RELAID, JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')))); }
-  R.forEach(r => { if (RELAID[r.id]) { const g = { type: 'LineString', coordinates: RELAID[r.id] }; r.geom = typeof r.geom === 'string' ? JSON.stringify(g) : g; R.hand = true; } }); return R;
+  R.forEach(r => { if (r.k === 'c') { const q = geo(r.geom).coordinates; if (q && RELAID['c:' + q[0].join(',')] === 'stone') { r.m = 1; R.hand = true; } return; }   /* (a cycle track paved with stone that the release does not say, by its first point, as it has no id: istanbul.stone.json, OpenStreetMap's surface of 2027-01) */
+    if (RELAID[r.id]) { const g = { type: 'LineString', coordinates: RELAID[r.id] }; r.geom = typeof r.geom === 'string' ? JSON.stringify(g) : g; R.hand = true; } }); return R;
 }
 function load(id, dir) {
   const out = path.join(dir, id, 'out');
@@ -199,7 +200,7 @@ function load(id, dir) {
     landuse: fs.existsSync(path.join(out, 'landuse.ndjson')) ? ndjson(path.join(out, 'landuse.ndjson')) : [],   /* (0.8.4, B3: stage 09) */
     ground: ndjson(path.join(out, 'ground.ndjson')),   /* (2026-12-23, stage 10: the ground inside the parks; none in an older output) */
     aero: ndjson(path.join(out, 'aero.ndjson')),   /* (2026-12-23, stage 11: the airports' ground; none in an older output) */
-    street: ndjson(path.join(out, 'street.ndjson')),   /* (2026-12-29, stage 12) */
+    street: relaid(ndjson(path.join(out, 'street.ndjson'))),   /* (2026-12-29, stage 12) */
     planting: ndjson(path.join(out, 'planting.ndjson')),   /* (2026-12-29, stage 10b: hedges, clipped rows, pitches, churchyards; none in an older output) */
     parts: ndjson(path.join(out, 'parts.ndjson')),   /* (the landmarks' parts, 2026-12-12: none before) */
     transit: fs.existsSync(path.join(out, 'transit.ndjson')) ? ndjson(path.join(out, 'transit.ndjson')) : [] };   /* (B3, 2026-12-15: the metro's stations) */
