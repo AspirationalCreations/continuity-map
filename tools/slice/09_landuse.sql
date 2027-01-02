@@ -21,8 +21,15 @@ SELECT id FROM r GROUP BY id HAVING bool_and(under);
 CREATE OR REPLACE TEMP TABLE lu_town AS
 SELECT l.id FROM read_parquet('${DIR}/land_use.parquet') l JOIN read_parquet('${DIR}/buildings.parquet') b ON ST_Intersects(l.geometry, ST_PointOnSurface(b.geometry))
 WHERE l.subtype = 'protected' AND l.class IN ('nature_reserve', 'national_park') GROUP BY l.id HAVING count(*) >= 2000;
+-- (2027-01-02) railway land that is an underground platform's own outline (Istanbul's metro: one shape tagged as both): under the ground too. It lay as
+-- ballast on the squares over the stations, and left holes in their paving
+CREATE OR REPLACE TEMP TABLE lu_plat AS
+SELECT DISTINCT l.id FROM read_parquet('${DIR}/land_use.parquet') l JOIN ${INFRA} i ON ST_Intersects(l.geometry, i.geometry)
+WHERE l.class = 'railway' AND i.class = 'platform' AND ST_GeometryType(i.geometry) <> 'LINESTRING' AND (i.level < 0 OR i.id IN (SELECT id FROM plat_under))
+  AND ST_Area(ST_Intersection(ST_MakeValid(l.geometry), ST_MakeValid(i.geometry))) > 0.95 * greatest(ST_Area(l.geometry), ST_Area(i.geometry));
 CREATE OR REPLACE TEMP TABLE lu AS
 SELECT CASE
+    WHEN id IN (SELECT id FROM lu_plat) THEN NULL
     WHEN subtype = 'pedestrian' THEN 'q'
     WHEN subtype IN ('park', 'golf', 'cemetery', 'recreation', 'military', 'transportation', 'education', 'medical',
                      'religious', 'entertainment', 'landfill', 'resource_extraction', 'campground') THEN 'n'
@@ -32,7 +39,7 @@ SELECT CASE
 FROM read_parquet('${DIR}/land_use.parquet')
 UNION ALL
 -- (2026-12-29) k 'h': the railways' land once more by itself (it is in 'n' too), drawn as ballast and dust: Berlin's yards were lawn
-SELECT 'h' AS k, geometry FROM read_parquet('${DIR}/land_use.parquet') WHERE class = 'railway'
+SELECT 'h' AS k, geometry FROM read_parquet('${DIR}/land_use.parquet') WHERE class = 'railway' AND id NOT IN (SELECT id FROM lu_plat)
 UNION ALL
 -- (2026-12-13) k 'f': the transit platforms (a platform mapped as a line grown to about 4.4 m wide), raised by the
 -- style beside the tracks; k 'a': the parking lots, asphalt in the style (the infill may build on them)
