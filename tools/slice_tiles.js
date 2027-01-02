@@ -190,10 +190,10 @@ const R2 = v => Math.round(v * 1e6) / 1e6;
 let RELAID = null, PAVED = null;
 function relaid(R) {
   if (!RELAID) { RELAID = {}; const d = path.join(__dirname, 'fixtures', 'relaid'); if (fs.existsSync(d)) fs.readdirSync(d).filter(f => /\.json$/.test(f)).sort().forEach(f => Object.assign(RELAID, JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')))); }
-  R.forEach(r => { if (r.k === 'c') { const q = geo(r.geom).coordinates; if (q && RELAID['c:' + q[0].join(',')] === 'stone') { r.m = 1; R.hand = true; } return; }   /* (a cycle track paved with stone that the release does not say, by its first point, as it has no id: istanbul.stone.json, OpenStreetMap's surface of 2027-01) */
-    if (RELAID[r.id]) { const g = { type: 'LineString', coordinates: RELAID[r.id] }; r.geom = typeof r.geom === 'string' ? JSON.stringify(g) : g; R.hand = true; } });
   if (!PAVED) { PAVED = new Set(); const d = path.join(__dirname, 'fixtures', 'paved'); if (fs.existsSync(d)) fs.readdirSync(d).filter(f => /\.json$/.test(f)).sort().forEach(f => JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')).forEach(i => PAVED.add(i))); }
-  R.forEach(r => { if (PAVED.has(r.id)) r.sf = 1; }); return R;
+  R.forEach(r => { if (PAVED.has(r.id)) { r.sf = 1; R.hand = true; } });
+  R.forEach(r => { if (r.k === 'c') { const q = geo(r.geom).coordinates; if (q && RELAID['c:' + q[0].join(',')] === 'stone') { r.m = 1; R.hand = true; } return; }   /* (a cycle track paved with stone that the release does not say, by its first point, as it has no id: istanbul.stone.json, OpenStreetMap's surface of 2027-01) */
+    if (RELAID[r.id]) { const g = { type: 'LineString', coordinates: RELAID[r.id] }; r.geom = typeof r.geom === 'string' ? JSON.stringify(g) : g; R.hand = true; } }); return R;
 }
 function load(id, dir) {
   const out = path.join(dir, id, 'out');

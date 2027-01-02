@@ -355,6 +355,7 @@ def with_stage(g, lat, glon0, glat1, dlon, dlat, areas):
         if x0 < 0 or y0 < 0 or x1 > g.shape[1] or y1 > g.shape[0]:
             continue
         im = Image.new('L', (x1 - x0, y1 - y0), 0); ImageDraw.Draw(im).polygon([(p[0] - x0, p[1] - y0) for p in P], fill=1); m = np.asarray(im) > 0
+        if not m.any(): continue   # (2027-01-02: a ring that holds no cell of this grid cuts nothing)
         Y, X = np.mgrid[y0:y1, x0:x1]; num, den = np.zeros(m.shape), np.zeros(m.shape)
         for q in A['feet']:
             u, v = F(q); w = 1 / (((X - u) * mx) ** 2 + ((Y - v) * my) ** 2 + 9.0) ** 1.5; num += w * q[2]; den += w
