@@ -31,8 +31,8 @@ CREATE OR REPLACE TEMP TABLE lu AS
 SELECT CASE
     WHEN id IN (SELECT id FROM lu_plat) THEN NULL
     WHEN subtype = 'pedestrian' THEN 'q'
-    -- (2027-01-02) a town whose mosques' and schools' yards are paved (YARDK 'y': Istanbul; else 'n' like the rest): those under 3 ha by themselves, no building land either
-    WHEN '${YARDK}' = 'y' AND subtype IN ('education', 'religious') AND ST_Area(geometry) * ${KX} * ${KY} < 30000 THEN 'y'
+    -- (2027-01-02) a town whose mosques' and schools' yards are paved (YARDK 'y': Istanbul; else 'n' like the rest): the schools' under 3 ha and the mosques' under 10 (Fatih's, Suleymaniye's) by themselves, no building land either
+    WHEN '${YARDK}' = 'y' AND subtype IN ('education', 'religious') AND ST_Area(geometry) * ${KX} * ${KY} < CASE subtype WHEN 'religious' THEN 100000 ELSE 30000 END THEN 'y'
     WHEN subtype IN ('park', 'golf', 'cemetery', 'recreation', 'military', 'transportation', 'education', 'medical',
                      'religious', 'entertainment', 'landfill', 'resource_extraction', 'campground') THEN 'n'
     WHEN subtype = 'protected' AND class IN ('nature_reserve', 'national_park') AND id NOT IN (SELECT id FROM lu_town) THEN 'n'
