@@ -981,6 +981,7 @@ def derive(area, A, rel, data):
     if A.get('unit_of') in STEPS and os.path.exists(stp) and os.path.exists(pf): V['PARTS'] = STEPS_SQL % (pf, stp, os.path.join(d, 'buildings.parquet').replace('\\', '/'))
     # (2026-12-13: the platforms and the parking lots; an extract from before has none)
     inf = os.path.join(d, 'infrastructure.parquet').replace('\\', '/')
+    V['YARDK'] = 'y' if A.get('unit_of') == 'g5_istanbul' else 'n'   # (2027-01-02: its mosques' and schools' yards, paved)
     V['INFRA'] = ("read_parquet('%s')" % inf) if os.path.exists(inf) else INFRA_NONE
     # (2026-12-29: the hedges, the tree rows and single trees, the pitches' sport; an extract from before has none; --themes planting)
     pf = os.path.join(d, 'planting.parquet').replace('\\', '/')

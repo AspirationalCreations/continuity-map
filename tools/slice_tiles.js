@@ -665,7 +665,7 @@ function make(id, A, D, release, pin, o) {
         C.forEach(k => F.set(k, (F.get(k) || 0) + sd.area / C.length));
       });
       water.forEach(r => polys(geo(r.geom)).forEach(pl => cells(pl, (x, y) => WET.add(key(x, y)))));
-      landuse.forEach(r => { if (r.k === 'n') polys(geo(r.geom)).forEach(pl => cells(pl, (x, y) => NB.set(key(x, y), 1))); });
+      landuse.forEach(r => { if (r.k === 'n' || r.k === 'y') polys(geo(r.geom)).forEach(pl => cells(pl, (x, y) => NB.set(key(x, y), 1))); });
       const have = new Set(); rows.forEach((xs, iy) => xs.forEach(ix => have.add(key(ix, iy))));
       const near = new Set(); F.forEach((v, k) => { const [ix, iy] = k.split(',').map(Number); for (let dx = -R; dx <= R; dx++) for (let dy = -R; dy <= R; dy++) near.add(key(ix + dx, iy + dy)); });
       const win = (ix, iy, r) => { let a = 0, n = 0; for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) { const k = key(ix + dx, iy + dy); if (WET.has(k)) continue; n++; a += F.get(k) || 0; } return n ? a / (n * cellA) : 0; };

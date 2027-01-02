@@ -8,7 +8,7 @@
 -- (the golf course's tees and greens inside it vanish), cut to the area's envelope grown by 0.01 degree, split into
 -- its parts, those under 400 m2 dropped, simplified to about 2 m. Mowed grass, farmland and residential land stay
 -- open: Detroit's vacant lots are mapped as grass and urban farms, and they are where the city builds again.
--- Variables: DIR, OUT, INFRA (stage 02 infrastructure, or none), KX, KY
+-- Variables: DIR, OUT, INFRA (stage 02 infrastructure, or none), KX, KY, YARDK
 -- (2026-12-25) a platform with no level in the map, 60 m long and more, every track within 8 m of it in a tunnel: under the ground (Vienna's U1
 -- lay on Stephansplatz as a gray slab); a shorter one is a bus stop's or a tram's above the tunnel. seg: stage 05's lines, the railways cut at their tunnels
 CREATE OR REPLACE TEMP TABLE plat_under AS
@@ -31,6 +31,8 @@ CREATE OR REPLACE TEMP TABLE lu AS
 SELECT CASE
     WHEN id IN (SELECT id FROM lu_plat) THEN NULL
     WHEN subtype = 'pedestrian' THEN 'q'
+    -- (2027-01-02) a town whose mosques' and schools' yards are paved (YARDK 'y': Istanbul; else 'n' like the rest): those under 3 ha by themselves, no building land either
+    WHEN '${YARDK}' = 'y' AND subtype IN ('education', 'religious') AND ST_Area(geometry) * ${KX} * ${KY} < 30000 THEN 'y'
     WHEN subtype IN ('park', 'golf', 'cemetery', 'recreation', 'military', 'transportation', 'education', 'medical',
                      'religious', 'entertainment', 'landfill', 'resource_extraction', 'campground') THEN 'n'
     WHEN subtype = 'protected' AND class IN ('nature_reserve', 'national_park') AND id NOT IN (SELECT id FROM lu_town) THEN 'n'
