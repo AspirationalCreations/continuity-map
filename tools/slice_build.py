@@ -123,6 +123,14 @@ REGIONS = {
                         box=(135.762, 34.992, 135.787, 35.008), cells=1000000),
     'g5_kyotowest': dict(label='Nijo castle, Omiya and To-ji, Kyoto', country='JP', region=None, subtype='cell', style='generic', prefix='kw',   # (2027-01-01)
                         box=(135.738, 34.976, 135.757, 35.020), cells=1000000),
+    'g5_osakasouth': dict(label='Shinsekai, Tennoji and Shitenno-ji, Osaka', country='JP', region=None, subtype='cell', style='generic', prefix='oz',   # (2027-01-01)
+                        box=(135.5, 34.642, 135.521, 34.664), cells=1000000),
+    'g5_kyotostation': dict(label='Kyoto Station, Higashi Hongan-ji and Karasuma, Kyoto', country='JP', region=None, subtype='cell', style='generic', prefix='kt',   # (2027-01-01)
+                        box=(135.757, 34.982, 135.762, 35.008), cells=1000000),
+    'g5_kyotokinkaku': dict(label='Kinkaku-ji and Kinugasa, Kyoto', country='JP', region=None, subtype='cell', style='generic', prefix='kk',   # (2027-01-01)
+                        box=(135.7225, 35.03, 135.735, 35.044), cells=1000000),
+    'g5_kyotoginkaku': dict(label='Ginkaku-ji and the Philosopher\'s Path, Kyoto', country='JP', region=None, subtype='cell', style='generic', prefix='kg',   # (2027-01-01)
+                        box=(135.787, 35.018, 135.801, 35.032), cells=1000000),
     'g5_osaka':    dict(label='Dotonbori, Shinsaibashi, Honmachi and the castle, Osaka', country='JP', region=None, subtype='cell', style='generic', prefix='os',
                         box=(135.496, 34.664, 135.532, 34.692), cells=1000000),
     'g5_coyoacan': dict(label='Coyoacan, Mexico City (latin_america)', country='MX', region=None, subtype='cell', style='generic', prefix='co',
@@ -397,7 +405,7 @@ STONE['is_7_74_47'] = (STONE['is_7_74_47'][0][:-1] + ', ((28.9640 41.0015, 28.98
 
 # (2026-12-29, South Korea; notes/A_seoul.md) a city's building register joined to the outlines (tools/seoul_register.py)
 REGISTER = {'g5_seoul': 'seoul/register.csv.gz'}
-GROUNDS = {'g5_kyoto': 'kyoto/grounds.csv.gz', 'g5_kyotowest': 'kyotowest/grounds.csv.gz', 'g5_osaka': 'osaka/grounds.csv.gz', 'g5_tokyo': 'tokyo/grounds.csv.gz', 'g5_tokyoasakusa': 'tokyoasakusa/grounds.csv.gz', 'g5_tokyowest': 'tokyowest/grounds.csv.gz'}   # (Japan, 2026-12-29: tools/japan_grounds.py: the wooded hills, the temples' gravel, the castle's inner court)
+GROUNDS = {'g5_osakasouth': 'osakasouth/grounds.csv.gz', 'g5_kyotostation': 'kyotostation/grounds.csv.gz', 'g5_kyotokinkaku': 'kyotokinkaku/grounds.csv.gz', 'g5_kyotoginkaku': 'kyotoginkaku/grounds.csv.gz', 'g5_kyoto': 'kyoto/grounds.csv.gz', 'g5_kyotowest': 'kyotowest/grounds.csv.gz', 'g5_osaka': 'osaka/grounds.csv.gz', 'g5_tokyo': 'tokyo/grounds.csv.gz', 'g5_tokyoasakusa': 'tokyoasakusa/grounds.csv.gz', 'g5_tokyowest': 'tokyowest/grounds.csv.gz'}   # (Japan, 2026-12-29: tools/japan_grounds.py: the wooded hills, the temples' gravel, the castle's inner court)
 
 
 def registered(con, A, d, ty):
@@ -851,8 +859,9 @@ YARDS_OFFICE = [(-74.010, 40.747, -73.965, 40.764), (-74.022, 40.700, -73.996, 4
 # (2026-12-23, notes/A_paris.md) the green ground behind the houses, measured from the air (stage 09c): region -> tools/fixtures/green/<file>
 # (2026-12-29, Japan, notes/A_tokyo.md) heights, floors and uses measured by a city's official 3D model, for the outlines the map gives none (stage 03): region -> tools/fixtures/heights/<file>
 # (tools/plateau.py heights: its header; the use codes are PLATEAU's Building_usage)
-HEIGHTS = {'g5_tokyo': 'tokyo.csv.gz', 'g5_tokyoasakusa': 'tokyo.csv.gz', 'g5_kyoto': 'kyoto.csv.gz', 'g5_kyotowest': 'kyotowest.csv.gz', 'g5_osaka': 'osaka.csv.gz', 'g5_tokyowest': 'tokyowest.csv.gz', 'g5_cairo': 'cairo.csv.gz'}
-STEPS = {'g5_tokyo': 'tokyo_parts.csv.gz', 'g5_tokyoasakusa': 'tokyo_parts.csv.gz', 'g5_kyoto': 'kyoto_parts.csv.gz', 'g5_kyotowest': 'kyotowest_parts.csv.gz', 'g5_osaka': 'osaka_parts.csv.gz', 'g5_tokyowest': 'tokyowest_parts.csv.gz', 'g5_melbournecenter': 'melbourne_roofs.csv.gz', 'g5_sydney': 'sydney_roofs.csv.gz'}   # (the same survey's steps, a tower over its podium, for the buildings the map holds as one outline: tools/plateau.py parts) (Australia: roofs on posts alone, tools/platform_roofs.py)
+HEIGHTS = {'g5_osakasouth': 'osakasouth.csv.gz', 'g5_kyotostation': 'kyotostation.csv.gz', 'g5_kyotokinkaku': 'kyotokinkaku.csv.gz', 'g5_kyotoginkaku': 'kyotoginkaku.csv.gz', 'g5_tokyo': 'tokyo.csv.gz', 'g5_tokyoasakusa': 'tokyo.csv.gz', 'g5_kyoto': 'kyoto.csv.gz', 'g5_kyotowest': 'kyotowest.csv.gz', 'g5_osaka': 'osaka.csv.gz', 'g5_tokyowest': 'tokyowest.csv.gz', 'g5_cairo': 'cairo.csv.gz'}
+STEPS = {'g5_osakasouth': 'osakasouth_parts.csv.gz', 'g5_kyotostation': 'kyotostation_parts.csv.gz', 'g5_kyotokinkaku': 'kyotokinkaku_parts.csv.gz', 'g5_kyotoginkaku': 'kyotoginkaku_parts.csv.gz', 'g5_tokyo': 'tokyo_parts.csv.gz', 'g5_tokyoasakusa': 'tokyo_parts.csv.gz', 'g5_kyoto': 'kyoto_parts.csv.gz', 'g5_kyotowest': 'kyotowest_parts.csv.gz', 'g5_osaka': 'osaka_parts.csv.gz', 'g5_tokyowest': 'tokyowest_parts.csv.gz', 'g5_melbournecenter': 'melbourne_roofs.csv.gz', 'g5_sydney': 'sydney_roofs.csv.gz'}   # (the same survey's steps, a tower over its podium, for the buildings the map holds as one outline: tools/plateau.py parts) (Australia: roofs on posts alone, tools/platform_roofs.py)
+HEIGHTS = {'g5_cairo': 'cairo.csv.gz', 'g5_giza': 'giza.csv.gz', 'g5_tokyo': 'tokyo.csv.gz', 'g5_tokyoasakusa': 'tokyo.csv.gz', 'g5_kyoto': 'kyoto.csv.gz', 'g5_osaka': 'osaka.csv.gz', 'g5_tokyowest': 'tokyowest.csv.gz'}
 # (2027-01-01, notes/A_cairo.md) houses laid out by rule in the real blocks of a city whose traced outlines leave most of it out (tools/cairo_fabric.py): region -> tools/fixtures/heights/<file>
 INFILL = {'g5_cairo': 'cairo_infill.csv.gz'}
 
@@ -981,8 +990,8 @@ def derive(area, A, rel, data):
     V['AIRPORTS'] = ("read_parquet('%s')" % af) if os.path.exists(af) else AIRPORTS_NONE
     hf = os.path.join(ROOT, 'tools', 'fixtures', 'heights', HEIGHTS.get(A.get('unit_of'), '-')).replace('\\', '/')
     # (Kyoto: the survey's use 422, culture and welfare, under a pitched or unmeasured roof and of 2 floors at most is a temple's or a shrine's building here, its schools having flat roofs: an ESTIMATE)
-    hsql = HEIGHTS_SQL.replace("WHEN use = '401'", "WHEN use = '422' AND coalesce(roof, '') <> 'f' AND coalesce(fl, 0) <= 2 THEN 'temple' WHEN use = '401'") if A.get('unit_of') in ('g5_kyoto', 'g5_kyotowest') else HEIGHTS_SQL
-    if A.get('unit_of') in ('g5_tokyo', 'g5_tokyoasakusa', 'g5_tokyowest', 'g5_osaka'):   # (there a measured pitched roof and 3 floors at most: 9 in 10 of 45 names drawn at random were temples, shrines or their gates)
+    hsql = HEIGHTS_SQL.replace("WHEN use = '401'", "WHEN use = '422' AND coalesce(roof, '') <> 'f' AND coalesce(fl, 0) <= 2 THEN 'temple' WHEN use = '401'") if A.get('unit_of') in ('g5_kyoto', 'g5_kyotowest', 'g5_kyotostation', 'g5_kyotokinkaku', 'g5_kyotoginkaku') else HEIGHTS_SQL
+    if A.get('unit_of') in ('g5_tokyo', 'g5_tokyoasakusa', 'g5_tokyowest', 'g5_osaka', 'g5_osakasouth'):   # (there a measured pitched roof and 3 floors at most: 9 in 10 of 45 names drawn at random were temples, shrines or their gates)
         hsql = HEIGHTS_SQL.replace("WHEN use = '401'", "WHEN use = '422' AND roof IN ('g', 'h') AND coalesce(fl, 0) <= 3 THEN 'temple' WHEN use = '401'")
     V['HEIGHTS'] = hsql % hf if os.path.exists(hf) and A.get('unit_of') in HEIGHTS else HEIGHTS_NONE
     # (2026-12-29, notes/A_ground.md: the crossings, bus stops, cycle tracks and bus lanes; an extract from before has none; --themes street)

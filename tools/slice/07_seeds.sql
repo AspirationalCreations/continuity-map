@@ -45,7 +45,9 @@ SELECT s.id FROM seeds0 s WHERE s.id NOT IN (SELECT building_id FROM ${PARTS} WH
   -- were houses in the river): twice its width at least, whole in the water, no parts of its own (Berlin's two hostel ships and Paris's floating gallery by their full names)
   OR (coalesce(s.class, 'retail') = 'retail' AND s.area BETWEEN 60 AND 3000 AND s.len >= 2 * s.wid
   AND regexp_matches(lower(coalesce(s.name, '')), '^(ms|mv|hms|lightship) |schiff\b|p[ée]niche|^bateau |hausboot|houseboat|\bbarge\b|^(eastern|western) comfort$|^fluctuart$')
-  AND EXISTS (SELECT 1 FROM wpoly WHERE ST_Contains(wpoly.w, s.g))));
+  AND EXISTS (SELECT 1 FROM wpoly WHERE ST_Contains(wpoly.w, s.g)))
+  -- (2027-01-01, notes/A_cairo.md) the Nile's moored restaurants at Cairo, broader or nearer the quay than the rules ask
+  OR left(s.id, 8) IN ('32776590', '42808e26', 'db6ff26e', '5500bc9a', 'da9a5ae9', '4ce5dd56', '09d1da85', 'c14803fc'));
 
 -- (2026-12-23) THE PONTOONS: another shape of no kind, no parts and no height lying whole in a river, a canal or a dock: class 'raft', a low deck
 -- (Paris's five floating gardens on the Seine were apartment houses). A named station or pier stays a building.

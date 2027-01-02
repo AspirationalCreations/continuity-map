@@ -297,7 +297,7 @@
     ottoman: ['#d2c7b0', 'stone', 'small', 'metal_roof', LEAD], ottoman_p: ['#e8e2d4', 'stone', 'small', 'metal_roof', LEAD], hagia: ['#d6a07a', 'plaster', 'small', 'metal_roof', LEAD],
     byz: ['#c9a27a', 'brick_red', 'small', 'terracotta', TILE], greek: ['#eeebe3', 'stone', 'tall', 'terracotta', TILE], greek_y: ['#e8d9b0', 'stone', 'tall', 'membrane', '#c9bea6', 'flat'],
     parthenon: ['#d8c9a8', 'stone', 'none', 'membrane', '#c9b89a', 'flat'], jer_stone: ['#d9c9a4', 'limestone', 'small', 'membrane', '#cbbd9a', 'flat'], jer_aqsa: ['#d9c9a4', 'limestone', 'small', 'metal_roof', '#8a9096'],
-    rock: ['#4f7aa6', 'stone', 'none', 'metal_roof', GOLD], cairo_mus: ['#c97a5a', 'stone', 'tall', 'membrane', '#c9b48e', 'flat'], mamluk: ['#c9b48a', 'stone', 'small', 'membrane', '#c0ab84', 'flat'],
+    rock: ['#4f7aa6', 'stone', 'none', 'metal_roof', GOLD], mogamma: ['#c3b595', 'stone', 'modern', 'membrane', '#a89c84', 'flat'], cairo_mus: ['#c97a5a', 'stone', 'tall', 'membrane', '#c9b48e', 'flat'], mamluk: ['#c9b48a', 'stone', 'small', 'membrane', '#c0ab84', 'flat'],
     pyramid: ['#cdb48a', 'stone', 'none', 'membrane', '#cdb48a', 'pyramidal'],
     /* the Acropolis (2026-12-13): Pentelic marble weathered honey, the temples' walls drawn as their colonnades; the
        foundations and the theaters low and bare */
@@ -1547,7 +1547,7 @@
     ['cai', 'وزارة الداخلية', 31.24006, 30.04073, 'civic', 'concrete'],
     ['cai', 'المسرح القومي', 31.24962, 30.05166, 'culture', 'stucco_w'],
     ['cai', 'جامعة الدول العربية', 31.23307, 30.04462, 'civic', 'sand_sl'],
-    ['cai', 'مجمع التحرير', 31.23494, 30.04279, 'civic', 'concrete'],
+    ['cai', 'مجمع التحرير', 31.23494, 30.04279, 'civic', 'mogamma'],
     ['cai', 'البنك المركزي', 31.24195, 30.04838, 'civic', 'sand_sl'],
     ['cai', 'ديوان محافظة القاهرة', 31.24548, 30.04467, 'civic', 'sand_sl'],
     ['cai', 'وزارة العدل', 31.2398, 30.03982, 'civic', 'sand_sl'],
@@ -1702,7 +1702,7 @@
     { id: 'delhi', at: [77.21, 28.615], r: 9000, wall: [W_(50, '#c97a5a', 'stone'), W_(30, '#e3d2b0', 'stone'), W_(20, '#efe8d8', 'plaster')], roof: [R_(100, 'membrane', '#c9bea6')] },
     { id: 'beijing', at: [116.391, 39.915], r: 8000, wall: [W_(60, '#a83a2e', 'plaster'), W_(40, '#b9b4aa', 'brick_brown')], roof: [R_(60, 'terracotta', '#d9a83a'), R_(40, 'tile_gray', '#5d6066')] },
     { id: 'tokyo', at: [139.755, 35.68], r: 8000, mute: 0.34, pitchedOwn: true, tags: { '#ff0000': '#a4573f' }, wall: [W_(40, '#cfc9bd', 'limestone'), W_(34, '#b9b2a8', 'granite'), W_(26, '#d9d5ca', 'panel')], roof: [R_(100, 'membrane', '#a3a5a2')] },   /* (2026-12-29: no red brick, no copper on its offices, museums and stations: A_tokyo.md) */
-    { id: 'osaka', at: [135.514, 34.678], r: 6000, mute: 0.34, wall: [W_(40, '#cfc9bd', 'limestone'), W_(34, '#b9b2a8', 'granite'), W_(26, '#d9d5ca', 'panel')], roof: [R_(100, 'membrane', '#a3a5a2')] },
+    { id: 'osaka', at: [135.514, 34.678], r: 6000, mute: 0.34, pitchedOwn: true, wall: [W_(40, '#cfc9bd', 'limestone'), W_(34, '#b9b2a8', 'granite'), W_(26, '#d9d5ca', 'panel')], roof: [R_(100, 'membrane', '#a3a5a2')] },
     { id: 'kyoto', at: [135.775, 35.0], r: 6000, mute: 0.34, tags: { '#ff0000': '#a4573f' }, wall: [W_(60, '#6b5341', 'timber'), W_(40, '#d9d0bd', 'plaster')], roof: [R_(100, 'tile_gray', '#565a60')] },
     { id: 'melbourne', at: [144.965, -37.813], r: 5000, wall: [W_(45, '#d2c5a8', 'stone'), W_(30, '#dcd0b4', 'plaster'), W_(25, '#94553f', 'brick_red')], tall: [W_(34, '#6f8494', 'glass'), W_(22, '#58697a', 'glass'), W_(24, '#a9a59b', 'panel'), W_(20, '#8b8780', 'panel')], roof: [R_(30, 'slate', SLATE), R_(25, 'metal_roof', '#8b8f91'), R_(25, 'metal_roof', '#9a9d9e'), R_(20, 'metal_roof', '#7f8486')] },
     { id: 'sydney', at: [151.211, -33.862], r: 5000, wall: [W_(80, '#d9c49a', 'stone'), W_(20, '#a8604a', 'brick_red')], tall: [W_(35, '#6f8494', 'glass'), W_(20, '#58697a', 'glass'), W_(25, '#a9a59b', 'panel'), W_(20, '#8b8780', 'panel')] /* (towers, for the view from afar) */, roof: [R_(34, 'slate', SLATE), R_(20, 'metal_roof', '#8b8f91'), R_(18, 'metal_roof', '#9a9d9e'), R_(18, 'metal_roof', '#7f8486'), R_(10, 'metal_roof', COPPER_OLD)] }
