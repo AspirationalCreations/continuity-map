@@ -186,11 +186,14 @@ const R2 = v => Math.round(v * 1e6) / 1e6;
 
 /* an area's stage output (its folder's out/*.ndjson, extract.json, derive.json) */
 /* (2027-01-02) streets re-laid by hand where the map's line is a few straight pieces and the street is a curve: tools/fixtures/relaid/*.json, a segment's id -> its points (tools/ist/marcian_isle.py) */
-let RELAID = null;
+/* (2027-01-02) and streets a photograph shows in setts where the map names no surface: tools/fixtures/paved/*.json, lists of segment ids (sf 1, as 08_places.sql gives the mapped ones) */
+let RELAID = null, PAVED = null;
 function relaid(R) {
   if (!RELAID) { RELAID = {}; const d = path.join(__dirname, 'fixtures', 'relaid'); if (fs.existsSync(d)) fs.readdirSync(d).filter(f => /\.json$/.test(f)).sort().forEach(f => Object.assign(RELAID, JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')))); }
   R.forEach(r => { if (r.k === 'c') { const q = geo(r.geom).coordinates; if (q && RELAID['c:' + q[0].join(',')] === 'stone') { r.m = 1; R.hand = true; } return; }   /* (a cycle track paved with stone that the release does not say, by its first point, as it has no id: istanbul.stone.json, OpenStreetMap's surface of 2027-01) */
-    if (RELAID[r.id]) { const g = { type: 'LineString', coordinates: RELAID[r.id] }; r.geom = typeof r.geom === 'string' ? JSON.stringify(g) : g; R.hand = true; } }); return R;
+    if (RELAID[r.id]) { const g = { type: 'LineString', coordinates: RELAID[r.id] }; r.geom = typeof r.geom === 'string' ? JSON.stringify(g) : g; R.hand = true; } });
+  if (!PAVED) { PAVED = new Set(); const d = path.join(__dirname, 'fixtures', 'paved'); if (fs.existsSync(d)) fs.readdirSync(d).filter(f => /\.json$/.test(f)).sort().forEach(f => JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')).forEach(i => PAVED.add(i))); }
+  R.forEach(r => { if (PAVED.has(r.id)) r.sf = 1; }); return R;
 }
 function load(id, dir) {
   const out = path.join(dir, id, 'out');
